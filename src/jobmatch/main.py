@@ -1,0 +1,44 @@
+"""FastAPI application entry point."""
+
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import AsyncIterator
+
+from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from starlette.requests import Request
+
+from jobmatch.database import init_db
+from jobmatch.web.routes import router
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Initialize local storage and database on startup."""
+    Path("data").mkdir(parents=True, exist_ok=True)
+    init_db()
+    yield
+
+
+app = FastAPI(
+    title="JobMatch",
+    description="Busca e compatibilidade de vagas com processamento local de perfil.",
+    version="0.1.0",
+    lifespan=lifespan,
+)
+
+project_root = Path(__file__).resolve().parents[2]
+app.mount("/static", StaticFiles(directory=str(project_root / "static")), name="static")
+app.include_router(router)
+
+
+@app.get("/health", response_class=JSONResponse)
+def health() -> dict[str, str]:
+    """Simple health check for local development and automated tests."""
+    return {"status": "ok", "application": "JobMatch"}
+
+
+@app.exception_handler(404)
+async def not_found_handler(request: Request, exc: Exception) -> JSONResponse:
+    return JSONResponse(status_code=404, content={"detail": "Recurso não encontrado."})

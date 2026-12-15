@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Configurar perfil · JobMatch{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">COMECE POR VOCÊ</p>
+  <h1>Vamos encontrar oportunidades que combinam com seu perfil.</h1>
+  <p class="hero-copy">Envie seu currículo, informe seu GitHub e conte o que procura. O JobMatch organizará essas informações antes de iniciar a busca por vagas.</p>
+</section>
+
+{% if request.query_params.get('saved') %}
+  <div class="notice success" role="status">Informações recebidas e armazenadas localmente. A importação e a análise ainda serão executadas na próxima etapa.</div>
+{% endif %}
+{% if error %}
+  <div class="notice error" role="alert">{{ error }}</div>
+{% endif %}
+
+<section class="form-card">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">ETAPA 1 DE 2</p>
+      <h2>Seu perfil profissional</h2>
+    </div>
+    <span class="step-pill">Cadastro</span>
+  </div>
+
+  <form action="/profile" method="post" enctype="multipart/form-data">
+    <div class="field">
+      <label for="resume">Currículo <span class="required">*</span></label>
+      <input id="resume" name="resume" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required>
+      <small>PDF ou DOCX · máximo 10 MB nesta versão. O arquivo será guardado em uma pasta local ignorada pelo Git.</small>
+    </div>
+
+    <div class="field">
+      <label for="github_url">Link do GitHub <span class="required">*</span></label>
+      <input id="github_url" name="github_url" type="url" placeholder="https://github.com/seu-usuario" value="{{ profile.github_url if profile else '' }}" required>
+      <small>Informe o endereço do seu perfil público, não de um repositório específico.</small>
+    </div>
+
+    <div class="field">
+      <label for="career_goal">Objetivo profissional <span class="required">*</span></label>
+      <textarea id="career_goal" name="career_goal" rows="3" placeholder="Ex.: área, função ou tipo de trabalho que deseja buscar" required>{{ profile.career_goal if profile else '' }}</textarea>
+    </div>
+
+    <div class="form-grid">
+      <div class="field">
+        <label for="desired_level">Nível desejado <span class="required">*</span></label>
+        <select id="desired_level" name="desired_level" required>
+          <option value="">Selecione</option>
+          {% for value, label in [('estagio','Estágio'),('trainee','Trainee'),('junior','Júnior'),('pleno','Pleno'),('senior','Sênior'),('indiferente','Indiferente')] %}
+          <option value="{{ value }}" {% if profile and profile.desired_level == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="work_mode">Modalidade <span class="required">*</span></label>
+        <select id="work_mode" name="work_mode" required>
+          <option value="">Selecione</option>
+          {% for value, label in [('remoto','Remoto'),('hibrido','Híbrido'),('presencial','Presencial'),('indiferente','Indiferente')] %}
+          <option value="{{ value }}" {% if profile and profile.work_mode == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="locations">Cidades e regiões de interesse</label>
+      <input id="locations" name="locations" type="text" placeholder="Ex.: Brasília - DF; remoto no Brasil" value="{{ profile.locations if profile else '' }}">
+    </div>
+
+    <div class="field">
+      <label for="salary_min">Pretensão salarial mínima (R$)</label>
+      <input id="salary_min" name="salary_min" type="number" min="0" step="0.01" placeholder="Deixe em branco para não definir" value="{{ profile.salary_min if profile and profile.salary_min is not none else '' }}">
+    </div>
+
+    <div class="field">
+      <label for="priorities">Prioridades</label>
+      <textarea id="priorities" name="priorities" rows="3" placeholder="Ex.: aprendizado, tecnologias, crescimento, salário, tipo de empresa">{{ profile.priorities if profile else '' }}</textarea>
+    </div>
+
+    <div class="privacy-note">
+      <strong>Privacidade em primeiro lugar</strong>
+      <p>Seu currículo e as informações do perfil serão armazenados localmente. O JobMatch não enviará esses dados a serviços externos nesta etapa.</p>
+    </div>
+
+    <button class="button-primary" type="submit">Salvar perfil e continuar <span aria-hidden="true">→</span></button>
+  </form>
+</section>
+
+<p class="below-note">Após o cadastro, a próxima etapa será analisar o currículo e os repositórios, apresentar as evidências encontradas e solicitar sua aprovação antes de buscar vagas.</p>
+{% endblock %}

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="JobMatch: encontre oportunidades compatíveis com seu perfil.">
+  <title>{% block title %}JobMatch{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/styles.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="brand-mark">J</span>
+      <span>JobMatch</span>
+    </a>
+    <span class="topbar-note">Seu próximo passo profissional</span>
+  </header>
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="footer">
+    <span>JobMatch · aplicação local</span>
+    <span>Seus dados permanecem neste dispositivo.</span>
+  </footer>
+</body>
+</html>
