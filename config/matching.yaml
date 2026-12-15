@@ -1,0 +1,32 @@
+weights:
+  technologies: 35
+  activities: 25
+  experience_level: 15
+  location_and_work_mode: 15
+  education: 10
+
+technology_evidence:
+  github_verified: 1.0
+  project_reference: 0.85
+  resume_declared: 0.65
+
+activity_synonyms:
+  monitoramento: observability
+  observabilidade: observability
+  infraestrutura: infrastructure
+  infra: infrastructure
+  redes: networking
+  rede: networking
+  deploy: deployment
+  implantacao: deployment
+  virtualizacao: virtualization
+  suporte: support
+  troubleshooting: troubleshooting
+  automacao: automation
+  documentacao: documentation
+  seguranca: security
+  homologacao: validation
+  testes: testing
+  teste: testing
+  desenvolvimento: development
+  desenvolvimento_backend: backend_development
