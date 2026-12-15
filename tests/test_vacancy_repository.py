@@ -91,7 +91,10 @@ def test_same_external_id_updates_existing_vacancy(db_engine) -> None:
         assert first.posting.id == second.posting.id
         assert second.created is False
         assert second.posting.title == "Python Backend Developer"
-        stored = session.scalar(\n            select(JobPosting).where(JobPosting.source_id == source.id)\n        )\n        assert stored is not None
+        stored = session.scalar(
+            select(JobPosting).where(JobPosting.source_id == source.id)
+        )
+        assert stored is not None
 
 
 def test_duplicate_vacancy_from_another_source_is_linked(db_engine) -> None:
