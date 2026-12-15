@@ -4,9 +4,21 @@ Esta matriz separa disponibilidade técnica de autorização de coleta. Nenhuma 
 
 | Fonte | Método | Avaliação atual | Risco |
 |---|---|---|---|
+| Jobicy | API REST oficial | API pública apropriada para aplicações, sem chave; exige atribuição, manter URL Jobicy, cache e no máximo uma sincronização automática por hora. robots.txt oficial não pôde ser recuperado diretamente nesta revisão. | Médio |
 | Adzuna | API REST oficial | Uso para busca pessoal aparece como permitido nos termos; exige chave, plano/limites e atribuição. robots.txt do host da API ainda não verificado. | Médio |
-| Remotive | API/RSS | O robots.txt atual desautoriza rotas de API e feeds. Não coletar nessas rotas, mesmo que a documentação da API descreva uso por desenvolvedores. | Alto |
 | Greenhouse | API pública por empresa | GET público de vagas documentado, mas precisa de token/slug de cada quadro. robots.txt do host e termos aplicáveis ainda precisam de revisão manual. | Médio |
+| Remotive | API/RSS | O robots.txt atual desautoriza rotas de API e feeds. Não coletar nessas rotas, mesmo que a documentação da API descreva uso por desenvolvedores. | Alto |
+
+## Jobicy
+
+- Documentação e regras de API/Fair Use: https://jobicy.com/jobs-rss-feed
+- Método: API REST pública JSON, `GET https://jobicy.com/api/jobs`, sem chave para o endpoint público.
+- A API oferece até 100 vagas por página, cursor de paginação, filtros por localização/categoria/palavra-chave e consulta de status ativa/encerrada/desconhecida.
+- A janela pública contém anúncios publicados nos últimos sete dias. A ausência da vaga em uma execução posterior não prova encerramento.
+- O uso em aplicativos e experiências próprias é permitido sem acordo separado para integrações normais. É obrigatório creditar Jobicy, preservar o link da vaga no Jobicy e não apresentar anúncios como se fossem próprios.
+- O serviço permite armazenar e processar os dados, exige cache e limita novas sincronizações automáticas a uma por hora. Respeitar também o limite HTTP documentado e o cabeçalho `Retry-After` em 429.
+- O endpoint público retorna link de anúncio Jobicy. O link ATS direto é fornecido pelo endpoint comercial opcional e pode custar USD 0,01 por vaga com link disponível.
+- Decisão: candidata muito promissora para vagas remotas, mas continua desativada até verificar diretamente o `robots.txt` de `jobicy.com` e registrar a revisão.
 
 ## Adzuna
 
@@ -17,6 +29,14 @@ Esta matriz separa disponibilidade técnica de autorização de coleta. Nenhuma 
 - Anúncios apresentados precisam de atribuição visual proeminente à Adzuna, com link para o domínio local apropriado.
 - Decisão: candidata, desativada até verificar o `robots.txt` do host `api.adzuna.com`, obter credenciais e validar os limites do plano.
 
+## Greenhouse Job Board API
+
+- Documentação: https://docs.greenhouse.io/job-board
+- Método: API REST pública, GET JSON.
+- Endpoint documentado: `GET /v1/boards/{board_token}/jobs`; pode retornar o conteúdo completo da vaga quando solicitado.
+- Limitação: requer o identificador do quadro de cada empresa; não é um mecanismo global de descoberta.
+- Decisão: candidata para uma fase posterior, após revisar `robots.txt` e os termos aplicáveis ao host da API.
+
 ## Remotive
 
 - Documentação: https://remotive.com/remote-jobs/api
@@ -25,14 +45,6 @@ Esta matriz separa disponibilidade técnica de autorização de coleta. Nenhuma 
 - A documentação exige crédito e link de retorno para Remotive quando os anúncios são compartilhados.
 - O `robots.txt` consultado desautoriza `/api/*`, `/v2/feed` e endpoints de feed. Os termos também proíbem scraping/crawling automatizado sem permissão escrita.
 - Decisão: não implementar coletor para as rotas bloqueadas e não tentar contornar a restrição.
-
-## Greenhouse Job Board API
-
-- Documentação: https://docs.greenhouse.io/job-board
-- Método: API REST pública, GET JSON.
-- Endpoint documentado: `GET /v1/boards/{board_token}/jobs`; pode retornar o conteúdo completo da vaga quando solicitado.
-- Limitação: requer o identificador do quadro de cada empresa; não é um mecanismo global de descoberta.
-- Decisão: candidata para uma fase posterior, após revisar `robots.txt` e os termos aplicáveis ao host da API.
 
 ## Regra de ativação
 

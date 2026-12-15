@@ -10,7 +10,12 @@ def test_candidate_catalog_contains_documented_sources() -> None:
     sources = load_source_catalog()
     names = {source["name"] for source in sources}
 
-    assert names == {"Adzuna", "Remotive", "Greenhouse Job Board API"}
+    assert names == {
+        "Adzuna",
+        "Greenhouse Job Board API",
+        "Jobicy",
+        "Remotive",
+    }
 
 
 def test_seed_candidates_keeps_all_sources_disabled() -> None:
@@ -23,8 +28,8 @@ def test_seed_candidates_keeps_all_sources_disabled() -> None:
 
         sources = session.scalars(select(JobSource).order_by(JobSource.name)).all()
 
-        assert inserted == 3
-        assert len(sources) == 3
+        assert inserted == 4
+        assert len(sources) == 4
         assert all(source.enabled is False for source in sources)
         assert all(source.last_compliance_check_at is None for source in sources)
 
@@ -53,6 +58,6 @@ def test_seeding_does_not_overwrite_an_existing_review() -> None:
 
         stored = session.scalar(select(JobSource).where(JobSource.name == "Adzuna"))
 
-        assert inserted == 2
+        assert inserted == 3
         assert stored is not None
         assert stored.compliance_notes == "Reviewed by user; still pending."
