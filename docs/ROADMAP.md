@@ -11,28 +11,34 @@
 - [x] Importação de repositórios públicos pela API do GitHub
 - [x] Cruzamento currículo x GitHub com evidências e origem
 - [x] Geração de rascunho profile.yaml e tela de revisão/aprovação
-- [ ] Seleção e aprovação de 1–2 fontes de vagas
-- [ ] Modelo de vagas, coleta e deduplicação inicial
-- [ ] Motor de compatibilidade com pesos configuráveis
+- [x] Motor de compatibilidade explicável com pesos configuráveis
+- [x] Normalização de identidade de vaga e sinais documentados de recrutador
+- [x] Modelos para fontes, vagas, execuções de busca e resultados de compatibilidade
+- [x] Matriz de conformidade e bloqueio fail-closed de fontes
+- [ ] Verificação final de conformidade e ativação de 1–2 fontes
+- [ ] Adaptadores de fontes e primeira coleta autorizada
+- [ ] Persistência/deduplicação integrada ao fluxo real de coleta
 - [ ] Painel de resultados ordenado por compatibilidade
 
 ## Fase 2 — Automação
 
-- [ ] Busca manual e agendamento automático
-- [ ] Histórico das execuções
-- [ ] Detecção de vagas duplicadas
+- [ ] Busca manual e agendamento automático com APScheduler
+- [ ] Histórico de execuções no painel
+- [ ] Detecção e agrupamento de vagas repetidas entre fontes
 - [ ] Filtros por nível, modalidade, cidade e salário
+- [ ] Revalidação periódica de links e disponibilidade das vagas
 
 ## Fase 3 — Acompanhamento
 
-- [ ] Mais fontes de vagas autorizadas
 - [ ] Priorização de candidaturas
 - [ ] Status: interessado, candidatado e descartado
 - [ ] Alertas por e-mail ou Telegram, mediante autorização
+- [ ] Indicadores de sinais públicos de recrutamento sem afirmar atividade não comprovada
 
 ## Fase 4 — Inteligência e entrega
 
 - [ ] Camada semântica modular (embeddings/LLM)
 - [ ] Plano de evolução profissional
 - [ ] Sugestões de ajustes de currículo por vaga
-- [ ] Docker e preparação para deploy seguro
+- [ ] PostgreSQL, Alembic e Docker completo
+- [ ] Preparação para deploy seguro

@@ -1,12 +1,12 @@
 # JobMatch
 
-Aplicação local em Python para importar um perfil profissional, encontrar oportunidades em fontes autorizadas e comparar os requisitos de cada vaga com evidências do currículo e do GitHub.
+Aplicação local em Python para importar um perfil profissional, consultar fontes de vagas autorizadas e comparar requisitos com evidências do currículo e do GitHub.
 
 > A pontuação representa compatibilidade entre perfil e vaga. Não representa probabilidade de contratação.
 
 ## Status
 
-**MVP em desenvolvimento.** O fluxo inicial de cadastro, extração local de currículo, importação de dados públicos do GitHub e revisão do perfil já está implementado. A coleta de vagas e o motor de compatibilidade ainda serão desenvolvidos após a validação das fontes.
+**MVP em desenvolvimento.** Cadastro, importação local de currículo, leitura de dados públicos do GitHub, revisão/aprovação do YAML e motor de compatibilidade baseado em regras já estão implementados. O modelo de dados para vagas, fontes, execuções e resultados também está preparado. Coletores de vagas ainda não estão ativados: cada fonte precisa passar pela checagem de documentação, Termos de Uso e robots.txt.
 
 ## Requisitos
 
@@ -31,17 +31,37 @@ uvicorn jobmatch.main:app --reload
 
 Abra http://127.0.0.1:8000.
 
-## Fluxo atual
+## Fluxo de perfil atual
 
 1. Preencha o formulário e envie o currículo PDF ou DOCX.
 2. Salve o cadastro.
 3. Clique em **Analisar perfil agora**.
-4. O texto do currículo é extraído localmente.
+4. O currículo é extraído localmente.
 5. O JobMatch consulta dados públicos do GitHub pela API REST oficial.
 6. O sistema cria um rascunho YAML com origem das evidências.
 7. Revise e edite o YAML na interface e clique em **Aprovar perfil**.
 
-A importação pública do GitHub consulta até 100 repositórios do usuário e lê README de até oito repositórios próprios (não forks). O projeto não solicita token GitHub no fluxo público inicial.
+A importação pública do GitHub consulta até 100 repositórios do usuário e lê README de até oito repositórios próprios (não forks). Não é solicitado token GitHub no fluxo inicial.
+
+## Compatibilidade
+
+O motor independente calcula notas de 0–100 para tecnologias, atividades, nível, localização/modalidade e formação. Os pesos e fatores de evidência estão em `config/matching.yaml`. Competências identificadas como linguagem principal de repositório recebem peso maior que referências em README e competências somente declaradas no currículo.
+
+O resultado apresenta notas por critério, tecnologias atendidas/faltantes e palavras-chave de atividades coincidentes. A porcentagem mede compatibilidade, não chance de contratação.
+
+## Fontes e conformidade
+
+As fontes candidatas estão documentadas em [docs/SOURCES.md](docs/SOURCES.md) e em `config/sources.yaml`. Nenhum coletor é executado por padrão.
+
+- Adzuna: candidata à API oficial, aguardando verificação do robots.txt do host da API e credenciais/limites.
+- Remotive: rotas de API e feeds desautorizadas no robots.txt consultado; não será coletada por esses caminhos.
+- Greenhouse: API pública por quadro de empresa, aguardando revisão de robots.txt/termos e requerendo os identificadores das empresas.
+
+O código possui uma política fail-closed: uma fonte precisa estar explicitamente habilitada e com revisão de conformidade aprovada e datada antes de ser usada.
+
+## Vagas e sinais de recrutador
+
+O esquema de dados separa status de disponibilidade da vaga e evidência pública relacionada a recrutadores. Um anúncio recente não prova que alguém está acompanhando as candidaturas. O sistema não chamará um recrutador de "ativo" sem um sinal público recente, com evidência, URL e data de verificação. Mesmo esse estado é exibido como **sinal público recente**, não como confirmação de resposta.
 
 ## Testes e qualidade
 
@@ -54,21 +74,22 @@ ruff check .
 
 - Currículos, banco SQLite, YAML gerado e arquivos de configuração locais não devem ser enviados ao Git.
 - O currículo é processado localmente; seu conteúdo não é enviado ao GitHub.
-- A consulta do GitHub ocorre somente quando o usuário aciona a análise e usa endpoints de dados públicos.
+- A consulta do GitHub ocorre somente após ação explícita do usuário e usa endpoints públicos.
 - PDFs digitalizados sem camada de texto são identificados; OCR ainda não está habilitado.
-- Nenhum coletor de vagas será ativado antes de revisar documentação oficial, termos de uso e `robots.txt` da fonte.
-- O sistema não tentará contornar autenticação, CAPTCHA, bloqueios técnicos ou limites de requisição.
+- Não contornar autenticação, CAPTCHA, bloqueios técnicos ou limites.
+- A aplicação é local. Não a exponha na internet sem autenticação, proteção CSRF e revisão de segurança.
 
-Consulte [docs/SECURITY.md](docs/SECURITY.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/ROADMAP.md](docs/ROADMAP.md).
+Consulte [docs/SECURITY.md](docs/SECURITY.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/MATCHING.md](docs/MATCHING.md) e [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Estrutura
 
 ```text
-src/jobmatch/      aplicação Python e serviços
+config/            pesos do motor e registro das fontes candidatas
+src/jobmatch/      aplicação, importadores e serviços de domínio
 templates/         interface Jinja2
 static/            CSS e recursos do frontend
 tests/             testes automatizados
-docs/              arquitetura, segurança e roadmap
+docs/              arquitetura, segurança, fontes e regras de compatibilidade
 data/private/      dados locais ignorados pelo Git
 ```
 

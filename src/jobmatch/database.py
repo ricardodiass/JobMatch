@@ -34,7 +34,13 @@ def get_db() -> Generator[Session, None, None]:
 
 
 def init_db() -> None:
-    """Create tables for the initial SQLite MVP."""
-    from jobmatch.models import Profile  # noqa: F401
+    """Create all current MVP tables for a fresh local database."""
+    from jobmatch.models import (  # noqa: F401
+        JobMatchResult,
+        JobPosting,
+        JobSource,
+        Profile,
+        SearchRun,
+    )
 
     Base.metadata.create_all(bind=engine)

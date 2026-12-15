@@ -1,6 +1,6 @@
 # Arquitetura do MVP
 
-## Fluxo de importação e aprovação do perfil
+## Importação e aprovação do perfil
 
 ```text
 Navegador local
@@ -8,30 +8,15 @@ Navegador local
     v
 FastAPI + Jinja2
     |
-    +---- Cadastro e upload do currículo
-    |          |
-    |          v
-    |      data/private/resumes/
-    |          |
-    |          v
-    |      pdfplumber / python-docx
-    |          |
-    |          v
-    |      Texto extraído localmente
+    +---- Currículo PDF/DOCX ----> extração local
     |
-    +---- Perfil público do GitHub
-    |          |
-    |          v
-    |      API REST oficial do GitHub
-    |          |
-    |          v
-    |      Metadados, linguagens e até 8 READMEs
+    +---- GitHub público --------> API REST oficial
     |
     v
 Normalização e evidências
     |
     v
-Rascunho data/private/profile-draft.yaml
+data/private/profile-draft.yaml
     |
     v
 Revisão/edição na interface
@@ -41,33 +26,58 @@ Aprovação explícita
     |
     v
 data/private/profile.yaml
+```
+
+## Fluxo futuro de vagas
+
+```text
+Perfil aprovado
     |
     v
-Futuras fontes de vagas autorizadas
+Preferências e busca manual/agendada
     |
     v
-Normalização + deduplicação
+Policy gate da fonte (docs + termos + robots + limites)
+    |
+    v
+Adaptador específico (API/RSS/HTML autorizado)
+    |
+    v
+Registro bruto e normalização de vaga
+    |
+    v
+Identidade/deduplicação + verificação de disponibilidade
     |
     v
 Motor de compatibilidade
     |
     v
-SQLite / painel de oportunidades
+SQLite: vagas + execuções + resultados
+    |
+    v
+Painel ordenado por compatibilidade
 ```
+
+## Modelos de domínio
+
+- `Profile`: perfil local e estado de revisão/aprovação.
+- `JobSource`: método, URLs de documentação/termos/robots, risco, revisão e habilitação.
+- `JobPosting`: anúncio normalizado, data de publicação, links, status e metadados públicos.
+- `SearchRun`: origem manual/agendada, contagens, estado e erros da execução.
+- `JobMatchResult`: nota, critérios, requisitos atendidos/faltantes e explicação.
 
 ## Princípios
 
-- Separar importadores, fontes de vagas e motor de compatibilidade.
+- Separar importadores, fontes de vagas, normalização, motor de compatibilidade e interface.
 - Processar o currículo localmente; não enviar seu conteúdo a serviços externos.
 - Consultar somente dados públicos do GitHub pela API oficial, após ação explícita do usuário.
-- Diferenciar competências declaradas no currículo, referenciadas em projetos e identificadas como linguagem principal em um repositório.
+- Diferenciar competências declaradas no currículo, referenciadas em projetos e comprovadas por evidência de linguagem em repositório.
 - Não considerar forks como evidência de autoria.
-- Não inferir nome ou localização pessoal se não houver evidência clara.
-- Manter o perfil em rascunho até a aprovação explícita.
-- Manter regras de pontuação em configuração, desacopladas da interface.
-- Cada fonte de vagas terá implementação e documentação próprias de conformidade.
-- A camada de IA futura será opcional e substituível.
+- Manter o perfil em rascunho até aprovação explícita.
+- Nenhuma fonte pode coletar sem aprovação explícita e recente da sua revisão de conformidade.
+- A aplicação deve falhar de forma fechada se houver incerteza de permissão, robots.txt ou limites.
+- Um nome de recrutador ou anúncio recente não comprova que a pessoa está ativa no processo.
 
 ## Persistência
 
-SQLite será usado no MVP. O acesso ao banco é isolado em `database.py` e `models.py` para permitir evolução para PostgreSQL. Migrações com Alembic serão introduzidas quando os modelos começarem a evoluir.
+SQLite é usado no MVP. Os modelos são separados por domínio para futura migração via Alembic para PostgreSQL. A criação atual usa `Base.metadata.create_all`; quando as tabelas estiverem estabilizadas, serão introduzidas migrações versionadas antes de uso com banco persistente existente.

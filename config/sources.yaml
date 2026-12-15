@@ -1,0 +1,50 @@
+# Candidate sources only. No collector may run while enabled=false.
+sources:
+  adzuna:
+    name: Adzuna
+    access_method: api
+    base_url: https://api.adzuna.com/v1/api
+    documentation_url: https://developer.adzuna.com/overview
+    terms_url: https://developer.adzuna.com/docs/terms_of_service
+    robots_url: https://api.adzuna.com/robots.txt
+    risk_level: medium
+    compliance_status: pending_robots_review
+    enabled: false
+    attribution_text: The Adzuna API
+    notes:
+      - Official API documents personal job search as a permitted use.
+      - Requires app_id and app_key; the free tier is intended for evaluation.
+      - Listings displayed by the app require prominent Adzuna attribution and a link.
+      - robots.txt for the API host could not be verified in the current review; do not activate.
+
+  remotive:
+    name: Remotive
+    access_method: api
+    base_url: https://remotive.com/api/remote-jobs
+    documentation_url: https://remotive.com/remote-jobs/api
+    terms_url: https://remotive.com/terms-of-use
+    robots_url: https://remotive.com/robots.txt
+    risk_level: high
+    compliance_status: blocked_by_robots
+    enabled: false
+    attribution_text: Remotive
+    notes:
+      - Official terms require linking to Remotive and crediting the source for API-shared jobs.
+      - Current robots.txt disallows /api/* and feed endpoints; do not collect from these paths.
+      - HTML scraping is not permitted by the published terms; no workaround will be attempted.
+
+  greenhouse:
+    name: Greenhouse Job Board API
+    access_method: api
+    base_url: https://boards-api.greenhouse.io/v1
+    documentation_url: https://docs.greenhouse.io/job-board
+    terms_url: https://www.greenhouse.com/terms-of-service
+    robots_url: https://boards-api.greenhouse.io/robots.txt
+    risk_level: medium
+    compliance_status: pending_robots_review
+    enabled: false
+    attribution_text: Greenhouse / employer careers page
+    notes:
+      - Public GET endpoints expose jobs for a specific company board token.
+      - Not a global vacancy search; employer board identifiers are required.
+      - robots.txt for the API host and applicable terms still need manual verification.
