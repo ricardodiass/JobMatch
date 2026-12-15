@@ -176,7 +176,7 @@ def _skill_score(
 
 def _activity_tokens(values: list[str], synonyms: dict[str, str]) -> set[str]:
     text = _plain_text(" ".join(values))
-    tokens = re.findall(r"[a-z0-9+#.]+", text)
+    tokens = re.findall(r"[a-z0-9+#]+(?:\.[a-z0-9+#]+)*", text)
     normalized_tokens = []
     for token in tokens:
         canonical = synonyms.get(token, token)
