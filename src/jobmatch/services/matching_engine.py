@@ -38,7 +38,7 @@ STOPWORDS = {
     "a", "as", "o", "os", "um", "uma", "uns", "umas", "de", "da", "das", "do",
     "dos", "em", "no", "na", "nos", "nas", "por", "para", "com", "sem", "e",
     "ou", "que", "ao", "aos", "the", "and", "or", "of", "to", "in", "on", "with",
-    "for", "from", "by", "an", "is", "are", "be", "as", "at",
+    "for", "from", "by", "an", "is", "are", "be", "at",
 }
 LEVEL_ALIASES = {
     "estagio": 0,
@@ -77,7 +77,10 @@ def load_matching_config(path: Path | None = None) -> dict[str, Any]:
     """Load and validate configurable criterion weights and evidence strengths."""
     config_path = path or CONFIG_PATH
     if not config_path.is_file():
-        raise FileNotFoundError(f"Arquivo de configuração de compatibilidade não encontrado: {config_path}")
+        raise FileNotFoundError(
+            "Arquivo de configuração de compatibilidade não encontrado: "
+            f"{config_path}"
+        )
 
     config = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
     weights = config.get("weights", DEFAULT_WEIGHTS)
@@ -110,7 +113,10 @@ def _items(value: Any) -> list[str]:
     return []
 
 
-def _profile_skills(profile: dict, evidence_scores: dict[str, float]) -> dict[str, tuple[float, str]]:
+def _profile_skills(
+    profile: dict,
+    evidence_scores: dict[str, float],
+) -> dict[str, tuple[float, str]]:
     result: dict[str, tuple[float, str]] = {}
     for item in profile.get("skills", []):
         if isinstance(item, str):
@@ -146,7 +152,9 @@ def _skill_score(
     job: dict,
     evidence_scores: dict[str, float],
 ) -> tuple[float, list[str], list[str]]:
-    required = list(dict.fromkeys(normalize_skill(item) for item in _items(job.get("technologies"))))
+    required = list(
+        dict.fromkeys(normalize_skill(item) for item in _items(job.get("technologies")))
+    )
     if not required:
         return 100.0, [], []
 
