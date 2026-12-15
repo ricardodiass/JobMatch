@@ -31,6 +31,12 @@
     <span class="step-pill">Preparação</span>
   </div>
   <p class="hero-copy">{{ readiness_message }}</p>
+  {% if request.query_params.get('recalculated') %}
+    <div class="notice success" role="status">{{ request.query_params.get('recalculated') }} vaga(s) recalculada(s) com o perfil aprovado.</div>
+  {% endif %}
+  {% if request.query_params.get('match_error') %}
+    <div class="notice error" role="alert">{{ request.query_params.get('match_error') }}</div>
+  {% endif %}
   <div class="search-modes">
     <div class="mode-row">
       <div>
@@ -51,6 +57,10 @@
     <a class="button-primary link-button" href="/">Cadastrar perfil</a>
   {% elif profile.review_status != 'approved' %}
     <a class="button-primary link-button" href="/profile/review">Revisar perfil</a>
+  {% elif total_postings > 0 %}
+    <form action="/dashboard/recalculate" method="post">
+      <button class="button-primary" type="submit">Recalcular compatibilidade das vagas armazenadas</button>
+    </form>
   {% endif %}
 </section>
 

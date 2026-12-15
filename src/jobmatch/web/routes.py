@@ -18,6 +18,7 @@ from jobmatch.database import get_db
 from jobmatch.models import JobMatchResult, JobPosting, JobSource, Profile, SearchRun
 from jobmatch.services.github_importer import import_public_github_profile
 from jobmatch.services.profile_builder import build_profile_draft, serialize_profile_yaml
+from jobmatch.services.profile_matcher import recalculate_profile_matches
 from jobmatch.services.profile_input import (
     normalize_github_profile_url,
     store_resume,
@@ -344,3 +345,22 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             "readiness_message": readiness_message,
         },
     )
+
+
+
+@router.post("/dashboard/recalculate")
+def recalculate_matches(
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    """Recalculate stored vacancies using the approved local profile, without network calls."""
+    try:
+        count = recalculate_profile_matches(
+            db,
+            profile_path=settings.storage_dir / "profile.yaml",
+        )
+        db.commit()
+        return RedirectResponse(url=f"/dashboard?recalculated={count}", status_code=303)
+    except ValueError as exc:
+        db.rollback()
+        message = quote(str(exc)[:180])
+        return RedirectResponse(url=f"/dashboard?match_error={message}", status_code=303)
