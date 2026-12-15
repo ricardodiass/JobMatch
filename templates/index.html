@@ -11,7 +11,7 @@
   <div class="notice success" role="status">Cadastro salvo localmente. Agora você pode iniciar a análise do currículo e dos dados públicos do GitHub.</div>
 {% endif %}
 {% if request.query_params.get('approved') %}
-  <div class="notice success" role="status">Perfil aprovado e salvo localmente. A busca de vagas será liberada em uma etapa futura.</div>
+  <div class="notice success" role="status">Perfil aprovado e salvo localmente. Consulte o <a href="/dashboard">painel de oportunidades</a> para acompanhar as próximas etapas.</div>
 {% endif %}
 {% if request.query_params.get('import_error') %}
   <div class="notice error" role="alert">{{ request.query_params.get('import_error') }}</div>

@@ -72,3 +72,60 @@ small { color: #7b879b; font-size: 11px; line-height: 1.5; }
   .form-grid { grid-template-columns: 1fr; gap: 0; }
   .footer { flex-direction: column; gap: 6px; text-align: center; }
 }
+
+.topnav { display: flex; align-items: center; gap: 18px; }
+.topnav a { color: #52627a; font-size: 13px; font-weight: 650; text-decoration: none; }
+.topnav a:hover { color: #214f94; }
+.stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 22px; }
+.stat-card { display: flex; flex-direction: column; gap: 8px; padding: 19px 20px; border: 1px solid #e4e9f1; border-radius: 14px; background: #fff; }
+.stat-label { color: #748198; font-size: 11px; }
+.stat-card strong { color: #1f3f70; font-size: 28px; font-weight: 800; letter-spacing: -.04em; }
+.readiness-card .hero-copy { margin-bottom: 20px; }
+.search-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 20px 0; }
+.mode-row { display: flex; flex-direction: column; gap: 12px; justify-content: space-between; padding: 15px; border: 1px solid #e4e9f1; border-radius: 11px; }
+.mode-row strong { color: #26364e; font-size: 13px; }
+.mode-row p { margin: 6px 0 0; color: #748198; font-size: 11px; line-height: 1.5; }
+.state-label { align-self: flex-start; padding: 6px 9px; border-radius: 999px; background: #f0f3f7; color: #69778e; font-size: 10px; font-weight: 750; }
+.section-help { margin: -8px 0 20px; color: #748198; font-size: 12px; line-height: 1.6; }
+.match-list, .source-list { display: flex; flex-direction: column; gap: 13px; }
+.match-card, .source-row { padding: 19px; border: 1px solid #e6eaf1; border-radius: 12px; background: #fff; }
+.match-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.match-heading h3 { margin: 0; color: #22334c; font-size: 16px; line-height: 1.4; }
+.company-line { margin: 6px 0 0; color: #718098; font-size: 12px; }
+.score { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; }
+.score strong { color: #1f6b48; font-size: 22px; letter-spacing: -.04em; }
+.score span { color: #7e8a9d; font-size: 10px; }
+.score-track { height: 7px; margin: 15px 0; overflow: hidden; border-radius: 999px; background: #edf0f4; }
+.score-track span { display: block; height: 100%; border-radius: inherit; background: #2d9467; }
+.match-explanation { color: #596981; font-size: 12px; line-height: 1.5; }
+.match-meta { display: flex; flex-wrap: wrap; gap: 7px 15px; color: #8691a3; font-size: 10px; }
+.signal-note, .signal-muted, .gap-line, .source-credit { margin: 11px 0 0; font-size: 11px; line-height: 1.5; }
+.signal-note { color: #8a641a; }
+.signal-muted { color: #8993a3; }
+.gap-line { color: #80545a; }
+.source-credit { color: #7c879a; }
+.job-link { display: inline-block; margin-top: 12px; color: #245692; font-size: 12px; font-weight: 750; text-decoration: none; }
+.job-link:hover { text-decoration: underline; }
+.empty-state { padding: 34px 20px; text-align: center; border: 1px dashed #d9e0ea; border-radius: 12px; background: #fafbfd; }
+.empty-icon { color: #7f94b2; font-size: 28px; }
+.empty-state h3 { margin: 10px 0 7px; color: #31415a; font-size: 15px; }
+.empty-state p, .empty-inline { max-width: 500px; margin: 0 auto; color: #7a879b; font-size: 12px; line-height: 1.6; }
+.source-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; }
+.source-row strong { color: #27374f; font-size: 13px; }
+.source-row p { margin: 5px 0; color: #8190a5; font-size: 10px; }
+.source-row small { display: block; white-space: pre-line; max-width: 510px; }
+.source-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+.source-links a { color: #2d5c96; font-size: 10px; font-weight: 700; text-decoration: none; }
+.source-links a:hover { text-decoration: underline; }
+
+@media (max-width: 700px) {
+  .topnav { gap: 10px; }
+  .topnav a { font-size: 11px; }
+  .topbar-note { display: none; }
+  .stats-grid { grid-template-columns: 1fr; }
+  .search-modes { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .source-row { flex-direction: column; }
+  .match-heading { align-items: center; }
+}

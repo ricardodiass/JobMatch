@@ -44,3 +44,9 @@ def init_db() -> None:
     )
 
     Base.metadata.create_all(bind=engine)
+
+    from jobmatch.services.source_catalog import seed_candidate_sources
+
+    with SessionLocal() as session:
+        seed_candidate_sources(session)
+        session.commit()

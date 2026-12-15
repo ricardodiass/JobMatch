@@ -15,10 +15,10 @@
 - [x] Normalização de identidade de vaga e sinais documentados de recrutador
 - [x] Modelos para fontes, vagas, execuções de busca e resultados de compatibilidade
 - [x] Matriz de conformidade e bloqueio fail-closed de fontes
+- [x] Catálogo inicial de fontes desativadas e painel de oportunidades
 - [ ] Verificação final de conformidade e ativação de 1–2 fontes
 - [ ] Adaptadores de fontes e primeira coleta autorizada
 - [ ] Persistência/deduplicação integrada ao fluxo real de coleta
-- [ ] Painel de resultados ordenado por compatibilidade
 
 ## Fase 2 — Automação
 

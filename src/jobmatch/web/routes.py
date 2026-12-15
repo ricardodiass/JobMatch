@@ -9,13 +9,13 @@ import httpx
 import yaml
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from starlette.templating import Jinja2Templates
 
 from jobmatch.config import settings
 from jobmatch.database import get_db
-from jobmatch.models import Profile
+from jobmatch.models import JobMatchResult, JobPosting, JobSource, Profile, SearchRun
 from jobmatch.services.github_importer import import_public_github_profile
 from jobmatch.services.profile_builder import build_profile_draft, serialize_profile_yaml
 from jobmatch.services.profile_input import (
@@ -24,6 +24,10 @@ from jobmatch.services.profile_input import (
     validate_resume_file,
 )
 from jobmatch.services.resume_parser import extract_resume_text
+from jobmatch.services.source_policy import (
+    CollectionBlockedError,
+    ensure_source_collection_allowed,
+)
 
 router = APIRouter()
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -264,4 +268,79 @@ def _review_error(
             "error": error,
         },
         status_code=400,
+    )
+
+
+
+def _source_is_collectable(source: JobSource) -> bool:
+    """Return whether a source currently passes the source compliance gate."""
+    policy_data = {
+        "name": source.name,
+        "access_method": source.access_method,
+        "enabled": source.enabled,
+        "compliance_status": source.compliance_status,
+        "documentation_url": source.documentation_url,
+        "terms_url": source.terms_url,
+        "robots_url": source.robots_url,
+        "last_compliance_check_at": source.last_compliance_check_at,
+    }
+    try:
+        ensure_source_collection_allowed(policy_data)
+    except CollectionBlockedError:
+        return False
+    return True
+
+
+@router.get("/dashboard", response_class=HTMLResponse)
+def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
+    """Show stored job matches and the current collection readiness state."""
+    profile = _latest_profile(db)
+    sources = db.scalars(select(JobSource).order_by(JobSource.name)).all()
+    total_postings = db.scalar(select(func.count(JobPosting.id))) or 0
+    collectable_sources = [source for source in sources if _source_is_collectable(source)]
+
+    match_rows = []
+    if profile is not None and profile.review_status == "approved":
+        rows = db.execute(
+            select(JobMatchResult, JobPosting, JobSource)
+            .join(JobPosting, JobMatchResult.job_posting_id == JobPosting.id)
+            .join(JobSource, JobPosting.source_id == JobSource.id)
+            .where(JobMatchResult.profile_id == profile.id)
+            .order_by(JobMatchResult.score.desc(), JobPosting.published_at.desc())
+            .limit(100)
+        ).all()
+        match_rows = [
+            {"result": result, "posting": posting, "source": source}
+            for result, posting, source in rows
+        ]
+
+    latest_run = db.scalar(
+        select(SearchRun).order_by(SearchRun.created_at.desc()).limit(1)
+    )
+    if profile is None:
+        readiness_message = "Cadastre e importe seu perfil para começar."
+    elif profile.review_status != "approved":
+        readiness_message = "Aprove seu perfil antes de liberar pesquisas de vagas."
+    elif not collectable_sources:
+        readiness_message = (
+            "Nenhuma fonte está liberada. A documentação, os termos e o robots.txt "
+            "precisam estar aprovados e revisados."
+        )
+    else:
+        readiness_message = (
+            "Há fontes aprovadas. Os adaptadores de coleta ainda precisam ser concluídos."
+        )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="dashboard.html",
+        context={
+            "profile": profile,
+            "sources": sources,
+            "collectable_source_count": len(collectable_sources),
+            "total_postings": total_postings,
+            "match_rows": match_rows,
+            "latest_run": latest_run,
+            "readiness_message": readiness_message,
+        },
     )

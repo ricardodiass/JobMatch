@@ -1,0 +1,80 @@
+"""Load and seed the reviewed candidate source catalog without enabling collectors."""
+
+from pathlib import Path
+from typing import Any
+
+import yaml
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from jobmatch.models import JobSource
+
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_CATALOG_PATH = PROJECT_ROOT / "config" / "sources.yaml"
+
+
+def load_source_catalog(path: Path | None = None) -> list[dict[str, Any]]:
+    """Load source definitions from YAML and validate their required references."""
+    catalog_path = path or DEFAULT_CATALOG_PATH
+    if not catalog_path.is_file():
+        raise FileNotFoundError(f"Catálogo de fontes não encontrado: {catalog_path}")
+
+    payload = yaml.safe_load(catalog_path.read_text(encoding="utf-8")) or {}
+    definitions = payload.get("sources")
+    if not isinstance(definitions, dict):
+        raise ValueError("O catálogo precisa conter a seção sources.")
+
+    sources = []
+    for key, values in definitions.items():
+        if not isinstance(values, dict):
+            raise ValueError(f"Definição inválida para a fonte {key}.")
+        required = (
+            "name",
+            "access_method",
+            "base_url",
+            "documentation_url",
+            "terms_url",
+            "robots_url",
+        )
+        missing = [field for field in required if not values.get(field)]
+        if missing:
+            raise ValueError(f"Fonte {key} sem campos obrigatórios: {', '.join(missing)}.")
+
+        sources.append(
+            {
+                "key": key,
+                "name": values["name"],
+                "access_method": values["access_method"],
+                "base_url": values["base_url"],
+                "documentation_url": values["documentation_url"],
+                "terms_url": values["terms_url"],
+                "robots_url": values["robots_url"],
+                "risk_level": values.get("risk_level", "medium"),
+                "compliance_status": values.get("compliance_status", "pending_review"),
+                "compliance_notes": "\n".join(values.get("notes") or []),
+                "attribution_text": values.get("attribution_text"),
+            }
+        )
+    return sources
+
+
+def seed_candidate_sources(session: Session, path: Path | None = None) -> int:
+    """Insert missing source candidates, always disabled; preserve existing user review."""
+    created_count = 0
+    existing_names = set(session.scalars(select(JobSource.name)).all())
+
+    for item in load_source_catalog(path):
+        if item["name"] in existing_names:
+            continue
+        item.pop("key")
+        session.add(
+            JobSource(
+                **item,
+                enabled=False,
+                last_compliance_check_at=None,
+            )
+        )
+        created_count += 1
+
+    session.flush()
+    return created_count

@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Oportunidades · JobMatch{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">PAINEL DE OPORTUNIDADES</p>
+  <h1>Vagas compatíveis com seu perfil.</h1>
+  <p class="hero-copy">Acompanhe as oportunidades armazenadas, a compatibilidade calculada e a situação das fontes de coleta.</p>
+</section>
+
+<section class="stats-grid" aria-label="Resumo de oportunidades">
+  <div class="stat-card">
+    <span class="stat-label">Vagas registradas</span>
+    <strong>{{ total_postings }}</strong>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Compatibilidades do perfil</span>
+    <strong>{{ match_rows|length }}</strong>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Fontes liberadas</span>
+    <strong>{{ collectable_source_count }}</strong>
+  </div>
+</section>
+
+<section class="form-card readiness-card">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">STATUS DA BUSCA</p>
+      <h2>Pesquisa manual e automática</h2>
+    </div>
+    <span class="step-pill">Preparação</span>
+  </div>
+  <p class="hero-copy">{{ readiness_message }}</p>
+  <div class="search-modes">
+    <div class="mode-row">
+      <div>
+        <strong>Busca manual</strong>
+        <p>Executar uma pesquisa quando você solicitar.</p>
+      </div>
+      <span class="state-label">Aguardando fontes</span>
+    </div>
+    <div class="mode-row">
+      <div>
+        <strong>Busca automática</strong>
+        <p>Agendar pesquisas periódicas com histórico de execução.</p>
+      </div>
+      <span class="state-label">Agendador pendente</span>
+    </div>
+  </div>
+  {% if profile is none %}
+    <a class="button-primary link-button" href="/">Cadastrar perfil</a>
+  {% elif profile.review_status != 'approved' %}
+    <a class="button-primary link-button" href="/profile/review">Revisar perfil</a>
+  {% endif %}
+</section>
+
+<section class="form-card">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">RESULTADOS</p>
+      <h2>Melhores compatibilidades</h2>
+    </div>
+    <span class="step-pill">Ordenado por nota</span>
+  </div>
+
+  {% if match_rows %}
+    <div class="match-list">
+      {% for item in match_rows %}
+        <article class="match-card">
+          <div class="match-main">
+            <div class="match-heading">
+              <div>
+                <h3>{{ item.posting.title }}</h3>
+                <p class="company-line">{{ item.posting.company_name }}{% if item.posting.location_label %} · {{ item.posting.location_label }}{% endif %}</p>
+              </div>
+              <div class="score">
+                <strong>{{ "%.1f"|format(item.result.score) }}%</strong>
+                <span>compatibilidade</span>
+              </div>
+            </div>
+            <div class="score-track">
+              <span style="width: {{ item.result.score }}%"></span>
+            </div>
+            <p class="match-explanation">{{ item.result.explanation }}</p>
+            <div class="match-meta">
+              <span>Fonte: {{ item.source.name }}</span>
+              <span>Status da vaga: {{ item.posting.availability_status }}</span>
+              {% if item.posting.published_at %}
+                <span>Publicada: {{ item.posting.published_at.strftime('%d/%m/%Y') }}</span>
+              {% endif %}
+            </div>
+            {% if item.posting.recruiter_signal_status == 'recent_public_signal' %}
+              <p class="signal-note">Sinal público recente de recrutamento documentado; isso não confirma resposta ou análise da candidatura.</p>
+            {% elif item.posting.recruiter_signal_status == 'identified' %}
+              <p class="signal-note">Recrutador identificado pela fonte; atividade recente não confirmada.</p>
+            {% else %}
+              <p class="signal-muted">Nenhum sinal público de atividade do recrutador foi verificado.</p>
+            {% endif %}
+            {% if item.result.requirements_missing %}
+              <p class="gap-line"><strong>Requisitos técnicos faltantes:</strong> {{ item.result.requirements_missing|join(', ') }}</p>
+            {% endif %}
+            {% if item.source.attribution_text %}
+              <p class="source-credit">{{ item.source.attribution_text }}</p>
+            {% endif %}
+            <a class="job-link" href="{{ item.posting.application_url or item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Ver oportunidade e candidatura ↗</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">⌕</div>
+      <h3>Ainda não há oportunidades classificadas.</h3>
+      <p>Quando uma fonte autorizada for habilitada e os primeiros anúncios forem coletados, as vagas aparecerão aqui ordenadas pela compatibilidade com seu perfil.</p>
+    </div>
+  {% endif %}
+</section>
+
+<section class="form-card">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">FONTES DE VAGAS</p>
+      <h2>Estado de conformidade</h2>
+    </div>
+    <span class="step-pill">{{ sources|length }} candidatas</span>
+  </div>
+  <p class="section-help">Nenhuma fonte é coletada por padrão. Os termos, a documentação oficial e o robots.txt precisam estar conferidos antes da ativação.</p>
+  {% if sources %}
+    <div class="source-list">
+      {% for source in sources %}
+        <article class="source-row">
+          <div>
+            <strong>{{ source.name }}</strong>
+            <p>{{ source.access_method|upper }} · Risco {{ source.risk_level }}</p>
+            <small>{{ source.compliance_notes }}</small>
+            <div class="source-links">
+              <a href="{{ source.documentation_url }}" target="_blank" rel="noopener noreferrer">Documentação</a>
+              <a href="{{ source.terms_url }}" target="_blank" rel="noopener noreferrer">Termos</a>
+              <a href="{{ source.robots_url }}" target="_blank" rel="noopener noreferrer">robots.txt</a>
+            </div>
+          </div>
+          <span class="state-label">{{ source.compliance_status }}</span>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="empty-inline">Ainda não há fontes cadastradas.</p>
+  {% endif %}
+</section>
+{% endblock %}

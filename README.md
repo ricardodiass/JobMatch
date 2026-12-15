@@ -6,7 +6,7 @@ Aplicação local em Python para importar um perfil profissional, consultar font
 
 ## Status
 
-**MVP em desenvolvimento.** Cadastro, importação local de currículo, leitura de dados públicos do GitHub, revisão/aprovação do YAML e motor de compatibilidade baseado em regras já estão implementados. O modelo de dados para vagas, fontes, execuções e resultados também está preparado. Coletores de vagas ainda não estão ativados: cada fonte precisa passar pela checagem de documentação, Termos de Uso e robots.txt.
+**MVP em desenvolvimento.** Cadastro, importação local de currículo, consulta de dados públicos do GitHub, revisão/aprovação do YAML e motor de compatibilidade baseado em regras estão implementados. O banco já possui modelos para fontes, vagas, execuções e resultados. O painel de oportunidades está preparado para exibir vagas classificadas. Coletores reais ainda não estão ativados: cada fonte precisa passar pela checagem de documentação, Termos de Uso e robots.txt.
 
 ## Requisitos
 
@@ -31,7 +31,7 @@ uvicorn jobmatch.main:app --reload
 
 Abra http://127.0.0.1:8000.
 
-## Fluxo de perfil atual
+## Fluxo de perfil
 
 1. Preencha o formulário e envie o currículo PDF ou DOCX.
 2. Salve o cadastro.
@@ -41,13 +41,19 @@ Abra http://127.0.0.1:8000.
 6. O sistema cria um rascunho YAML com origem das evidências.
 7. Revise e edite o YAML na interface e clique em **Aprovar perfil**.
 
-A importação pública do GitHub consulta até 100 repositórios do usuário e lê README de até oito repositórios próprios (não forks). Não é solicitado token GitHub no fluxo inicial.
+A importação pública do GitHub consulta até 100 repositórios e lê README de até oito repositórios próprios (não forks). Não é solicitado token GitHub no fluxo inicial.
 
 ## Compatibilidade
 
 O motor independente calcula notas de 0–100 para tecnologias, atividades, nível, localização/modalidade e formação. Os pesos e fatores de evidência estão em `config/matching.yaml`. Competências identificadas como linguagem principal de repositório recebem peso maior que referências em README e competências somente declaradas no currículo.
 
 O resultado apresenta notas por critério, tecnologias atendidas/faltantes e palavras-chave de atividades coincidentes. A porcentagem mede compatibilidade, não chance de contratação.
+
+## Painel
+
+Acesse http://127.0.0.1:8000/dashboard para ver o painel de oportunidades. Quando existirem vagas coletadas e classificadas, ele exibirá as melhores compatibilidades, requisitos faltantes, links de candidatura, fonte e sinais públicos documentados de recrutamento.
+
+As fontes candidatas são carregadas inicialmente como **desativadas**. A tela informa quando a busca manual e o agendamento ainda não podem ser executados. Não há vagas fictícias ou resultados simulados.
 
 ## Fontes e conformidade
 
@@ -57,11 +63,11 @@ As fontes candidatas estão documentadas em [docs/SOURCES.md](docs/SOURCES.md) e
 - Remotive: rotas de API e feeds desautorizadas no robots.txt consultado; não será coletada por esses caminhos.
 - Greenhouse: API pública por quadro de empresa, aguardando revisão de robots.txt/termos e requerendo os identificadores das empresas.
 
-O código possui uma política fail-closed: uma fonte precisa estar explicitamente habilitada e com revisão de conformidade aprovada e datada antes de ser usada.
+O código possui uma política fail-closed: uma fonte precisa estar explicitamente habilitada, com revisão de conformidade aprovada e verificada nos últimos 30 dias.
 
-## Vagas e sinais de recrutador
+## Sinais de recrutamento
 
-O esquema de dados separa status de disponibilidade da vaga e evidência pública relacionada a recrutadores. Um anúncio recente não prova que alguém está acompanhando as candidaturas. O sistema não chamará um recrutador de "ativo" sem um sinal público recente, com evidência, URL e data de verificação. Mesmo esse estado é exibido como **sinal público recente**, não como confirmação de resposta.
+O sistema separa disponibilidade da vaga e evidência pública ligada a recrutadores. Um anúncio recente não prova que alguém está acompanhando as candidaturas. O sistema não chamará um recrutador de "ativo" sem sinal público recente com evidência, URL e data de verificação. Mesmo esse estado é exibido como **sinal público recente**, não como confirmação de resposta.
 
 ## Testes e qualidade
 
@@ -84,7 +90,7 @@ Consulte [docs/SECURITY.md](docs/SECURITY.md), [docs/ARCHITECTURE.md](docs/ARCHI
 ## Estrutura
 
 ```text
-config/            pesos do motor e registro das fontes candidatas
+config/            pesos do motor e fontes candidatas
 src/jobmatch/      aplicação, importadores e serviços de domínio
 templates/         interface Jinja2
 static/            CSS e recursos do frontend

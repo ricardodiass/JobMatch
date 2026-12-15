@@ -81,3 +81,10 @@ Painel ordenado por compatibilidade
 ## Persistência
 
 SQLite é usado no MVP. Os modelos são separados por domínio para futura migração via Alembic para PostgreSQL. A criação atual usa `Base.metadata.create_all`; quando as tabelas estiverem estabilizadas, serão introduzidas migrações versionadas antes de uso com banco persistente existente.
+
+## Catálogo e painel
+
+- O catálogo em `config/sources.yaml` registra fontes candidatas e seus links oficiais.
+- Na inicialização, fontes ausentes são inseridas como desativadas; o seeding não sobrescreve a revisão local existente.
+- O painel `/dashboard` mostra resultados persistidos, estado das fontes, disponibilidade e sinais públicos de recrutadores.
+- Busca manual e agendada só serão habilitadas quando houver perfil aprovado, fonte aprovada e adaptador implementado.
