@@ -12,6 +12,7 @@
 - [x] Cruzamento currículo x GitHub com evidências e origem
 - [x] Geração de rascunho profile.yaml e tela de revisão/aprovação
 - [x] Motor de compatibilidade explicável com pesos configuráveis
+- [x] Recálculo local de notas a partir do perfil aprovado
 - [x] Normalização de identidade de vaga e sinais documentados de recrutador
 - [x] Modelos para fontes, vagas, execuções de busca e resultados de compatibilidade
 - [x] Matriz de conformidade e bloqueio fail-closed de fontes

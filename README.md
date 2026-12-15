@@ -6,7 +6,7 @@ Aplicação local em Python para importar um perfil profissional, consultar font
 
 ## Status
 
-**MVP em desenvolvimento.** Cadastro, importação local de currículo, consulta de dados públicos do GitHub, revisão/aprovação do YAML e motor de compatibilidade baseado em regras estão implementados. O banco já possui modelos para fontes, vagas, execuções e resultados. O painel de oportunidades está preparado para exibir vagas classificadas. Coletores reais ainda não estão ativados: cada fonte precisa passar pela checagem de documentação, Termos de Uso e robots.txt.
+**MVP em desenvolvimento.** Cadastro, importação local de currículo, consulta de dados públicos do GitHub, revisão/aprovação do YAML e motor de compatibilidade baseado em regras estão implementados. O banco possui modelos para fontes, vagas, execuções e resultados. O painel de oportunidades exibe resultados armazenados e permite recalcular as notas usando somente o perfil aprovado e o banco local. Coletores reais ainda não estão ativados: cada fonte precisa passar pela checagem de documentação, Termos de Uso e robots.txt.
 
 ## Requisitos
 
@@ -51,7 +51,9 @@ O resultado apresenta notas por critério, tecnologias atendidas/faltantes e pal
 
 ## Painel
 
-Acesse http://127.0.0.1:8000/dashboard para ver o painel de oportunidades. Quando existirem vagas coletadas e classificadas, ele exibirá as melhores compatibilidades, requisitos faltantes, links de candidatura, fonte e sinais públicos documentados de recrutamento.
+Acesse http://127.0.0.1:8000/dashboard para ver o painel de oportunidades. Quando existirem vagas armazenadas e classificadas, ele exibirá as melhores compatibilidades, requisitos faltantes, links de candidatura, fonte e sinais públicos documentados de recrutamento.
+
+A ação de recálculo usa apenas o perfil aprovado em `data/private/profile.yaml` e as vagas existentes no SQLite. Ela não executa chamadas externas nem busca novas vagas.
 
 As fontes candidatas são carregadas inicialmente como **desativadas**. A tela informa quando a busca manual e o agendamento ainda não podem ser executados. Não há vagas fictícias ou resultados simulados.
 

@@ -31,6 +31,12 @@ Esses fatores também ficam no arquivo de configuração. Sinônimos iniciais in
 
 O MVP usa cobertura de palavras-chave normalizadas, com uma lista de stopwords e sinônimos configuráveis. Não é análise semântica e pode deixar passar equivalências de contexto; por isso, a explicação e as palavras coincidentes ficam no resultado.
 
+## Recálculo local
+
+O serviço `profile_matcher.py` carrega o YAML apenas quando ele contém `profile_status: approved` e o registro local de perfil também está aprovado. A ação do painel recalcula anúncios já presentes no SQLite, ignora anúncios marcados como duplicatas de outro anúncio e atualiza a nota e o detalhamento de critérios.
+
+Esse fluxo não consulta fontes externas. A coleta de vagas é uma etapa separada e continuará bloqueada até uma fonte passar pela política de conformidade.
+
 ## Informações ausentes
 
 Quando uma vaga não informa um critério, esse critério não reduz a nota. Quando o perfil não contém dados para um requisito informado, o cálculo usa uma pontuação parcial ou zero, conforme o critério. O sistema não inventa dados que não constam do perfil.

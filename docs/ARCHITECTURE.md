@@ -58,6 +58,15 @@ SQLite: vagas + execuções + resultados
 Painel ordenado por compatibilidade
 ```
 
+## Recálculo local
+
+A ação `POST /dashboard/recalculate` usa apenas:
+- `data/private/profile.yaml`, com `profile_status: approved`;
+- anúncios já persistidos no SQLite;
+- `config/matching.yaml`.
+
+Não faz chamadas à internet. Recusa perfil ausente ou não aprovado, calcula apenas anúncios principais (não duplicatas vinculadas) e atualiza os resultados por perfil/vaga.
+
 ## Modelos de domínio
 
 - `Profile`: perfil local e estado de revisão/aprovação.
