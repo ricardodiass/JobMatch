@@ -18,12 +18,12 @@ from jobmatch.database import get_db
 from jobmatch.models import JobMatchResult, JobPosting, JobSource, Profile, SearchRun
 from jobmatch.services.github_importer import import_public_github_profile
 from jobmatch.services.profile_builder import build_profile_draft, serialize_profile_yaml
-from jobmatch.services.profile_matcher import recalculate_profile_matches
 from jobmatch.services.profile_input import (
     normalize_github_profile_url,
     store_resume,
     validate_resume_file,
 )
+from jobmatch.services.profile_matcher import recalculate_profile_matches
 from jobmatch.services.resume_parser import extract_resume_text
 from jobmatch.services.source_policy import (
     CollectionBlockedError,
