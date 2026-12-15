@@ -17,6 +17,7 @@
 - [x] Modelos para fontes, vagas, execuções de busca e resultados de compatibilidade
 - [x] Matriz de conformidade e bloqueio fail-closed de fontes
 - [x] Catálogo inicial de fontes desativadas e painel de oportunidades
+- [x] Tela de revisão de fontes, inspeção do robots.txt por endpoint e aprovação manual
 - [ ] Verificação final de conformidade e ativação de 1–2 fontes
 - [ ] Adaptadores de fontes e primeira coleta autorizada
 - [ ] Persistência/deduplicação integrada ao fluxo real de coleta

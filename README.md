@@ -29,7 +29,7 @@ cp .env.example .env
 uvicorn jobmatch.main:app --reload
 ```
 
-Abra http://127.0.0.1:8000.
+Abra http://127.0.0.1:8000. Para revisar as fontes candidatas, acesse http://127.0.0.1:8000/sources.
 
 ## Fluxo de perfil
 
@@ -55,7 +55,7 @@ Acesse http://127.0.0.1:8000/dashboard para ver o painel de oportunidades. Quand
 
 A ação de recálculo usa apenas o perfil aprovado em `data/private/profile.yaml` e as vagas existentes no SQLite. Ela não executa chamadas externas nem busca novas vagas.
 
-As fontes candidatas são carregadas inicialmente como **desativadas**. A tela informa quando a busca manual e o agendamento ainda não podem ser executados. Não há vagas fictícias ou resultados simulados.
+As fontes candidatas são carregadas inicialmente como **desativadas**. A tela `/sources` permite verificar o robots.txt do endpoint exato no seu ambiente e exige confirmação manual da leitura da documentação e dos Termos de Uso antes de habilitar uma fonte. A tela informa quando a busca manual e o agendamento ainda não podem ser executados. Não há vagas fictícias ou resultados simulados.
 
 ## Fontes e conformidade
 

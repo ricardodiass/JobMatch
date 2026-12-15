@@ -61,3 +61,10 @@ def test_seeding_does_not_overwrite_an_existing_review() -> None:
         assert inserted == 3
         assert stored is not None
         assert stored.compliance_notes == "Reviewed by user; still pending."
+
+
+def test_each_candidate_source_defines_an_exact_robots_target() -> None:
+    sources = load_source_catalog()
+
+    assert all(source["robots_target_url"].startswith("https://") for source in sources)
+    assert all(source["robots_url"].endswith("/robots.txt") for source in sources)

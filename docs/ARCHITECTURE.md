@@ -97,3 +97,10 @@ SQLite é usado no MVP. Os modelos são separados por domínio para futura migra
 - Na inicialização, fontes ausentes são inseridas como desativadas; o seeding não sobrescreve a revisão local existente.
 - O painel `/dashboard` mostra resultados persistidos, estado das fontes, disponibilidade e sinais públicos de recrutadores.
 - Busca manual e agendada só serão habilitadas quando houver perfil aprovado, fonte aprovada e adaptador implementado.
+
+
+## Revisão e habilitação de fontes
+
+A interface `/sources` apresenta o catálogo local e executa a verificação do endpoint exato em `robots_target_url`. O serviço `robots_inspector.py` exige HTTPS e mesma origem, não segue redirecionamentos e falha de forma fechada. A aprovação exige uma verificação permitida com até 30 dias e confirmações manuais distintas para documentação e Termos de Uso. O caminho verificado fica registrado no banco e deve continuar igual ao caminho configurado para que a política de coleta aceite a fonte.
+
+A interface de aprovação não inicia uma coleta por si só. Um adaptador de fonte ainda precisa existir antes de qualquer busca manual ou agendada.

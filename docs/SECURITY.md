@@ -37,3 +37,14 @@ Não contornar login, CAPTCHA, bloqueios técnicos, paywalls ou limites de requi
 ## Escopo de execução
 
 Esta versão é destinada a uso local, acessível por `127.0.0.1`. Não publicar ou expor a aplicação na internet sem implementar autenticação, proteção CSRF, gestão segura de segredos, controles de acesso e revisão de segurança.
+
+
+## Revisão de fontes
+
+- A inspeção de robots.txt utiliza URLs HTTPS do catálogo e exige mesma origem entre robots.txt e endpoint de coleta.
+- Redirecionamentos, HTTP diferente de 200, timeout, erro de rede ou arquivo acima de 512 KB bloqueiam a fonte.
+- A permissão é avaliada para o User-Agent configurado e para o caminho exato em `robots_target_url`, não apenas para a raiz do domínio.
+- A ativação exige duas confirmações na interface: documentação oficial e Termos de Uso.
+- A aprovação é vinculada ao caminho verificado e vence após 30 dias.
+- Inspecionar novamente uma fonte a desabilita até uma nova aprovação.
+- A verificação automatizada não substitui a revisão humana das condições legais, limites e exigências de atribuição.

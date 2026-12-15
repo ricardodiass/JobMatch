@@ -66,3 +66,14 @@ Uma vaga recente não prova que um recrutador está acompanhando o processo. O J
 - sinal público recente: evidência pública, URL e data de verificação dentro da janela configurada.
 
 O status `recent_public_signal` é um sinal documentado, não uma confirmação de que a pessoa está respondendo ou analisando candidaturas. Nunca rotular um recrutador como "ativo" apenas porque a vaga existe.
+
+
+## Revisão de fontes pela interface
+
+A rota local `/sources` apresenta a documentação, os Termos de Uso e o `robots.txt` de cada candidata. O botão de verificação consulta o endpoint exato definido em `robots_target_url`, usando o User-Agent da aplicação.
+
+A verificação falha de forma fechada em caso de URL fora da mesma origem HTTPS, redirecionamento, resposta diferente de HTTP 200, erro de rede, arquivo maior que 512 KB ou bloqueio do endpoint pelo parser.
+
+Depois de um resultado permitido, a interface exige que o usuário confirme separadamente a leitura da documentação e dos Termos de Uso. A aprovação é vinculada ao mesmo endpoint verificado e expira após 30 dias. Verificar novamente uma fonte desabilita-a enquanto a nova revisão está pendente.
+
+A verificação automática de robots.txt não é uma análise jurídica dos Termos de Uso. A confirmação manual é uma declaração do usuário; em caso de dúvida, a fonte deve permanecer desativada.
