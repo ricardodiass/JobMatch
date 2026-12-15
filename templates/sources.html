@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Fontes de vagas · JobMatch{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">CONFORMIDADE DAS FONTES</p>
+  <h1>Revise antes de coletar.</h1>
+  <p class="hero-copy">Cada fonte precisa passar pela verificação do endpoint exato no robots.txt e por sua revisão manual da documentação oficial e dos Termos de Uso. Nenhuma integração é ativada por padrão.</p>
+</section>
+{% if message %}<div class="notice success" role="status">{{ message }}</div>{% endif %}
+{% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+<div class="source-warning">
+  A verificação automática avalia somente o caminho configurado em robots_target_url. Ela não substitui sua leitura da documentação, dos Termos de Uso, das regras de atribuição, dos limites e das condições comerciais. Em caso de dúvida, mantenha a fonte desativada.
+</div>
+<section class="form-card">
+  <div class="section-heading">
+    <div><p class="eyebrow">CATÁLOGO</p><h2>Fontes candidatas</h2></div>
+    <span class="step-pill">{{ sources|length }} cadastradas</span>
+  </div>
+  {% if sources %}
+    <div class="source-list">
+      {% for source in sources %}
+        <article class="source-card">
+          <div class="source-card-top">
+            <div>
+              <h3>{{ source.name }}</h3>
+              <p class="source-meta">{{ source.access_method|upper }} · Risco {{ source.risk_level }}</p>
+              <p class="source-description">{{ source.compliance_notes }}</p>
+            </div>
+            <span class="source-status {% if source.compliance_status == 'approved' and source.enabled %}approved{% elif source.compliance_status in ['blocked_by_robots', 'robots_check_error'] %}{{ source.compliance_status }}{% endif %}">
+              {{ source.compliance_status }}{% if source.enabled %} · habilitada{% else %} · desativada{% endif %}
+            </span>
+          </div>
+          <div class="source-check-details">
+            <strong>Endpoint que será verificado</strong>
+            {{ source.robots_target_url }}
+          </div>
+          <div class="source-links">
+            <a href="{{ source.documentation_url }}" target="_blank" rel="noopener noreferrer">Documentação oficial ↗</a>
+            <a href="{{ source.terms_url }}" target="_blank" rel="noopener noreferrer">Termos de Uso ↗</a>
+            <a href="{{ source.robots_url }}" target="_blank" rel="noopener noreferrer">robots.txt ↗</a>
+          </div>
+          {% if source.robots_check_status != 'not_checked' %}
+            <div class="source-check-details">
+              <strong>Última verificação de robots.txt: {{ source.robots_check_status }}</strong>
+              {{ source.robots_check_details }}
+              {% if source.robots_checked_at %}<p>Verificado em {{ source.robots_checked_at.strftime('%d/%m/%Y %H:%M') }} UTC.</p>{% endif %}
+            </div>
+          {% else %}
+            <div class="source-check-details">
+              <strong>robots.txt ainda não verificado</strong>
+              A verificação será executada na sua máquina, com o User-Agent configurado no JobMatch.
+            </div>
+          {% endif %}
+          <div class="source-actions">
+            <form action="/sources/{{ source.id }}/inspect" method="post">
+              <button class="button-secondary" type="submit">Verificar robots.txt novamente</button>
+            </form>
+            {% if source.enabled %}
+              <form action="/sources/{{ source.id }}/disable" method="post">
+                <button class="button-secondary" type="submit">Desativar fonte</button>
+              </form>
+            {% elif source.robots_check_status == 'allowed' and source.robots_checked_path == source.robots_target_url %}
+              <form action="/sources/{{ source.id }}/approve" method="post">
+                <div class="source-attestation">
+                  <label><input type="checkbox" name="documentation_reviewed" value="true" required> Li a documentação oficial e confirmei que o método e o uso pretendido são permitidos.</label>
+                  <label><input type="checkbox" name="terms_reviewed" value="true" required> Li os Termos de Uso e confirmei os limites, a atribuição e as condições aplicáveis.</label>
+                </div>
+                <button class="button-primary" type="submit">Aprovar e habilitar esta fonte</button>
+              </form>
+            {% else %}
+              <span class="state-label">Aguardando robots.txt permitido e revisão manual</span>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="source-empty">Nenhuma fonte candidata cadastrada.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,194 @@
+from datetime import UTC, datetime
+
+from fastapi.testclient import TestClient
+import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from jobmatch.database import Base, get_db
+from jobmatch.main import app
+from jobmatch.models import JobSource
+from jobmatch.services.robots_inspector import RobotsInspection
+
+
+@pytest.fixture
+def source_client():
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    test_session = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+
+    with test_session() as session:
+        source = JobSource(
+            name="Test Source",
+            access_method="api",
+            base_url="https://jobs.example.com/api",
+            documentation_url="https://jobs.example.com/docs",
+            terms_url="https://jobs.example.com/terms",
+            robots_url="https://jobs.example.com/robots.txt",
+            robots_target_url="https://jobs.example.com/api/jobs",
+            compliance_status="pending_robots_review",
+            enabled=False,
+        )
+        session.add(source)
+        session.commit()
+        source_id = source.id
+
+    def override_get_db():
+        with test_session() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    client = TestClient(app)
+    try:
+        yield client, test_session, source_id
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        engine.dispose()
+
+
+def test_sources_page_renders_review_links(source_client) -> None:
+    client, _session_factory, _source_id = source_client
+    response = client.get("/sources")
+    assert response.status_code == 200
+    assert "CONFORMIDADE DAS FONTES" in response.text
+    assert "Test Source" in response.text
+    assert "Documentação oficial" in response.text
+    assert "Termos de Uso" in response.text
+    assert "https://jobs.example.com/api/jobs" in response.text
+
+
+def test_inspection_disables_source_when_robots_blocks(
+    source_client,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, session_factory, source_id = source_client
+    with session_factory() as session:
+        source = session.get(JobSource, source_id)
+        assert source is not None
+        source.enabled = True
+        source.compliance_status = "approved"
+        source.last_compliance_check_at = datetime.now(UTC)
+        session.commit()
+
+    def fake_inspect(**kwargs):
+        assert kwargs["target_url"] == "https://jobs.example.com/api/jobs"
+        return RobotsInspection(
+            status="blocked",
+            allowed=False,
+            robots_url="https://jobs.example.com/robots.txt",
+            target_url="https://jobs.example.com/api/jobs",
+            details="robots.txt desautoriza o endpoint.",
+            http_status=200,
+        )
+
+    monkeypatch.setattr("jobmatch.web.routes.inspect_robots_policy", fake_inspect)
+    response = client.post(f"/sources/{source_id}/inspect", follow_redirects=False)
+    assert response.status_code == 303
+
+    with session_factory() as session:
+        source = session.get(JobSource, source_id)
+        assert source is not None
+        assert source.enabled is False
+        assert source.compliance_status == "blocked_by_robots"
+        assert source.robots_check_status == "blocked"
+
+
+def test_source_requires_both_manual_attestations(source_client) -> None:
+    client, session_factory, source_id = source_client
+    with session_factory() as session:
+        source = session.get(JobSource, source_id)
+        assert source is not None
+        source.robots_check_status = "allowed"
+        source.robots_checked_at = datetime.now(UTC)
+        source.robots_checked_path = source.robots_target_url
+        session.commit()
+
+    response = client.post(
+        f"/sources/{source_id}/approve",
+        data={"documentation_reviewed": "true"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+
+    with session_factory() as session:
+        source = session.get(JobSource, source_id)
+        assert source is not None
+        assert source.enabled is False
+        assert source.compliance_status == "pending_robots_review"
+
+
+def test_source_approval_requires_same_checked_target(source_client) -> None:
+    client, session_factory, source_id = source_client
+    with session_factory() as session:
+        source = session.get(JobSource, source_id)
+        assert source is not None
+        source.robots_check_status = "allowed"
+        source.robots_checked_at = datetime.now(UTC)
+        source.robots_checked_path = "https://jobs.example.com/api/not-the-configured-path"
+        session.commit()
+
+    response = client.post(
+        f"/sources/{source_id}/approve",
+        data={"documentation_reviewed": "true", "terms_reviewed": "true"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+
+    with session_factory() as session:
+        source = session.get(JobSource, source_id)
+        assert source is not None
+        assert source.enabled is False
+
+
+def test_source_enables_only_after_robots_and_manual_review(source_client) -> None:
+    client, session_factory, source_id = source_client
+    with session_factory() as session:
+        source = session.get(JobSource, source_id)
+        assert source is not None
+        source.robots_check_status = "allowed"
+        source.robots_checked_at = datetime.now(UTC)
+        source.robots_checked_path = source.robots_target_url
+        source.robots_check_details = "Endpoint permitido."
+        session.commit()
+
+    response = client.post(
+        f"/sources/{source_id}/approve",
+        data={"documentation_reviewed": "true", "terms_reviewed": "true"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+
+    with session_factory() as session:
+        source = session.get(JobSource, source_id)
+        assert source is not None
+        assert source.enabled is True
+        assert source.compliance_status == "approved"
+        assert source.last_compliance_check_at is not None
+        assert source.terms_reviewed_at is not None
+
+
+def test_source_can_be_disabled_from_interface(source_client) -> None:
+    client, session_factory, source_id = source_client
+    with session_factory() as session:
+        source = session.get(JobSource, source_id)
+        assert source is not None
+        source.enabled = True
+        source.compliance_status = "approved"
+        source.last_compliance_check_at = datetime.now(UTC)
+        source.robots_check_status = "allowed"
+        source.robots_checked_at = datetime.now(UTC)
+        source.robots_checked_path = source.robots_target_url
+        session.commit()
+
+    response = client.post(f"/sources/{source_id}/disable", follow_redirects=False)
+    assert response.status_code == 303
+
+    with session_factory() as session:
+        source = session.get(JobSource, source_id)
+        assert source is not None
+        assert source.enabled is False
