@@ -164,7 +164,11 @@ def build_profile_draft(
                 if is_primary_language
                 else "referenciada_em_projeto"
             )
-            source = "github_language" if is_primary_language else "github_project_metadata_or_readme"
+            source = (
+                "github_language"
+                if is_primary_language
+                else "github_project_metadata_or_readme"
+            )
             skills.setdefault(skill, []).append(
                 {
                     "source": source,
