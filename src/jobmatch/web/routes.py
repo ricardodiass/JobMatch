@@ -1,8 +1,11 @@
-"""Profile intake routes for the local web interface."""
+"""Profile intake, import and review routes for the local web interface."""
 
+from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+import httpx
+import yaml
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import select
@@ -12,25 +15,42 @@ from starlette.templating import Jinja2Templates
 from jobmatch.config import settings
 from jobmatch.database import get_db
 from jobmatch.models import Profile
+from jobmatch.services.github_importer import import_public_github_profile
+from jobmatch.services.profile_builder import build_profile_draft, serialize_profile_yaml
 from jobmatch.services.profile_input import (
     normalize_github_profile_url,
     store_resume,
     validate_resume_file,
 )
+from jobmatch.services.resume_parser import extract_resume_text
 
 router = APIRouter()
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 templates = Jinja2Templates(directory=str(PROJECT_ROOT / "templates"))
 
 
-@router.get("/", response_class=HTMLResponse)
-def index(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
-    profile = db.scalar(select(Profile).order_by(Profile.id.desc()).limit(1))
+def _latest_profile(db: Session) -> Profile | None:
+    return db.scalar(select(Profile).order_by(Profile.id.desc()).limit(1))
+
+
+def _render_index(
+    request: Request,
+    db: Session,
+    *,
+    error: str | None = None,
+    status_code: int = 200,
+) -> HTMLResponse:
     return templates.TemplateResponse(
         request=request,
         name="index.html",
-        context={"profile": profile, "message": None, "error": None},
+        context={"profile": _latest_profile(db), "error": error},
+        status_code=status_code,
     )
+
+
+@router.get("/", response_class=HTMLResponse)
+def index(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
+    return _render_index(request, db)
 
 
 @router.post("/profile", response_class=HTMLResponse)
@@ -46,7 +66,8 @@ async def save_profile(
     priorities: str = Form(""),
     db: Session = Depends(get_db),
 ) -> HTMLResponse:
-    """Validate the intake form and store its data locally."""
+    """Validate the intake form and store submitted data locally."""
+    stored_name: str | None = None
     try:
         normalized_github_url = normalize_github_profile_url(github_url)
         content = await resume.read(settings.max_resume_size_bytes + 1)
@@ -73,8 +94,7 @@ async def save_profile(
             raise ValueError("Selecione uma modalidade válida.")
 
         stored_name = store_resume(content, suffix, settings.storage_dir)
-        profile = db.scalar(select(Profile).order_by(Profile.id.desc()).limit(1))
-
+        profile = _latest_profile(db)
         if profile is None:
             profile = Profile(
                 github_url=normalized_github_url,
@@ -106,13 +126,134 @@ async def save_profile(
         if previous_file is not None and previous_file.exists():
             previous_file.unlink()
         return RedirectResponse(url="/?saved=1", status_code=303)
-
     except ValueError as exc:
-        return templates.TemplateResponse(
-            request=request,
-            name="index.html",
-            context={"profile": None, "message": None, "error": str(exc)},
-            status_code=400,
-        )
+        if stored_name:
+            stored_path = settings.storage_dir / "resumes" / stored_name
+            stored_path.unlink(missing_ok=True)
+        return _render_index(request, db, error=str(exc), status_code=400)
     finally:
         await resume.close()
+
+
+@router.post("/profile/analyze")
+def analyze_profile(db: Session = Depends(get_db)) -> RedirectResponse | HTMLResponse:
+    """Extract the local resume and public GitHub data, then create a review draft."""
+    profile = _latest_profile(db)
+    if profile is None:
+        return RedirectResponse(url="/", status_code=303)
+
+    resume_path = settings.storage_dir / "resumes" / profile.resume_stored_name
+    if not resume_path.is_file():
+        return templates.TemplateResponse(
+            request=None,
+            name="error.html",
+            context={"error": "O currículo armazenado não foi encontrado. Envie o arquivo novamente."},
+            status_code=400,
+        )
+
+    try:
+        resume_text = extract_resume_text(resume_path)
+        github = import_public_github_profile(
+            profile.github_url,
+            api_base_url=settings.github_api_base_url,
+            user_agent=settings.user_agent,
+        )
+        draft = build_profile_draft(
+            resume_text=resume_text,
+            resume_filename=profile.resume_original_name,
+            github=github,
+            preferences={
+                "career_goal": profile.career_goal,
+                "desired_level": profile.desired_level,
+                "work_mode": profile.work_mode,
+                "locations": profile.locations,
+                "salary_min": str(profile.salary_min) if profile.salary_min is not None else None,
+                "priorities": profile.priorities,
+            },
+        )
+        settings.storage_dir.mkdir(parents=True, exist_ok=True)
+        draft_path = settings.storage_dir / "profile-draft.yaml"
+        draft_path.write_text(serialize_profile_yaml(draft), encoding="utf-8")
+        profile.review_status = "awaiting_review"
+        db.commit()
+        return RedirectResponse(url="/profile/review?generated=1", status_code=303)
+    except (ValueError, httpx.HTTPError, OSError, yaml.YAMLError) as exc:
+        message = str(exc) or "Não foi possível importar os dados."
+        return RedirectResponse(url=f"/?import_error={message[:180]}", status_code=303)
+
+
+@router.get("/profile/review", response_class=HTMLResponse)
+def review_profile(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
+    """Show the YAML draft for user review and correction."""
+    profile = _latest_profile(db)
+    draft_path = settings.storage_dir / "profile-draft.yaml"
+    if profile is None or not draft_path.is_file():
+        return RedirectResponse(url="/", status_code=303)
+
+    draft_content = draft_path.read_text(encoding="utf-8")
+    return templates.TemplateResponse(
+        request=request,
+        name="profile_review.html",
+        context={
+            "profile": profile,
+            "draft_content": draft_content,
+            "generated": request.query_params.get("generated") == "1",
+            "error": None,
+        },
+    )
+
+
+@router.post("/profile/approve", response_class=HTMLResponse)
+def approve_profile(
+    request: Request,
+    profile_yaml: str = Form(...),
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    """Validate the edited YAML and persist the approved local profile."""
+    profile = _latest_profile(db)
+    if profile is None:
+        return RedirectResponse(url="/", status_code=303)
+    if len(profile_yaml.encode("utf-8")) > 100_000:
+        return _review_error(request, db, profile_yaml, "O YAML excede o limite de 100 KB.")
+
+    try:
+        parsed = yaml.safe_load(profile_yaml)
+        if not isinstance(parsed, dict) or parsed.get("schema_version") != 1:
+            raise ValueError("O arquivo precisa ser um perfil JobMatch válido (schema_version: 1).")
+        if not isinstance(parsed.get("skills"), list):
+            raise ValueError("A seção skills deve ser uma lista.")
+        if not isinstance(parsed.get("preferences"), dict):
+            raise ValueError("A seção preferences deve ser um objeto.")
+
+        parsed["profile_status"] = "approved"
+        parsed["approved_at"] = datetime.now(UTC).isoformat()
+        approved_yaml = serialize_profile_yaml(parsed)
+        settings.storage_dir.mkdir(parents=True, exist_ok=True)
+        (settings.storage_dir / "profile.yaml").write_text(approved_yaml, encoding="utf-8")
+        (settings.storage_dir / "profile-draft.yaml").write_text(
+            approved_yaml, encoding="utf-8"
+        )
+        profile.review_status = "approved"
+        db.commit()
+        return RedirectResponse(url="/?approved=1", status_code=303)
+    except (yaml.YAMLError, ValueError) as exc:
+        return _review_error(request, db, profile_yaml, str(exc))
+
+
+def _review_error(
+    request: Request,
+    db: Session,
+    draft_content: str,
+    error: str,
+) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request=request,
+        name="profile_review.html",
+        context={
+            "profile": _latest_profile(db),
+            "draft_content": draft_content,
+            "generated": False,
+            "error": error,
+        },
+        status_code=400,
+    )

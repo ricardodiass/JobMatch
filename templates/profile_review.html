@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Revisar perfil · JobMatch{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">IMPORTAÇÃO CONCLUÍDA</p>
+  <h1>Revise o perfil que encontramos.</h1>
+  <p class="hero-copy">O conteúdo abaixo foi extraído do currículo e de dados públicos do GitHub. Edite o YAML para corrigir qualquer informação antes de aprová-lo.</p>
+</section>
+
+{% if generated %}
+  <div class="notice success" role="status">Rascunho criado. Nenhuma busca de vagas será iniciada até você aprovar o perfil.</div>
+{% endif %}
+{% if error %}
+  <div class="notice error" role="alert">{{ error }}</div>
+{% endif %}
+
+<section class="form-card">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">ETAPA 2 DE 2</p>
+      <h2>Perfil profissional em YAML</h2>
+    </div>
+    <span class="step-pill">Revisão manual</span>
+  </div>
+  <form action="/profile/approve" method="post">
+    <div class="field">
+      <label for="profile_yaml">perfil.yaml</label>
+      <textarea id="profile_yaml" name="profile_yaml" rows="28" spellcheck="false" class="yaml-editor" required>{{ draft_content }}</textarea>
+      <small>Este arquivo ficará em data/private/profile.yaml, fora do controle de versão.</small>
+    </div>
+    <div class="privacy-note">
+      <strong>Antes de aprovar</strong>
+      <p>Confira especialmente nome, localização, formação, experiências, competências e a classificação das evidências do GitHub. Menções em README não são tratadas como comprovação de código.</p>
+    </div>
+    <button class="button-primary" type="submit">Aprovar perfil <span aria-hidden="true">✓</span></button>
+  </form>
+  <form action="/" method="get" class="secondary-form">
+    <button class="button-secondary" type="submit">Voltar ao cadastro</button>
+  </form>
+</section>
+{% endblock %}
