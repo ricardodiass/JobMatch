@@ -91,8 +91,14 @@ class JobPosting(Base):
     __tablename__ = "job_postings"
     __table_args__ = (
         UniqueConstraint("source_id", "external_id", name="uq_job_posting_source_external"),
-        CheckConstraint("salary_min IS NULL OR salary_min >= 0", name="ck_job_salary_min_nonnegative"),
-        CheckConstraint("salary_max IS NULL OR salary_max >= 0", name="ck_job_salary_max_nonnegative"),
+        CheckConstraint(
+            "salary_min IS NULL OR salary_min >= 0",
+            name="ck_job_salary_min_nonnegative",
+        ),
+        CheckConstraint(
+            "salary_max IS NULL OR salary_max >= 0",
+            name="ck_job_salary_max_nonnegative",
+        ),
         Index("ix_job_postings_fingerprint", "duplicate_fingerprint"),
         Index("ix_job_postings_published_at", "published_at"),
         Index("ix_job_postings_status", "availability_status"),
@@ -105,6 +111,10 @@ class JobPosting(Base):
     )
     external_id: Mapped[str] = mapped_column(String(180), nullable=False)
     duplicate_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    duplicate_of_id: Mapped[int | None] = mapped_column(
+        ForeignKey("job_postings.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     company_name: Mapped[str] = mapped_column(String(255), nullable=False, default="Não informado")
     description: Mapped[str] = mapped_column(Text, nullable=False, default="")
@@ -130,7 +140,9 @@ class JobPosting(Base):
     last_seen_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
-    last_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     availability_status: Mapped[str] = mapped_column(
         String(30), nullable=False, default="unknown"
     )
