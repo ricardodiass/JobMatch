@@ -3,7 +3,8 @@
 from collections.abc import Generator
 from pathlib import Path
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from jobmatch.config import settings
@@ -33,8 +34,43 @@ def get_db() -> Generator[Session, None, None]:
         db.close()
 
 
+def ensure_sqlite_source_review_columns(target_engine: Engine = engine) -> None:
+    """Add source-review columns to SQLite databases created by earlier MVP versions."""
+    if target_engine.dialect.name != "sqlite":
+        return
+
+    table_names = set(inspect(target_engine).get_table_names())
+    if "job_sources" not in table_names:
+        return
+
+    existing_columns = {
+        column["name"] for column in inspect(target_engine).get_columns("job_sources")
+    }
+    additions = {
+        "robots_target_url": "VARCHAR(1000) NOT NULL DEFAULT ''",
+        "robots_check_status": "VARCHAR(30) NOT NULL DEFAULT 'not_checked'",
+        "robots_checked_at": "DATETIME",
+        "robots_checked_path": "VARCHAR(1000)",
+        "robots_check_details": "TEXT NOT NULL DEFAULT ''",
+        "terms_reviewed_at": "DATETIME",
+    }
+    missing_columns = [
+        (name, definition)
+        for name, definition in additions.items()
+        if name not in existing_columns
+    ]
+    if not missing_columns:
+        return
+
+    with target_engine.begin() as connection:
+        for name, definition in missing_columns:
+            connection.execute(
+                text(f'ALTER TABLE job_sources ADD COLUMN "{name}" {definition}')
+            )
+
+
 def init_db() -> None:
-    """Create all current MVP tables for a fresh local database."""
+    """Create current tables and apply additive SQLite compatibility updates."""
     from jobmatch.models import (  # noqa: F401
         JobMatchResult,
         JobPosting,
@@ -44,6 +80,7 @@ def init_db() -> None:
     )
 
     Base.metadata.create_all(bind=engine)
+    ensure_sqlite_source_review_columns(engine)
 
     from jobmatch.services.source_catalog import seed_candidate_sources
 
