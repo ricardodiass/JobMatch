@@ -61,9 +61,10 @@ As fontes candidatas são carregadas inicialmente como **desativadas**. A tela i
 
 As fontes candidatas estão documentadas em [docs/SOURCES.md](docs/SOURCES.md) e em `config/sources.yaml`. Nenhum coletor é executado por padrão.
 
+- Jobicy: API pública de vagas remotas, sem chave; exige atribuição e link original, sincronização no máximo horária; aguardando verificação direta do robots.txt.
 - Adzuna: candidata à API oficial, aguardando verificação do robots.txt do host da API e credenciais/limites.
-- Remotive: rotas de API e feeds desautorizadas no robots.txt consultado; não será coletada por esses caminhos.
 - Greenhouse: API pública por quadro de empresa, aguardando revisão de robots.txt/termos e requerendo os identificadores das empresas.
+- Remotive: rotas de API e feeds desautorizadas no robots.txt consultado; não será coletada por esses caminhos.
 
 O código possui uma política fail-closed: uma fonte precisa estar explicitamente habilitada, com revisão de conformidade aprovada e verificada nos últimos 30 dias.
 
