@@ -240,7 +240,10 @@ def build_profile_draft(
         "review_notes": [
             "Nome e localização pessoal não foram inferidos automaticamente.",
             "Confira todos os dados extraídos antes de aprovar o perfil.",
-            "Linguagem principal de repositório é evidência de código; menções em README/descrição são apenas referências.",
+            (
+                "Linguagem principal de repositório é evidência de código; menções em "
+                "README/descrição são apenas referências."
+            ),
             "Repositórios derivados de forks não são tratados como projetos próprios.",
             "A lista de competências é limitada ao vocabulário técnico configurado no importador.",
         ],

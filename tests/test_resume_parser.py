@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from docx import Document
 import pytest
+from docx import Document
 
 from jobmatch.services.resume_parser import extract_resume_text
 
@@ -23,7 +23,10 @@ def test_extract_docx_paragraphs_and_tables(tmp_path: Path) -> None:
     assert "Docker | Linux" in result
 
 
-def test_extract_pdf_text_with_pdfplumber_mock(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_extract_pdf_text_with_pdfplumber_mock(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     class FakePage:
         def extract_text(self) -> str:
             return "Currículo de teste\nExperiência com Python"
