@@ -7,10 +7,10 @@
 - [x] Formulário de currículo, GitHub e preferências
 - [x] Persistência local com SQLite
 - [x] Validação inicial de PDF/DOCX e URL do GitHub
-- [ ] Extração de texto de PDF/DOCX
-- [ ] Importação de repositórios públicos pela API do GitHub
-- [ ] Cruzamento currículo x GitHub com evidências
-- [ ] Geração de profile.yaml e tela de revisão/aprovação
+- [x] Extração de texto de PDF/DOCX
+- [x] Importação de repositórios públicos pela API do GitHub
+- [x] Cruzamento currículo x GitHub com evidências e origem
+- [x] Geração de rascunho profile.yaml e tela de revisão/aprovação
 - [ ] Seleção e aprovação de 1–2 fontes de vagas
 - [ ] Modelo de vagas, coleta e deduplicação inicial
 - [ ] Motor de compatibilidade com pesos configuráveis

@@ -8,7 +8,13 @@
 </section>
 
 {% if request.query_params.get('saved') %}
-  <div class="notice success" role="status">Informações recebidas e armazenadas localmente. A importação e a análise ainda serão executadas na próxima etapa.</div>
+  <div class="notice success" role="status">Cadastro salvo localmente. Agora você pode iniciar a análise do currículo e dos dados públicos do GitHub.</div>
+{% endif %}
+{% if request.query_params.get('approved') %}
+  <div class="notice success" role="status">Perfil aprovado e salvo localmente. A busca de vagas será liberada em uma etapa futura.</div>
+{% endif %}
+{% if request.query_params.get('import_error') %}
+  <div class="notice error" role="alert">{{ request.query_params.get('import_error') }}</div>
 {% endif %}
 {% if error %}
   <div class="notice error" role="alert">{{ error }}</div>
@@ -27,18 +33,18 @@
     <div class="field">
       <label for="resume">Currículo <span class="required">*</span></label>
       <input id="resume" name="resume" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required>
-      <small>PDF ou DOCX · máximo 10 MB nesta versão. O arquivo será guardado em uma pasta local ignorada pelo Git.</small>
+      <small>PDF ou DOCX · máximo 10 MB. O arquivo será guardado localmente, fora do Git.</small>
     </div>
 
     <div class="field">
       <label for="github_url">Link do GitHub <span class="required">*</span></label>
       <input id="github_url" name="github_url" type="url" placeholder="https://github.com/seu-usuario" value="{{ profile.github_url if profile else '' }}" required>
-      <small>Informe o endereço do seu perfil público, não de um repositório específico.</small>
+      <small>Informe o endereço do perfil público, não de um repositório específico.</small>
     </div>
 
     <div class="field">
       <label for="career_goal">Objetivo profissional <span class="required">*</span></label>
-      <textarea id="career_goal" name="career_goal" rows="3" placeholder="Ex.: área, função ou tipo de trabalho que deseja buscar" required>{{ profile.career_goal if profile else '' }}</textarea>
+      <textarea id="career_goal" name="career_goal" rows="3" placeholder="Área, função ou tipo de trabalho que deseja buscar" required>{{ profile.career_goal if profile else '' }}</textarea>
     </div>
 
     <div class="form-grid">
@@ -79,12 +85,27 @@
 
     <div class="privacy-note">
       <strong>Privacidade em primeiro lugar</strong>
-      <p>Seu currículo e as informações do perfil serão armazenados localmente. O JobMatch não enviará esses dados a serviços externos nesta etapa.</p>
+      <p>O currículo é processado localmente. Ao clicar em “Analisar perfil”, o JobMatch consultará apenas dados públicos do GitHub pela API oficial; o conteúdo do currículo não será enviado ao GitHub.</p>
     </div>
 
-    <button class="button-primary" type="submit">Salvar perfil e continuar <span aria-hidden="true">→</span></button>
+    <button class="button-primary" type="submit">Salvar informações <span aria-hidden="true">→</span></button>
   </form>
 </section>
 
-<p class="below-note">Após o cadastro, a próxima etapa será analisar o currículo e os repositórios, apresentar as evidências encontradas e solicitar sua aprovação antes de buscar vagas.</p>
+{% if profile %}
+<section class="form-card next-step-card">
+  <p class="eyebrow">PRÓXIMO PASSO</p>
+  <h2>Analisar currículo e GitHub</h2>
+  <p class="hero-copy">O JobMatch vai extrair o texto do currículo neste dispositivo e consultar os repositórios públicos do perfil informado. A operação não inicia buscas de vagas.</p>
+  <p class="status-line">Status do perfil: <strong>{{ profile.review_status }}</strong></p>
+  {% if profile.review_status == 'awaiting_review' %}
+    <a class="button-secondary link-button" href="/profile/review">Continuar revisão do perfil</a>
+  {% endif %}
+  <form action="/profile/analyze" method="post">
+    <button class="button-primary" type="submit">Analisar perfil agora <span aria-hidden="true">↗</span></button>
+  </form>
+</section>
+{% endif %}
+
+<p class="below-note">A busca de vagas permanecerá bloqueada até o perfil ser revisado e aprovado.</p>
 {% endblock %}

@@ -3,6 +3,7 @@
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from urllib.parse import quote
 
 import httpx
 import yaml
@@ -125,6 +126,8 @@ async def save_profile(
         db.commit()
         if previous_file is not None and previous_file.exists():
             previous_file.unlink()
+        (settings.storage_dir / "profile.yaml").unlink(missing_ok=True)
+        (settings.storage_dir / "profile-draft.yaml").unlink(missing_ok=True)
         return RedirectResponse(url="/?saved=1", status_code=303)
     except ValueError as exc:
         if stored_name:
@@ -136,7 +139,10 @@ async def save_profile(
 
 
 @router.post("/profile/analyze")
-def analyze_profile(db: Session = Depends(get_db)) -> RedirectResponse | HTMLResponse:
+def analyze_profile(
+    request: Request,
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
     """Extract the local resume and public GitHub data, then create a review draft."""
     profile = _latest_profile(db)
     if profile is None:
@@ -144,12 +150,8 @@ def analyze_profile(db: Session = Depends(get_db)) -> RedirectResponse | HTMLRes
 
     resume_path = settings.storage_dir / "resumes" / profile.resume_stored_name
     if not resume_path.is_file():
-        return templates.TemplateResponse(
-            request=None,
-            name="error.html",
-            context={"error": "O currículo armazenado não foi encontrado. Envie o arquivo novamente."},
-            status_code=400,
-        )
+        message = quote("O currículo armazenado não foi encontrado. Envie o arquivo novamente.")
+        return RedirectResponse(url=f"/?import_error={message}", status_code=303)
 
     try:
         resume_text = extract_resume_text(resume_path)
@@ -172,14 +174,16 @@ def analyze_profile(db: Session = Depends(get_db)) -> RedirectResponse | HTMLRes
             },
         )
         settings.storage_dir.mkdir(parents=True, exist_ok=True)
-        draft_path = settings.storage_dir / "profile-draft.yaml"
-        draft_path.write_text(serialize_profile_yaml(draft), encoding="utf-8")
+        (settings.storage_dir / "profile-draft.yaml").write_text(
+            serialize_profile_yaml(draft),
+            encoding="utf-8",
+        )
         profile.review_status = "awaiting_review"
         db.commit()
         return RedirectResponse(url="/profile/review?generated=1", status_code=303)
     except (ValueError, httpx.HTTPError, OSError, yaml.YAMLError) as exc:
-        message = str(exc) or "Não foi possível importar os dados."
-        return RedirectResponse(url=f"/?import_error={message[:180]}", status_code=303)
+        message = quote(str(exc)[:180] or "Não foi possível importar os dados.")
+        return RedirectResponse(url=f"/?import_error={message}", status_code=303)
 
 
 @router.get("/profile/review", response_class=HTMLResponse)
@@ -224,12 +228,16 @@ def approve_profile(
             raise ValueError("A seção skills deve ser uma lista.")
         if not isinstance(parsed.get("preferences"), dict):
             raise ValueError("A seção preferences deve ser um objeto.")
+        if not isinstance(parsed.get("personal"), dict):
+            raise ValueError("A seção personal deve ser um objeto.")
 
         parsed["profile_status"] = "approved"
         parsed["approved_at"] = datetime.now(UTC).isoformat()
         approved_yaml = serialize_profile_yaml(parsed)
         settings.storage_dir.mkdir(parents=True, exist_ok=True)
-        (settings.storage_dir / "profile.yaml").write_text(approved_yaml, encoding="utf-8")
+        temporary_path = settings.storage_dir / "profile.yaml.tmp"
+        temporary_path.write_text(approved_yaml, encoding="utf-8")
+        temporary_path.replace(settings.storage_dir / "profile.yaml")
         (settings.storage_dir / "profile-draft.yaml").write_text(
             approved_yaml, encoding="utf-8"
         )

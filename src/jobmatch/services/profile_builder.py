@@ -1,6 +1,7 @@
 """Build a reviewable, evidence-based profile draft from local resume and GitHub data."""
 
 import re
+import unicodedata
 from datetime import UTC, datetime
 
 import yaml
@@ -12,7 +13,7 @@ SKILL_PATTERNS: dict[str, tuple[str, ...]] = {
     "FastAPI": (r"fastapi",),
     "Django": (r"django",),
     "Flask": (r"flask",),
-    "Java": (r"java",),
+    "Java": (r"\bjava\b",),
     "JavaScript": (r"javascript", r"\bjs\b"),
     "TypeScript": (r"typescript", r"\bts\b"),
     "Node.js": (r"node\.js", r"nodejs"),
@@ -41,7 +42,6 @@ SKILL_PATTERNS: dict[str, tuple[str, ...]] = {
     "Grafana": (r"grafana",),
     "Jenkins": (r"jenkins",),
     "Nginx": (r"nginx",),
-    "Java": (r"\bjava\b",),
     "C": (r"\blinguagem c\b", r"\bc language\b"),
     "C++": (r"c\+\+",),
     "C#": (r"c#", r"c sharp"),
@@ -58,28 +58,36 @@ SKILL_PATTERNS: dict[str, tuple[str, ...]] = {
 
 SECTION_ALIASES = {
     "education": {
-        "formacao academica", "formacao", "educacao", "education", "academic background",
+        "formação acadêmica", "formacao academica", "formação", "formacao",
+        "educação", "educacao", "education", "academic background",
     },
     "experience": {
-        "experiencia profissional", "experiencia", "historico profissional",
+        "experiência profissional", "experiencia profissional", "experiência",
+        "experiencia", "histórico profissional", "historico profissional",
         "professional experience", "work experience",
     },
     "certifications": {
-        "certificacoes", "certificados", "cursos", "certifications", "certificates",
+        "certificações", "certificacoes", "certificados", "cursos",
+        "certifications", "certificates",
     },
-    "languages": {"idiomas", "linguas", "languages"},
+    "languages": {"idiomas", "línguas", "linguas", "languages"},
 }
-HEADING_PATTERN = re.compile(r"^[\s#*\-–—:|]*([^:|]{2,70})[:|]?[\s]*$")
+BOUNDARY_HEADINGS = {
+    "competências", "competencias", "habilidades", "skills", "competencies",
+    "resumo", "sobre", "about", "profile", "objetivo", "objetivos", "objective",
+}
 EMAIL_PATTERN = re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.IGNORECASE)
 PHONE_PATTERN = re.compile(r"(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?\d{4,5}[-.\s]?\d{4}")
 
 
 def _normalized(value: str) -> str:
-    return re.sub(r"[^a-z0-9+#. ]", "", value.casefold()).strip()
+    decomposed = unicodedata.normalize("NFKD", value.casefold())
+    without_marks = "".join(char for char in decomposed if not unicodedata.combining(char))
+    return re.sub(r"[^a-z0-9+#. ]", "", without_marks).strip()
 
 
 def _section_lines(text: str) -> dict[str, list[str]]:
-    lines = [line.strip(" \t-*•") for line in text.splitlines() if line.strip()]
+    lines = [line.strip(" \t-*•#") for line in text.splitlines() if line.strip()]
     aliases = {
         key: {_normalized(alias) for alias in values}
         for key, values in SECTION_ALIASES.items()
@@ -87,6 +95,7 @@ def _section_lines(text: str) -> dict[str, list[str]]:
     heading_to_key = {
         alias: key for key, values in aliases.items() for alias in values
     }
+    boundary_headings = {_normalized(value) for value in BOUNDARY_HEADINGS}
     output = {key: [] for key in SECTION_ALIASES}
     active: str | None = None
 
@@ -95,8 +104,8 @@ def _section_lines(text: str) -> dict[str, list[str]]:
         if normalized in heading_to_key:
             active = heading_to_key[normalized]
             continue
-        if normalized in heading_to_key.values():
-            active = normalized
+        if normalized in boundary_headings:
+            active = None
             continue
         if active:
             output[active].append(line)
@@ -138,16 +147,24 @@ def build_profile_draft(
                 repository.readme or "",
             ]
         )
-        for skill in _find_skills(searchable):
-            if repository.language and skill.casefold() == repository.language.casefold():
-                classification = "comprovada_por_linguagem_do_repositorio"
-                source = "github_language"
-            elif repository.language and skill == "JavaScript" and repository.language == "JavaScript":
-                classification = "comprovada_por_linguagem_do_repositorio"
-                source = "github_language"
-            else:
-                classification = "referenciada_em_projeto"
-                source = "github_project_metadata_or_readme"
+        repository_skills = _find_skills(searchable)
+        if repository.language:
+            language_name = repository.language.casefold()
+            repository_skills.update(
+                skill for skill in SKILL_PATTERNS if skill.casefold() == language_name
+            )
+
+        for skill in repository_skills:
+            is_primary_language = (
+                repository.language is not None
+                and skill.casefold() == repository.language.casefold()
+            )
+            classification = (
+                "comprovada_por_linguagem_do_repositorio"
+                if is_primary_language
+                else "referenciada_em_projeto"
+            )
+            source = "github_language" if is_primary_language else "github_project_metadata_or_readme"
             skills.setdefault(skill, []).append(
                 {
                     "source": source,
@@ -172,12 +189,11 @@ def build_profile_draft(
 
     email_match = EMAIL_PATTERN.search(resume_text)
     phone_match = PHONE_PATTERN.search(resume_text)
-    generated_at = datetime.now(UTC).isoformat()
 
     return {
         "schema_version": 1,
         "profile_status": "awaiting_review",
-        "generated_at": generated_at,
+        "generated_at": datetime.now(UTC).isoformat(),
         "sources": {
             "resume": {
                 "filename": resume_filename,
@@ -225,6 +241,7 @@ def build_profile_draft(
             "Nome e localização pessoal não foram inferidos automaticamente.",
             "Confira todos os dados extraídos antes de aprovar o perfil.",
             "Linguagem principal de repositório é evidência de código; menções em README/descrição são apenas referências.",
+            "Repositórios derivados de forks não são tratados como projetos próprios.",
             "A lista de competências é limitada ao vocabulário técnico configurado no importador.",
         ],
     }

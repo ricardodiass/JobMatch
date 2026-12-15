@@ -1,7 +1,7 @@
 """Read public GitHub profile and repository information through its official API."""
 
 from dataclasses import asdict, dataclass
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 import httpx
 
@@ -14,7 +14,7 @@ MAX_README_CHARACTERS = 20_000
 
 @dataclass(frozen=True)
 class GitHubRepository:
-    """Public repository metadata used as project evidence."""
+    """Public, non-fork repository metadata used as project evidence."""
 
     name: str
     full_name: str
@@ -57,8 +57,14 @@ class GitHubProfile:
         }
 
 
-def _api_get(client: httpx.Client, url: str, *, params: dict | None = None) -> httpx.Response:
-    response = client.get(url, params=params)
+def _api_get(
+    client: httpx.Client,
+    url: str,
+    *,
+    headers: dict[str, str],
+    params: dict | None = None,
+) -> httpx.Response:
+    response = client.get(url, params=params, headers=headers)
     if response.status_code == 403 and response.headers.get("X-RateLimit-Remaining") == "0":
         raise ValueError("Limite da API pública do GitHub atingido. Tente novamente mais tarde.")
     if response.status_code == 404:
@@ -74,12 +80,13 @@ def import_public_github_profile(
     user_agent: str = "JobMatch/0.1.0 (local personal job matching application)",
     client: httpx.Client | None = None,
 ) -> GitHubProfile:
-    """Import up to 100 public repositories and README files for up to eight repos.
+    """Import up to 100 public repositories and README files for up to eight original repos.
 
-    No authentication is used. The request is limited to public API endpoints.
+    No authentication is used. Private repositories and forks are not imported.
     """
     normalized_url = normalize_github_profile_url(profile_url)
     username = [part for part in urlparse(normalized_url).path.split("/") if part][0]
+    encoded_username = quote(username, safe="")
     base_url = api_base_url.rstrip("/")
     headers = {
         "Accept": "application/vnd.github+json",
@@ -96,12 +103,17 @@ def import_public_github_profile(
                 client=api_client,
             )
 
-    profile_response = _api_get(client, f"{base_url}/users/{username}")
+    profile_response = _api_get(
+        client,
+        f"{base_url}/users/{encoded_username}",
+        headers=headers,
+    )
     profile_data = profile_response.json()
 
     repositories_response = _api_get(
         client,
-        f"{base_url}/users/{username}/repos",
+        f"{base_url}/users/{encoded_username}/repos",
+        headers=headers,
         params={"per_page": MAX_REPOSITORIES, "sort": "updated", "type": "owner"},
     )
     repositories_data = repositories_response.json()
@@ -109,17 +121,17 @@ def import_public_github_profile(
         raise ValueError("A API do GitHub retornou uma lista de repositórios inválida.")
 
     imported_repositories: list[GitHubRepository] = []
-    for index, item in enumerate(repositories_data[:MAX_REPOSITORIES]):
-        if item.get("private") or item.get("disabled"):
+    for item in repositories_data[:MAX_REPOSITORIES]:
+        if item.get("private") or item.get("disabled") or item.get("fork"):
             continue
 
         readme = None
-        if index < MAX_READMES:
+        if len(imported_repositories) < MAX_READMES:
             readme_response = client.get(
                 f"{base_url}/repos/{item['full_name']}/readme",
                 headers={
                     **headers,
-                    "Accept": "application/vnd.github.raw",
+                    "Accept": "application/vnd.github.raw+json",
                 },
             )
             if readme_response.status_code not in {200, 404}:

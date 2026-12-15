@@ -1,5 +1,6 @@
 """Validation and local storage helpers for profile imports."""
 
+import re
 from io import BytesIO
 from pathlib import Path
 from urllib.parse import urlparse
@@ -7,6 +8,7 @@ from uuid import uuid4
 from zipfile import BadZipFile, ZipFile
 
 ALLOWED_RESUME_EXTENSIONS = {".pdf", ".docx"}
+GITHUB_USERNAME_PATTERN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$")
 
 
 def normalize_github_profile_url(value: str) -> str:
@@ -18,8 +20,13 @@ def normalize_github_profile_url(value: str) -> str:
         raise ValueError("Informe um link HTTPS de perfil do GitHub.")
 
     segments = [part for part in parsed.path.split("/") if part]
-    if len(segments) != 1 or parsed.query or parsed.fragment:
-        raise ValueError("Informe o endereço do perfil, não de um repositório.")
+    if (
+        len(segments) != 1
+        or parsed.query
+        or parsed.fragment
+        or not GITHUB_USERNAME_PATTERN.fullmatch(segments[0])
+    ):
+        raise ValueError("Informe um endereço válido de perfil do GitHub, não de repositório.")
 
     return f"https://github.com/{segments[0]}"
 
