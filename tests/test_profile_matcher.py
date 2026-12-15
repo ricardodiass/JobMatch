@@ -118,7 +118,7 @@ def test_recalculate_matches_persists_results_without_network(
 
         assert count == 1
         assert 0 <= float(stored.score) <= 100
-        assert "Kubernetes" in stored.requirements_missing
+        assert "kubernetes" in stored.requirements_missing
 
 
 def test_recalculate_refuses_unapproved_database_profile(
