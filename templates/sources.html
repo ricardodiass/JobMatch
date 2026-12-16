@@ -110,6 +110,25 @@
               </div>
             </div>
 
+            {% if source.status_robots_target_url %}
+              <div class="source-detail-grid status-endpoint-review">
+                <div class="source-detail">
+                  <span>ENDPOINT DE STATUS EM LOTE</span>
+                  <div class="endpoint-row"><code id="status-endpoint-{{ source.id }}">{{ source.status_robots_target_url }}</code><button class="button-copy" type="button" data-copy-target="status-endpoint-{{ source.id }}">Copiar</button></div>
+                  <small>Usado somente para confirmar a disponibilidade das vagas armazenadas.</small>
+                </div>
+                <div class="source-detail">
+                  <span>ROBOTS.TXT · ENDPOINT DE STATUS</span>
+                  {% if source.status_robots_check_status == 'allowed' and source.status_robots_checked_path == source.status_robots_target_url %}<strong class="detail-positive">✓ Permitido</strong>
+                  {% elif source.status_robots_check_status == 'blocked' %}<strong class="detail-negative">⊘ Bloqueado</strong>
+                  {% elif source.status_robots_check_status == 'error' %}<strong class="detail-negative">! Não foi possível verificar</strong>
+                  {% else %}<strong class="detail-pending">◷ Ainda não verificado</strong>{% endif %}
+                  {% if source.status_robots_checked_at %}<small>Última consulta: {{ source.status_robots_checked_at.strftime('%d/%m/%Y às %H:%M') }} UTC</small>{% endif %}
+                  {% if source.status_robots_check_details %}<small>{{ source.status_robots_check_details }}</small>{% endif %}
+                </div>
+              </div>
+            {% endif %}
+
             <div class="source-review-grid">
               <section class="source-review-panel" aria-label="Notas de conformidade">
                 <h4>Notas de conformidade</h4>
@@ -138,6 +157,9 @@
             </div>
 
             <div class="source-actions">
+              {% if source.name == 'Jobicy' and source.status_robots_target_url %}
+                <form action="/sources/{{ source.id }}/inspect-status" method="post" data-loading-form><button class="button-secondary button-inline" type="submit" data-loading-label="Verificando…">Verificar robots do endpoint de status ↗</button></form>
+              {% endif %}
               {% if source.enabled and source.compliance_status == 'approved' %}
                 <span class="state-label state-label-success">Revisão aprovada · fonte habilitada</span>
                 <form action="/sources/{{ source.id }}/disable" method="post" data-confirm="Desabilitar esta fonte?"><button class="button-danger button-inline" type="submit">Desabilitar fonte</button></form>
