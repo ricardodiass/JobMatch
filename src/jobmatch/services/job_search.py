@@ -58,6 +58,7 @@ def run_manual_search(
     filters: dict[str, str],
     max_pages: int = 3,
     now: datetime | None = None,
+    triggered_by: str = "manual",
     fetcher: Callable[..., list[dict[str, Any]]] = fetch_jobicy_vacancies,
 ) -> SearchRun:
     """Fetch a bounded Jobicy result set and persist vacancies and matches.
@@ -66,6 +67,8 @@ def run_manual_search(
     auditable. Posting and match writes are atomic; a failed run never exposes
     a partially persisted batch.
     """
+    if triggered_by not in {"manual", "scheduled"}:
+        raise ValueError("Origem de busca inválida.")
     current_time = now or datetime.now(UTC)
     if current_time.tzinfo is None:
         current_time = current_time.replace(tzinfo=UTC)
@@ -89,7 +92,7 @@ def run_manual_search(
     query_parameters = {**filters, "max_pages": max_pages}
     run = SearchRun(
         source_id=source.id,
-        triggered_by="manual",
+        triggered_by=triggered_by,
         status="running",
         query_parameters=query_parameters,
         started_at=current_time,
