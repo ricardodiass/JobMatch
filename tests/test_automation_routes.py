@@ -125,6 +125,73 @@ def test_automation_can_be_enabled_and_terms_are_normalized(
     assert response.headers["location"].endswith("#automation")
 
 
+def test_automation_ajax_enable_returns_json_without_redirect(
+    automation_client,
+) -> None:
+    client, factory = automation_client
+    add_ready_state(factory)
+
+    response = client.post(
+        "/dashboard/automation",
+        data={"action": "enable", "keywords": "python\\nbackend"},
+        headers={
+            "Accept": "application/json",
+            "X-Requested-With": "XMLHttpRequest",
+        },
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("application/json")
+    assert response.json() == {
+        "success": True,
+        "message": (
+            "Termos salvos. A pesquisa automática continua ativa e respeita "
+            "o intervalo mínimo de uma hora."
+        ),
+        "enabled": True,
+        "keywords": ["python", "backend"],
+    }
+    assert "location" not in response.headers
+
+
+def test_automation_ajax_pause_returns_json_without_redirect(
+    automation_client,
+) -> None:
+    client, factory = automation_client
+    add_ready_state(factory, enabled=True)
+
+    response = client.post(
+        "/dashboard/automation",
+        data={"action": "disable"},
+        headers={"Accept": "application/json"},
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["success"] is True
+    assert response.json()["enabled"] is False
+    assert response.json()["message"] == "Pesquisa automática pausada."
+    assert "location" not in response.headers
+
+
+def test_automation_ajax_validation_error_returns_json(
+    automation_client,
+) -> None:
+    client, _factory = automation_client
+    response = client.post(
+        "/dashboard/automation",
+        data={"action": "enable", "keywords": ""},
+        headers={"Accept": "application/json"},
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 400
+    assert response.json()["success"] is False
+    assert "palavras-chave" in response.json()["message"]
+    assert "location" not in response.headers
+
+
 def test_automation_cannot_be_enabled_without_approved_profile(
     automation_client,
 ) -> None:
