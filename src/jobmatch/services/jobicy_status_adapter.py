@@ -173,8 +173,10 @@ def fetch_jobicy_statuses(
             status = item.get("status")
             if job_id not in requested or job_id in statuses:
                 raise JobicyStatusAPIError("A resposta Jobicy contém IDs inesperados ou repetidos.")
-            if status not in _VALID_STATUSES:
-                raise JobicyStatusAPIError("A Jobicy retornou um estado de disponibilidade inválido.")
+            if not isinstance(status, str) or status not in _VALID_STATUSES:
+                raise JobicyStatusAPIError(
+                    "A Jobicy retornou um estado de disponibilidade inválido."
+                )
             statuses[job_id] = status
 
         if set(statuses) != requested:
