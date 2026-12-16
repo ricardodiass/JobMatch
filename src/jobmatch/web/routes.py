@@ -17,7 +17,6 @@ from jobmatch.config import settings
 from jobmatch.database import get_db
 from jobmatch.models import (
     AvailabilityCheckRun,
-    AutomationSettings,
     JobMatchResult,
     JobPosting,
     JobSource,
@@ -26,10 +25,6 @@ from jobmatch.models import (
 )
 from jobmatch.services.github_importer import import_public_github_profile
 from jobmatch.services.job_search import run_manual_search
-from jobmatch.services.scheduled_search import (
-    ensure_automation_settings,
-    normalize_automation_keywords,
-)
 from jobmatch.services.jobicy_status_sync import refresh_jobicy_availability
 from jobmatch.services.profile_builder import build_profile_draft, serialize_profile_yaml
 from jobmatch.services.profile_input import (
@@ -40,6 +35,10 @@ from jobmatch.services.profile_input import (
 from jobmatch.services.profile_matcher import recalculate_profile_matches
 from jobmatch.services.resume_parser import extract_resume_text
 from jobmatch.services.robots_inspector import inspect_robots_policy
+from jobmatch.services.scheduled_search import (
+    ensure_automation_settings,
+    normalize_automation_keywords,
+)
 from jobmatch.services.source_policy import (
     CollectionBlockedError,
     ensure_source_collection_allowed,
