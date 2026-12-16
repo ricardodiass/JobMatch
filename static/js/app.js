@@ -539,7 +539,7 @@
       if (contentType.includes("application/json")) {
         payload = await response.json();
       } else {
-        const body = (await response.text()).replace(/\\s+/g, " ").slice(0, 180);
+        const body = (await response.text()).replace(/\s+/g, " ").slice(0, 180);
         throw new Error(`Resposta inesperada do servidor (HTTP ${response.status}): ${body || "corpo vazio"}`);
       }
       if (!response.ok || payload.success !== true) {
