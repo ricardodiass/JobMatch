@@ -28,12 +28,13 @@
 ## Fase 2 — Automação
 
 - [x] Busca manual no painel com filtros de palavra-chave, nível e tipo de contratação
-- [ ] Agendamento automático com APScheduler, respeitando no máximo uma sincronização horária na Jobicy
-- [ ] Histórico completo de execuções no painel
+- [x] Agendamento automático com APScheduler, respeitando no máximo uma sincronização horária na Jobicy
+- [x] Ativação, pausa e palavras-chave da automação configuráveis no dashboard
+- [x] Histórico persistido de buscas automáticas, com resumo das últimas oito execuções no painel
 - [ ] Detecção e agrupamento de vagas repetidas entre fontes
 - [ ] Filtros por nível, modalidade, cidade e salário
 - [x] Verificação manual de disponibilidade das vagas em lotes de até 100 IDs
-- [ ] Revalidação periódica agendada de links e disponibilidade das vagas
+- [ ] Revalidação periódica agendada de links e disponibilidade das vagas (a verificação de status ainda é manual)
 
 ## Fase 3 — Acompanhamento
 
