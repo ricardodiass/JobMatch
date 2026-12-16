@@ -12,7 +12,6 @@ def test_dashboard_page_renders() -> None:
     assert "DISPONIBILIDADE DA BUSCA" in response.text
     assert "Pesquisa manual" in response.text
     assert "Pesquisa automática" in response.text
-    assert "Fontes de oportunidades" in response.text
     assert "Navegação principal" in response.text
     assert "Fontes de oportunidades" in response.text
     assert "Aplicação local" in response.text
