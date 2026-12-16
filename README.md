@@ -6,7 +6,7 @@ Aplicação local em Python para importar um perfil profissional, consultar font
 
 ## Status
 
-**MVP em desenvolvimento.** Cadastro e aprovação do perfil, importação local de currículo, consulta de dados públicos do GitHub, motor de compatibilidade e busca manual pela API pública da Jobicy estão implementados. A busca grava as execuções, persiste anúncios, detecta duplicatas e calcula compatibilidade. A coleta continua bloqueada por padrão: cada fonte precisa passar pela checagem de documentação, Termos de Uso e robots.txt e ser habilitada manualmente.
+**MVP em desenvolvimento.** Cadastro e aprovação do perfil, importação local de currículo, consulta de dados públicos do GitHub, motor de compatibilidade, busca manual e pesquisa automática agendada pela API pública da Jobicy estão implementados. As buscas gravam execuções, persistem anúncios, detectam duplicatas e calculam compatibilidade. A coleta continua bloqueada por padrão: cada fonte precisa passar pela checagem de documentação, Termos de Uso e robots.txt e ser habilitada manualmente.
 
 ## Requisitos
 
@@ -55,7 +55,9 @@ Acesse http://127.0.0.1:8000/dashboard para ver o painel de oportunidades. Quand
 
 A ação de recálculo usa apenas o perfil aprovado em `data/private/profile.yaml` e as vagas existentes no SQLite. Ela não executa chamadas externas nem busca novas vagas.
 
-As fontes candidatas são carregadas inicialmente como **desativadas**. A tela `/sources` permite verificar o robots.txt do endpoint exato no seu ambiente e exige confirmação manual da leitura da documentação e dos Termos de Uso antes de habilitar uma fonte. Depois de aprovar e habilitar a Jobicy, a seção de busca manual em `/dashboard` permite pesquisar por palavra-chave, nível e tipo de contratação. A verificação manual de disponibilidade usa o endpoint oficial em lote da Jobicy, após uma checagem independente de robots.txt para `/api/jobs/status`. O agendamento automático ainda não está implementado. Não há vagas fictícias ou resultados simulados.
+As fontes candidatas são carregadas inicialmente como **desativadas**. A tela `/sources` permite verificar o robots.txt do endpoint exato no seu ambiente e exige confirmação manual da leitura da documentação e dos Termos de Uso antes de habilitar uma fonte. Depois de aprovar e habilitar a Jobicy, o dashboard permite buscas manuais e também a verificação manual de disponibilidade em lote por `/api/jobs/status`, após uma checagem independente de robots.txt para esse caminho.
+
+A pesquisa automática é controlada no próprio dashboard e começa **desativada**. Depois de aprovar o perfil e habilitar a Jobicy, escolha de uma a seis palavras-chave e ative a automação. O APScheduler verifica a configuração a cada minuto, mas executa no máximo um ciclo automático por hora. Cada ciclo consulta os termos sequencialmente, até duas páginas por termo, registra cada execução como `scheduled` e mantém o histórico no SQLite. A automação só roda enquanto a aplicação estiver aberta; pode ser pausada a qualquer momento. Não há vagas fictícias ou resultados simulados.
 
 ## Fontes e conformidade
 
@@ -66,7 +68,7 @@ As fontes candidatas estão documentadas em [docs/SOURCES.md](docs/SOURCES.md) e
 - Greenhouse: API pública por quadro de empresa, aguardando revisão de robots.txt/termos e requerendo os identificadores das empresas.
 - Remotive: rotas de API e feeds desautorizadas no robots.txt consultado; não será coletada por esses caminhos.
 
-O código possui uma política fail-closed: uma fonte precisa estar explicitamente habilitada, com revisão de conformidade aprovada e verificada nos últimos 30 dias.
+O código possui uma política fail-closed: uma fonte precisa estar explicitamente habilitada, com revisão de conformidade aprovada e verificada nos últimos 30 dias. A pesquisa automática também verifica novamente o estado do perfil e da fonte antes de cada ciclo.
 
 ## Sinais de recrutamento
 
