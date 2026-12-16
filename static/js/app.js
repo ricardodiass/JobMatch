@@ -17,7 +17,7 @@
     }, 3200);
   }
 
-  // Dark mode is the default. A deliberate user choice is saved locally.
+  // Light mode is the default. A deliberate user choice is saved locally.
   const themeButton = $("[data-theme-toggle]");
   function setTheme(theme, notify = false) {
     document.documentElement.dataset.theme = theme;
@@ -36,9 +36,9 @@
 
   try {
     const savedTheme = localStorage.getItem("jobmatch.theme");
-    setTheme(savedTheme === "light" ? "light" : "dark");
+    setTheme(savedTheme === "dark" ? "dark" : "light");
   } catch {
-    setTheme("dark");
+    setTheme("light");
   }
 
   themeButton?.addEventListener("click", () => {
