@@ -62,7 +62,9 @@ def _validate_source(source: Mapping[str, object]) -> None:
         (robots.scheme, robots.netloc, robots.path, robots.query, robots.fragment)
         != ("https", "jobicy.com", "/robots.txt", "", "")
     ):
-        raise JobicyStatusAPIError("A URL de robots.txt não corresponde à origem oficial da Jobicy.")
+        raise JobicyStatusAPIError(
+            "A URL de robots.txt não corresponde à origem oficial da Jobicy."
+        )
 
 
 def _normalize_ids(ids: Sequence[str | int]) -> list[str]:
