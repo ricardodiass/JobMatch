@@ -378,8 +378,8 @@
   $$("[data-step-next]").forEach(button => button.addEventListener("click", () => {
     if (validatePanel(stepPanels[currentStep])) goToStep(currentStep + 1);
   }));
-  $("[data-step-prev]").forEach(button => button.addEventListener("click", () => goToStep(currentStep - 1)));
-  $("[data-step-jump]").forEach(button => button.addEventListener("click", () => {
+  $$("[data-step-prev]").forEach(button => button.addEventListener("click", () => goToStep(currentStep - 1)));
+  $$("[data-step-jump]").forEach(button => button.addEventListener("click", () => {
     const target = Number(button.dataset.stepJump);
     if (!Number.isInteger(target) || target < 0 || target >= stepPanels.length) return;
     if (target > currentStep) {
