@@ -156,6 +156,7 @@ def run_scheduled_search_cycle(
                 last_run_status="running",
                 last_run_summary="Ciclo automático iniciado.",
             )
+            .execution_options(synchronize_session=False)
         )
         session.commit()
         if claim.rowcount != 1:
