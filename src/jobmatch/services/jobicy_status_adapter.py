@@ -58,8 +58,11 @@ def _validate_source(source: Mapping[str, object]) -> None:
     if target != JOBICY_STATUS_URL:
         raise JobicyStatusAPIError("O endpoint de status não corresponde à URL oficial da Jobicy.")
     robots = urlparse(str(source.get("robots_url") or ""))
-    if (robots.scheme, robots.netloc) != ("https", "jobicy.com"):
-        raise JobicyStatusAPIError("O robots.txt aprovado não pertence à origem oficial da Jobicy.")
+    if (
+        (robots.scheme, robots.netloc, robots.path, robots.query, robots.fragment)
+        != ("https", "jobicy.com", "/robots.txt", "", "")
+    ):
+        raise JobicyStatusAPIError("A URL de robots.txt não corresponde à origem oficial da Jobicy.")
 
 
 def _normalize_ids(ids: Sequence[str | int]) -> list[str]:
@@ -153,7 +156,12 @@ def fetch_jobicy_statuses(
 
         jobs = payload.get("jobs")
         count = payload.get("count")
-        if not isinstance(jobs, list) or count != len(normalized_ids):
+        if (
+            not isinstance(jobs, list)
+            or isinstance(count, bool)
+            or not isinstance(count, int)
+            or count != len(normalized_ids)
+        ):
             raise JobicyStatusAPIError("A resposta Jobicy não corresponde à quantidade de IDs.")
         if len(jobs) != len(normalized_ids):
             raise JobicyStatusAPIError("A resposta Jobicy está incompleta para o lote solicitado.")
