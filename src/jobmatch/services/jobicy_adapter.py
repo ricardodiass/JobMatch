@@ -18,7 +18,10 @@ from jobmatch.services.profile_builder import SKILL_PATTERNS
 from jobmatch.services.source_policy import ensure_source_collection_allowed
 
 JOBICY_API_URL = "https://jobicy.com/api/jobs"
-_ALLOWED_FILTERS = {"geo", "industry", "tag"}
+_ALLOWED_FILTERS = {"geo", "industry", "tag", "level", "type", "employer", "order"}
+_ALLOWED_LEVELS = {"director", "entry-level", "junior", "midweight", "senior"}
+_ALLOWED_TYPES = {"contract", "full-time", "internship", "part-time"}
+_ALLOWED_ORDERS = {"newest", "match", "title-az", "title-za"}
 _MAX_PAGE_SIZE = 100
 _MAX_PAGES = 10
 _MAX_RETRIES = 3
@@ -247,13 +250,31 @@ def fetch_jobicy_vacancies(
     for key, value in query_filters.items():
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"O filtro {key} precisa ser um texto não vazio.")
-        if key == "tag" and not 2 <= len(value.strip()) <= 140:
-            raise ValueError("O filtro tag precisa ter entre 2 e 140 caracteres.")
-        if key in {"geo", "industry"} and not re.fullmatch(
-            r"[a-z0-9]+(?:-[a-z0-9]+)*",
-            value.strip().casefold(),
+        values = [item.strip().casefold() for item in value.split(",")]
+        if key == "tag" and (
+            not 2 <= len(value.strip()) <= 140 or any(len(item) < 2 for item in values)
         ):
-            raise ValueError(f"O filtro {key} precisa ser um slug válido.")
+            raise ValueError(
+                "O filtro tag precisa ter entre 2 e 140 caracteres; "
+                "cada alternativa deve ter ao menos 2 caracteres."
+            )
+        if key in {"geo", "industry", "employer"} and any(
+            not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", item)
+            for item in values
+        ):
+            raise ValueError(f"O filtro {key} precisa usar slug(s) válido(s).")
+        if key == "level" and (
+            len(values) > 10 or any(item not in _ALLOWED_LEVELS for item in values)
+        ):
+            raise ValueError("O filtro level contém nível não suportado pela Jobicy.")
+        if key == "type" and (
+            len(values) > 10 or any(item not in _ALLOWED_TYPES for item in values)
+        ):
+            raise ValueError("O filtro type contém tipo de contratação não suportado pela Jobicy.")
+        if key == "order" and value.strip().casefold() not in _ALLOWED_ORDERS:
+            raise ValueError("A ordenação solicitada não é suportada pela Jobicy.")
+    if query_filters.get("order") == "match" and not query_filters.get("tag"):
+        raise ValueError("A ordenação por relevância exige o filtro tag.")
 
     params: dict[str, Any] = {"count": _MAX_PAGE_SIZE, **query_filters}
     owns_client = client is None
