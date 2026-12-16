@@ -4,17 +4,24 @@ This adapter never enables a source. Callers must pass the persisted source
 record through the fail-closed compliance policy before any network request.
 """
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from html.parser import HTMLParser
+import re
+from time import sleep as sleep_seconds
 from typing import Any
 from urllib.parse import urlparse
 
 import httpx
 
 from jobmatch.config import settings
+from jobmatch.services.profile_builder import SKILL_PATTERNS
 from jobmatch.services.source_policy import ensure_source_collection_allowed
 
 JOBICY_API_URL = "https://jobicy.com/api/jobs"
 _ALLOWED_FILTERS = {"geo", "industry", "tag", "level", "type", "employer", "order"}
+_ALLOWED_LEVELS = {"director", "entry-level", "junior", "midweight", "senior"}
+_ALLOWED_TYPES = {"contract", "full-time", "internship", "part-time"}
+_ALLOWED_ORDERS = {"newest", "match", "title-az", "title-za"}
 _MAX_PAGE_SIZE = 100
 _MAX_PAGES = 10
 
@@ -45,6 +52,47 @@ def _validate_source(source: Mapping[str, Any]) -> None:
         raise JobicyAPIError("O endpoint aprovado no robots.txt não corresponde à API Jobicy.")
 
 
+class _DescriptionTextParser(HTMLParser):
+    """Extract readable description text while excluding executable markup."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self._ignored_depth = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag.casefold() in {"script", "style"}:
+            self._ignored_depth += 1
+        elif not self._ignored_depth and tag.casefold() in {"p", "br", "li", "div", "h1", "h2", "h3"}:
+            self.parts.append(" ")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag.casefold() in {"script", "style"} and self._ignored_depth:
+            self._ignored_depth -= 1
+        elif not self._ignored_depth and tag.casefold() in {"p", "br", "li", "div", "h1", "h2", "h3"}:
+            self.parts.append(" ")
+
+    def handle_data(self, data: str) -> None:
+        if not self._ignored_depth and data.strip():
+            self.parts.append(data.strip())
+
+
+def _extract_description_text(value: str) -> str:
+    parser = _DescriptionTextParser()
+    parser.feed(value)
+    parser.close()
+    return " ".join(" ".join(parser.parts).split())
+
+
+def _extract_technologies(description: str) -> list[str]:
+    """Find only technologies from the existing, explicit profile vocabulary."""
+    found = []
+    for skill, patterns in SKILL_PATTERNS.items():
+        if any(re.search(pattern, description, re.IGNORECASE) for pattern in patterns):
+            found.append(skill)
+    return sorted(found)
+
+
 def _normalize_job(job: Mapping[str, Any]) -> dict[str, Any]:
     external_id = job.get("id")
     title = str(job.get("jobTitle") or "").strip()
@@ -53,6 +101,14 @@ def _normalize_job(job: Mapping[str, Any]) -> dict[str, Any]:
         raise JobicyAPIError("A API Jobicy retornou uma vaga sem ID, título ou URL.")
 
     geo = str(job.get("jobGeo") or "").strip()
+    description = str(job.get("jobDescription") or job.get("jobExcerpt") or "")
+    plain_description = _extract_description_text(description)
+    level = str(job.get("jobLevel") or "").strip()
+    if level.casefold() == "any":
+        level = ""
+    industries = job.get("jobIndustry") or []
+    if not isinstance(industries, list):
+        industries = [str(industries)]
     return {
         "external_id": str(external_id),
         "title": title,
@@ -60,13 +116,13 @@ def _normalize_job(job: Mapping[str, Any]) -> dict[str, Any]:
         "job_url": url,
         # Public API links to the Jobicy listing, not necessarily the employer ATS.
         "application_url": None,
-        "description": str(job.get("jobDescription") or job.get("jobExcerpt") or ""),
+        "description": plain_description,
         "location_label": geo or None,
         "locations": [geo] if geo else [],
         "work_mode": "remote",
-        "level": str(job.get("jobLevel") or "").strip() or None,
-        "activities": job.get("jobIndustry") or [],
-        "technologies": [],
+        "level": level or None,
+        "activities": [str(item) for item in industries if item],
+        "technologies": _extract_technologies(plain_description),
         "published_at": job.get("pubDate"),
         "salary_min": job.get("salaryMin"),
         "salary_max": job.get("salaryMax"),
@@ -84,6 +140,7 @@ def fetch_jobicy_vacancies(
     filters: Mapping[str, str] | None = None,
     max_pages: int = 5,
     client: httpx.Client | None = None,
+    sleeper: Callable[[float], None] = sleep_seconds,
 ) -> list[dict[str, Any]]:
     """Fetch and normalize Jobicy listings after the source compliance gate.
 
@@ -101,6 +158,16 @@ def fetch_jobicy_vacancies(
     for key, value in query_filters.items():
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"O filtro {key} precisa ser um texto não vazio.")
+        if key == "tag" and not 2 <= len(value.strip()) <= 140:
+            raise ValueError("O filtro tag precisa ter entre 2 e 140 caracteres.")
+        if key == "level" and any(item.strip() not in _ALLOWED_LEVELS for item in value.split(",")):
+            raise ValueError("O filtro level contém um nível não suportado pela Jobicy.")
+        if key == "type" and any(item.strip() not in _ALLOWED_TYPES for item in value.split(",")):
+            raise ValueError("O filtro type contém um tipo de vaga não suportado pela Jobicy.")
+        if key == "order" and value.strip() not in _ALLOWED_ORDERS:
+            raise ValueError("A ordenação solicitada não é suportada pela Jobicy.")
+    if query_filters.get("order") == "match" and not query_filters.get("tag"):
+        raise ValueError("A ordenação por relevância exige o filtro tag.")
 
     params: dict[str, Any] = {"count": _MAX_PAGE_SIZE, **query_filters}
     owns_client = client is None
@@ -111,7 +178,9 @@ def fetch_jobicy_vacancies(
     cursor: str | None = None
 
     try:
-        for page_number in range(max_pages):
+        for _page_number in range(max_pages):
+            if cursor:
+                sleeper(1.0)
             request_params = dict(params)
             if cursor:
                 request_params["cursor"] = cursor
