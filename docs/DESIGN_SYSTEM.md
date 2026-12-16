@@ -1,79 +1,88 @@
-# Design system — JobMatch / Calm Precision
+# Design system — JobMatch
 
 ## Direção do produto
 
-**Editorial Swiss-Tech / Calm Precision.** A interface combina ritmo editorial, hierarquia tipográfica clara e dados técnicos honestos. O princípio do produto é **Compatibilidade, não promessa.**
+**Modern high-craft SaaS** com uma composição em Bento Grid, sidebar enxuta, header contextual e cards de leitura rápida. A interface prioriza a informação sem criar ações fictícias: compatibilidade é calculada somente a partir dos dados armazenados, e a pesquisa segue explicitamente em desenvolvimento enquanto os conectores não existem.
 
-A aplicação permanece local-first: currículo e rascunhos são processados no ambiente local; a busca depende de aprovação explícita do perfil e da habilitação manual de cada fonte. O redesign não cria vagas de demonstração, resultados sintéticos, scores simulados nem aprova fontes automaticamente.
+A implementação utiliza Jinja2, HTML semântico, CSS e JavaScript nativo. Não adiciona frameworks, fontes remotas, analytics ou rastreadores.
 
-A implementação usa Jinja2, HTML semântico, CSS e JavaScript nativo. Não adiciona frameworks, fontes remotas, analytics ou rastreadores.
+## Tokens de tema
 
-## Tokens
+| Token | Dark | Light | Uso |
+|---|---|---|---|
+| Fundo | #0B0E14 | #F8FAFC | Fundo principal |
+| Superfície | #121722 | #FFFFFF | Cards, sidebar e controles |
+| Superfície elevada | #161C2A → #121722 | #FFFFFF → #FBFCFF | Cards e painéis |
+| Hover | #1A2233 | #F4F6FF | Superfície interativa |
+| Texto primário | #F8FAFC | #111827 | Títulos e conteúdo |
+| Texto secundário | #94A3B8 | #475569 | Descrições e labels |
+| Texto terciário | #64748B | #64748B | Metadados |
+| Borda | rgba(255,255,255,.08) | #E2E8F0 | Hairline padrão |
+| Borda hover | rgba(129,140,248,.35) | #C7D2FE | Realce |
+| Indigo | #6366F1 | #6366F1 | Identidade e estados ativos |
+| Violeta | #8B5CF6 | #8B5CF6 | Acento |
+| Excelente (85%+) | #10B981 | #047857 em texto | Match alto |
+| Bom (65–84%) | #3B82F6 | #1D4ED8 em texto | Match intermediário |
+| Regular (<65%) | #F59E0B | #92400E em texto | Match abaixo do ideal |
+| Skill faltante | #F43F5E suave | #BE123C em texto | Alertas de requisito |
 
-| Token | Light / principal | Dark |
-|---|---|---|
-| Canvas | #FAF9F6 | #111513 |
-| Superfície | #FFFFFF | #1B211D |
-| Recesso | #F3F2EE | #171D19 |
-| Texto primário | #111214 | #F1F2ED |
-| Texto secundário | #55585F | #B6BDB5 |
-| Texto terciário | #8A8E96 | #89938A |
-| Hairline | rgba(17,18,20,.08) | rgba(241,242,237,.10) |
-| Acento | #0F766E | #6FC8B8 |
-| Aprovado | #ECFDF5 / #065F46 | teal claro |
-| Pendente | #FFFBEB / #92400E | âmbar claro |
-| Bloqueado | #FEF2F2 / #991B1B | vermelho suave |
-
-O acento Deep Signal Teal é reservado para ação primária, seleção ativa e match forte (85% ou mais). Compatibilidades intermediárias e baixas usam tons semânticos discretos e rótulos explícitos.
+A CTA combina indigo e violeta com tons ajustados para manter legibilidade do texto branco. A semântica do match usa cores, percentuais e rótulos — não somente cor.
 
 ## Tipografia
 
-- Display: Instrument Serif / Newsreader / Georgia (fallback local).
-- Interface: Geist / Plus Jakarta Sans / Inter / system-ui.
-- Telemetria, índices e percentuais: JetBrains Mono / Consolas, com numerais tabulares.
-- Nenhuma fonte é carregada remotamente; a pilha usa fontes instaladas no dispositivo.
+- Interface e títulos: Inter, com fallback Avenir Next, Avenir e Segoe UI.
+- Acentos editoriais: Georgia em itálico, usada pontualmente.
+- Porcentagens, contadores e números: font-variant-numeric: tabular-nums.
+- Títulos com letter-spacing: -0.02em e pesos entre 600 e 750.
+- Endpoints e dados técnicos: pilha monoespaçada do sistema.
 
-## Shell global
+## Escala e superfícies
 
-- Topbar compacta com três destinos: Workspace (01), Meu Perfil (02) e Fontes (03).
-- Command Palette: clique no campo ou use atalho Meta+K / Ctrl+K; digite para filtrar ações, navegue com setas e feche com Escape.
-- Local Vault: popover de privacidade e transparência das chamadas externas.
-- Preferência de tema claro/escuro persistida no navegador.
-- Rodapé: “JobMatch — Compatibilidade, não promessa.” com links de Privacidade, Sobre as fontes e Feedback.
+- Espaçamento em múltiplos de 4 px, com passos recorrentes de 8 px.
+- Cards principais com raio de 16 px; controles com 12 px; tags e badges em pill.
+- Gaps de 14–24 px em grids e espaçamento interno de 16–24 px.
+- Bordas hairline e sombras de baixa intensidade no tema claro.
+- No tema escuro, superfícies elevadas usam gradientes discretos e linha interna sutil; o preto puro não é utilizado.
+- Transições de 200 ms com curva cubic-bezier(0.16, 1, 0.3, 1); hover eleva cards interativos em 2 px.
+- Breakpoints: 1240 px, 1020 px, 820 px, 640 px e 390 px.
 
-## Workspace
+## Componentes
 
-- Cabeçalho editorial e trilho de prontidão para perfil, fontes, pesquisa manual e pesquisa automática.
-- Faixa de telemetria compacta deriva de registros reais do banco, sem números de demonstração.
-- Pesquisa manual Jobicy mantém os bloqueios e parâmetros reais já existentes: perfil aprovado e fonte habilitada.
-- Pesquisa automática está planejada, mas ainda não está ativa.
-- Estado vazio arquitetural não exibe empresas, vagas ou resultados fictícios.
-- Matches persistidos mostram score calculado, requisitos atendidos e pontos a desenvolver.
-- Faixa compacta de fontes mostra situação real de cada integração.
+### Shell
+- Sidebar fixa no desktop com estado ativo em fundo suave e indicador lateral.
+- No mobile, sidebar recolhível com backdrop.
+- Header contextual com estado de perfil, tema e pesquisa local de matches.
+- Atalho ⌘K / Ctrl+K direciona o foco ao campo de pesquisa.
 
-## Meu Perfil e revisão
+### Métricas
+- Quatro KPIs: vagas armazenadas, compatibilidades calculadas, matches de 85%+ e fontes aptas.
+- Não exibe variações percentuais, porque ainda não existe uma série temporal comparável.
 
-- Split-canvas: formulário guiado à esquerda, dossiê local sticky à direita.
-- Stepper clicável com validação progressiva; upload aceita PDF/DOCX até 10 MB.
-- O dossiê acompanha em tempo real o arquivo selecionado, preferências e URL pública do GitHub.
-- Bytes do currículo não são colocados em localStorage; apenas campos textuais do rascunho são preservados.
-- A tela de revisão mantém edição YAML e aprovação explícita antes de qualquer matching.
+### Match cards
+- Anel SVG com score real persistido.
+- Excelente: 85% ou mais; bom: 65% a 84%; regular: abaixo de 65%.
+- Exibe requisitos identificados e pontos a desenvolver vindos do resultado salvo.
+- Metadados só aparecem quando há valor no registro.
+- A ação principal usa o link de candidatura existente; não há botão de favorito porque o modelo ainda não possui persistência para isso.
+- Busca e filtros por faixa atuam somente no conjunto já carregado no navegador; não fazem chamadas de API.
 
-## Fontes
+### Catálogo de fontes
+- Acordeões nativos, filtros existentes, links oficiais, estado do robots.txt e ações de revisão.
+- Nenhuma fonte é ativada pelo redesign. Regras de conformidade continuam no backend.
 
-- Métricas inline, filtros segmentados por situação e risco e busca local pelo nome.
-- Linhas expansíveis abrem um drawer lateral com endpoint exato, robots.txt, notas, termos e ações contextuais.
-- Escape ou o botão de fechar encerra o drawer; o foco permanece dentro do painel enquanto estiver aberto.
-- Remotive permanece bloqueada conforme o estado de conformidade registrado. Nenhuma fonte é habilitada pelo redesign.
-- Verificação do robots.txt não substitui leitura manual de documentação, termos, limites e atribuição.
+## Estados e acessibilidade
 
-## Acessibilidade e responsividade
-
-- Landmarks semânticos, link para pular conteúdo, foco visível, aria-current, aria-pressed, diálogos rotulados e anúncios com aria-live.
-- Navegação por teclado, Meta+K / Ctrl+K, Escape e prefers-reduced-motion.
-- Layout fluido para desktop, tablet e mobile.
-- Os pares de cores foram definidos para leitura de alto contraste; uma declaração formal WCAG 2.2 AA ainda exige auditoria de todos os estados em navegador e tecnologia assistiva.
+- Link para pular ao conteúdo, landmarks semânticos, aria-current, botões rotulados e foco visível.
+- Menu móvel com aria-expanded; tema com nome acessível.
+- Filtros com aria-pressed; resultados vazios e feedback anunciados por aria-live.
+- Preferência prefers-reduced-motion respeitada.
+- Estados de compatibilidade sempre possuem número e rótulo textual.
+- O backend é server-rendered e não possui carregamento assíncrono das vagas; por isso, não há skeleton falso. Formulários com ações POST exibem feedback de submissão.
 
 ## Contratos preservados
 
-Nenhuma alteração em Python, modelos, banco, migrations, rotas, payloads POST, chamadas externas, critérios de matching ou política de conformidade. Os filtros são client-side. Não foram adicionados favoritos persistidos, candidatura interna, busca agendada nem integrações extras.
+O redesign não altera Python, modelos, banco, rotas, requisições, parâmetros de formulário, chamadas à API, critérios de matching ou decisões de conformidade. Não adiciona endpoints, favoritos persistidos, candidaturas ou coleta. Os filtros de matches são puramente client-side.
+
+## Auditoria pendente
+
+Os tokens e os pares de texto principais foram escolhidos para contraste acessível, mas uma declaração formal de WCAG 2.2 AA exige auditoria em navegador, validação de todos os estados e testes com leitores de tela e dispositivos reais. Esses testes ainda precisam ser executados.
