@@ -55,7 +55,7 @@ def test_sources_page_renders_review_links(source_client) -> None:
     client, _session_factory, _source_id = source_client
     response = client.get("/sources")
     assert response.status_code == 200
-    assert "CONFORMIDADE DAS FONTES" in response.text
+    assert "REDE DE INTEGRAÇÕES" in response.text
     assert "Test Source" in response.text
     assert "Documentação oficial" in response.text
     assert "Termos de Uso" in response.text
