@@ -90,6 +90,7 @@
   }
   commandOpen?.addEventListener("click", openCommandPalette);
   commandClose?.addEventListener("click", closeCommandPalette);
+  commandDialog?.addEventListener("close", () => commandOpen?.focus());
   commandDialog?.addEventListener("click", event => {
     if (event.target === commandDialog) closeCommandPalette();
   });
@@ -494,8 +495,10 @@
     const initialResume = $("[data-dossier-resume]")?.dataset.initialValue || "";
     const resumeName = selectedResume?.name || initialResume;
     const goal = $("#career_goal")?.value.trim() || "";
-    const level = $("#desired_level")?.selectedOptions?.[0]?.textContent.trim() || "";
-    const mode = $("#work_mode")?.selectedOptions?.[0]?.textContent.trim() || "";
+    const levelField = $("#desired_level");
+    const modeField = $("#work_mode");
+    const level = levelField?.value ? levelField.selectedOptions?.[0]?.textContent.trim() || "" : "";
+    const mode = modeField?.value ? modeField.selectedOptions?.[0]?.textContent.trim() || "" : "";
     const github = $("#github_url")?.value.trim() || "";
     const items = [
       { key:"resume", value:selectedResume ? "Selecionado · " + resumeName : resumeName, empty:"Aguardando arquivo PDF ou DOCX", complete:Boolean(resumeName) },
@@ -607,9 +610,26 @@
     }
   }));
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape") {
-      const openDrawer = sourceCards.find(card => card.open);
-      if (openDrawer) closeSourceDrawer(openDrawer);
+    const openDrawer = sourceCards.find(card => card.open);
+    if (event.key === "Escape" && openDrawer) {
+      event.preventDefault();
+      closeSourceDrawer(openDrawer);
+      return;
+    }
+    if (event.key === "Tab" && openDrawer) {
+      const panel = $(".source-card-body", openDrawer);
+      const focusable = $("a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex='-1'])", panel)
+        .filter(element => !element.hidden && element.getAttribute("aria-hidden") !== "true");
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     }
   });
 
