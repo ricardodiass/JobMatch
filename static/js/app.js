@@ -525,7 +525,9 @@
     };
 
     try {
-      const response = await fetch(automationForm.action, {
+      const endpoint = automationForm.getAttribute("action");
+      if (!endpoint) throw new Error("O formulário de automação não possui um destino configurado.");
+      const response = await fetch(endpoint, {
         method: "POST",
         body: formData,
         credentials: "same-origin",
