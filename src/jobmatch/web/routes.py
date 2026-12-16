@@ -488,13 +488,13 @@ def update_automation_settings(
         automation.enabled = False
         db.commit()
         return RedirectResponse(
-            url=f"/dashboard?automation_message={quote('Pesquisa automática pausada.')}",
+            url=f"/dashboard?automation_message={quote('Pesquisa automática pausada.')}#automation",
             status_code=303,
         )
 
     if action != "enable":
         return RedirectResponse(
-            url=f"/dashboard?automation_error={quote('Ação de automação inválida.')}",
+            url=f"/dashboard?automation_error={quote('Ação de automação inválida.')}#automation",
             status_code=303,
         )
 
@@ -503,7 +503,7 @@ def update_automation_settings(
         db.rollback()
         message = quote("Aprove seu perfil antes de ativar a pesquisa automática.")
         return RedirectResponse(
-            url=f"/dashboard?automation_error={message}",
+            url=f"/dashboard?automation_error={message}#automation",
             status_code=303,
         )
 
@@ -512,7 +512,7 @@ def update_automation_settings(
         db.rollback()
         message = quote("A fonte Jobicy precisa estar aprovada e habilitada em Fontes.")
         return RedirectResponse(
-            url=f"/dashboard?automation_error={message}",
+            url=f"/dashboard?automation_error={message}#automation",
             status_code=303,
         )
 
@@ -521,7 +521,7 @@ def update_automation_settings(
     except ValueError as exc:
         db.rollback()
         return RedirectResponse(
-            url=f"/dashboard?automation_error={quote(str(exc))}",
+            url=f"/dashboard?automation_error={quote(str(exc))}#automation",
             status_code=303,
         )
 
@@ -533,7 +533,7 @@ def update_automation_settings(
         "depois, no máximo uma vez por hora."
     )
     return RedirectResponse(
-        url=f"/dashboard?automation_message={message}",
+        url=f"/dashboard?automation_message={message}#automation",
         status_code=303,
     )
 
