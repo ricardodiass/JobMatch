@@ -9,8 +9,10 @@ def test_dashboard_page_renders() -> None:
 
     assert response.status_code == 200
     assert "PAINEL DE OPORTUNIDADES" in response.text
-    assert "Pesquisa manual e automática" in response.text
-    assert "Estado de conformidade" in response.text
+    assert "DISPONIBILIDADE DA BUSCA" in response.text
+    assert "Pesquisa manual" in response.text
+    assert "Pesquisa automática" in response.text
+    assert "Fontes de oportunidades" in response.text
     assert "Navegação principal" in response.text
     assert "Fontes de oportunidades" in response.text
     assert "Aplicação local" in response.text
