@@ -9,7 +9,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from jobmatch.models import (
-    JobMatchResult,
     JobPosting,
     JobSource,
     Profile,
@@ -82,7 +81,8 @@ def run_manual_search(
         raise ValueError("A fonte Jobicy não está cadastrada no catálogo.")
     if source.enabled is not True or source.compliance_status != "approved":
         raise CollectionBlockedError(
-            "A fonte Jobicy ainda não foi aprovada e habilitada em Fontes. Nenhuma consulta foi feita."
+            "A fonte Jobicy ainda não foi aprovada e habilitada em Fontes. "
+            "Nenhuma consulta foi feita."
         )
 
     query_parameters = {**filters, "max_pages": max_pages}
@@ -119,7 +119,9 @@ def run_manual_search(
                 duplicate_count += 1
                 canonical_posting = session.get(JobPosting, result.duplicate_of_id)
                 if canonical_posting is None:
-                    raise RuntimeError("A vaga principal de um anúncio duplicado não foi encontrada.")
+                    raise RuntimeError(
+                        "A vaga principal de um anúncio duplicado não foi encontrada."
+                    )
 
             match_data = score_job(
                 profile_data,
