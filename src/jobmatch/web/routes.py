@@ -325,9 +325,15 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
         select(SearchRun).order_by(SearchRun.created_at.desc()).limit(1)
     )
     if profile is None:
-        readiness_message = "Para começar, configure seu perfil profissional e importe as informações do currículo e do GitHub."
+        readiness_message = (
+            "Para começar, configure seu perfil profissional e importe as informações "
+            "do currículo e do GitHub."
+        )
     elif profile.review_status != "approved":
-        readiness_message = "Seu perfil ainda precisa ser revisado e aprovado antes que a busca por oportunidades possa avançar."
+        readiness_message = (
+            "Seu perfil ainda precisa ser revisado e aprovado antes que a busca por "
+            "oportunidades possa avançar."
+        )
     elif not collectable_sources:
         readiness_message = (
             "Nenhuma fonte está pronta para consulta. A busca permanece desativada até que "
