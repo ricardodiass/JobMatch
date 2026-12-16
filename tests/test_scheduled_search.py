@@ -9,6 +9,10 @@ from sqlalchemy.pool import StaticPool
 
 from jobmatch.database import Base
 from jobmatch.models import AutomationSettings, JobSource, Profile
+from jobmatch.services.automation_scheduler import (
+    SCHEDULER_JOB_ID,
+    create_automation_scheduler,
+)
 from jobmatch.services.scheduled_search import (
     ensure_automation_settings,
     normalize_automation_keywords,
@@ -255,3 +259,18 @@ def test_automatic_search_records_partial_failures(
         assert automation.last_run_status == "partial"
         assert "1 falha(s)" in automation.last_run_summary
         assert "API temporariamente indisponível" in automation.last_run_summary
+
+
+def test_apscheduler_polls_every_minute_with_one_instance(
+    automation_session_factory,
+) -> None:
+    scheduler = create_automation_scheduler(
+        session_factory=automation_session_factory
+    )
+    job = scheduler.get_job(SCHEDULER_JOB_ID)
+
+    assert job is not None
+    assert job.trigger.interval == timedelta(minutes=1)
+    assert job.max_instances == 1
+    assert job.coalesce is True
+    assert job.misfire_grace_time == 60
