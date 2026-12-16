@@ -121,7 +121,7 @@
 <section class="search-status-row" aria-label="Disponibilidade da pesquisa">
   <div class="search-status-copy"><span class="status-dot {% if profile_approved and jobicy_source_ready %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span><span><strong>Pesquisa manual</strong><small>{% if profile_approved and jobicy_source_ready %}Disponível na Jobicy{% elif not profile_approved %}Aguardando perfil aprovado{% else %}Aguardando aprovação da fonte{% endif %}</small></span></div>
   <span class="search-status-divider"></span>
-  <div class="search-status-copy"><span class="status-dot {% if automation_settings.enabled %}status-dot-green{% else %}status-dot-blue{% endif %}" aria-hidden="true"></span><span><strong>Pesquisa automática</strong><small>{% if automation_settings.enabled %}Ativa · ciclo horário{% else %}Pausada até ativação{% endif %}</small></span></div>
+  <div class="search-status-copy"><span class="status-dot {% if automation_settings.enabled %}status-dot-green{% else %}status-dot-blue{% endif %}" aria-hidden="true"></span><span><strong>Pesquisa automática</strong><small data-automation-status>{% if automation_settings.enabled %}Ativa · ciclo horário{% else %}Pausada até ativação{% endif %}</small></span></div>
   <p>A busca manual consulta somente fontes revisadas e habilitadas.</p>
 </section>
 
@@ -200,9 +200,9 @@
         <p>O JobMatch consulta as palavras-chave abaixo em um único ciclo, respeitando o intervalo mínimo de uma hora.</p>
       </div>
       {% if automation_settings.enabled %}
-        <span class="automation-state automation-state-on"><span></span> Ativa</span>
+        <span class="automation-state automation-state-on" data-automation-state><span></span><span data-automation-state-label>Ativa</span></span>
       {% else %}
-        <span class="automation-state automation-state-off"><span></span> Pausada</span>
+        <span class="automation-state automation-state-off" data-automation-state><span></span><span data-automation-state-label>Pausada</span></span>
       {% endif %}
     </div>
 
@@ -219,7 +219,7 @@
       </div>
       <div class="automation-config">
         <span class="automation-label">ÚLTIMO CICLO</span>
-        <strong>{% if automation_settings.last_run_at %}{{ automation_settings.last_run_at.strftime('%d/%m/%Y às %H:%M') }} UTC{% else %}Ainda não executado{% endif %}</strong>
+        <strong data-automation-last-run>{% if automation_settings.last_run_at %}{{ automation_settings.last_run_at.strftime('%d/%m/%Y às %H:%M') }} UTC{% else %}Ainda não executado{% endif %}</strong>
         <small>{% if automation_settings.last_run_status == 'running' %}Em execução{% elif automation_settings.last_run_status == 'completed' %}Concluído{% elif automation_settings.last_run_status == 'partial' %}Concluído com falhas{% elif automation_settings.last_run_status == 'failed' %}Falhou{% elif automation_settings.last_run_status == 'blocked' %}Bloqueado por pré-requisito{% else %}Aguardando ativação{% endif %}</small>
       </div>
     </div>
@@ -234,22 +234,30 @@
       <div class="automation-gate">Aprove e habilite a fonte Jobicy na tela <a href="/sources">Fontes</a> antes de ativar a automação.</div>
     {% endif %}
 
-    {% if automation_settings.enabled %}
-      <form class="automation-form" action="/dashboard/automation" method="post">
-        <label for="automation-keywords">Palavras-chave, uma por linha</label>
-        <textarea id="automation-keywords" name="keywords" rows="4" maxlength="500" required>{{ automation_settings.keywords|join('\n') }}</textarea>
-        <div class="automation-actions">
-          <button class="button-primary" type="submit" name="action" value="enable">Salvar termos e manter ativa</button>
-          <button class="button-secondary" type="submit" name="action" value="disable" formnovalidate>Pausar automação</button>
-        </div>
-      </form>
-    {% else %}
-      <form class="automation-form" action="/dashboard/automation" method="post">
-        <label for="automation-keywords">Palavras-chave, uma por linha</label>
-        <textarea id="automation-keywords" name="keywords" rows="4" maxlength="500" required>{{ automation_settings.keywords|join('\n') }}</textarea>
-        <button class="button-primary" type="submit" name="action" value="enable" {% if not profile_approved or not jobicy_source_ready %}disabled{% endif %}>Ativar pesquisa automática ↗</button>
-      </form>
-    {% endif %}
+    <form class="automation-form" action="/dashboard/automation" method="post" data-automation-form>
+      <label for="automation-keywords">Palavras-chave, uma por linha</label>
+      <textarea id="automation-keywords" name="keywords" rows="4" maxlength="500" required>{{ automation_settings.keywords|join('\n') }}</textarea>
+      <div class="automation-actions">
+        <button
+          class="button-primary"
+          type="submit"
+          name="action"
+          value="enable"
+          data-automation-enable
+          {% if not profile_approved or not jobicy_source_ready %}disabled{% endif %}
+        >{% if automation_settings.enabled %}Salvar termos e manter ativa{% else %}Ativar pesquisa automática ↗{% endif %}</button>
+        <button
+          class="button-secondary"
+          type="submit"
+          name="action"
+          value="disable"
+          data-automation-disable
+          formnovalidate
+          {% if not automation_settings.enabled %}hidden{% endif %}
+        >Pausar automação</button>
+      </div>
+      <div class="notice" data-automation-feedback role="status" aria-live="polite" hidden></div>
+    </form>
     <p class="automation-footnote">A automação roda enquanto o JobMatch estiver aberto. Ela não executa pesquisas se o perfil ou a fonte perderem aprovação. A primeira coleta automática não substitui a busca manual de teste.</p>
   </article>
 
