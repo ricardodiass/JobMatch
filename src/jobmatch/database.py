@@ -78,6 +78,7 @@ def init_db() -> None:
     """Create current tables and apply additive SQLite compatibility updates."""
     from jobmatch.models import (  # noqa: F401
         AvailabilityCheckRun,
+        AutomationSettings,
         JobMatchResult,
         JobPosting,
         JobSource,
@@ -88,8 +89,11 @@ def init_db() -> None:
     Base.metadata.create_all(bind=engine)
     ensure_sqlite_source_review_columns(engine)
 
+    from jobmatch.models import AutomationSettings
     from jobmatch.services.source_catalog import seed_candidate_sources
 
     with SessionLocal() as session:
         seed_candidate_sources(session)
+        if session.get(AutomationSettings, 1) is None:
+            session.add(AutomationSettings(id=1, enabled=False))
         session.commit()
