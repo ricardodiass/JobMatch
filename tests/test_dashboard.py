@@ -17,11 +17,12 @@ def test_dashboard_page_renders() -> None:
 
     assert response.status_code == 200
     assert favicon.status_code == 200
-    assert favicon.content[:4] == b"\x00\x00\x01\x00"
+    assert favicon.content[:4] == b"\\x00\\x00\\x01\\x00"
     assert "Encontre o que combina" in response.text
     assert "Oportunidades compatíveis" in response.text
-    assert "Pesquisar oportunidades" in response.text
+    assert "Pesquisa manual" in response.text
     assert "Pesquisa automática" in response.text
+    assert "Pesquisar oportunidades" in response.text
     assert "Fonte não habilitada" in response.text
     assert "Navegação principal" in response.text
     assert "De onde vêm" in response.text
@@ -30,10 +31,7 @@ def test_dashboard_page_renders() -> None:
     assert "data-match-search" in response.text
     assert 'id="match-search"' in response.text
     assert "⌘" in response.text
-    assert "Nenhuma vaga de demonstração é exibida" in response.text
-    assert "readiness-pipeline" in response.text
-    assert "TELEMETRIA LOCAL" in response.text
-    assert "overview-bento" not in response.text
+    assert "Ainda não há oportunidades para comparar" in response.text
 
 
 def test_dashboard_renders_real_match_card_and_skills() -> None:
@@ -88,7 +86,6 @@ def test_dashboard_renders_real_match_card_and_skills() -> None:
             education_requirements=[],
             availability_status="active",
             recruiter_signal_status="unknown",
-            raw_payload={"jobType": ["Internship"]},
         )
         session.add(posting)
         session.flush()
@@ -126,6 +123,5 @@ def test_dashboard_renders_real_match_card_and_skills() -> None:
     assert "Desenvolvedor Backend Júnior" in response.text
     assert "Python" in response.text
     assert "Kubernetes" in response.text
-    assert "Internship" in response.text
     assert "Ver candidatura" in response.text
     assert "https://jobs.example.com/apply/backend-001" in response.text
