@@ -49,6 +49,7 @@ def load_source_catalog(path: Path | None = None) -> list[dict[str, Any]]:
                 "documentation_url": values["documentation_url"],
                 "terms_url": values["terms_url"],
                 "robots_url": values["robots_url"],
+                "robots_target_url": values["robots_target_url"],
                 "risk_level": values.get("risk_level", "medium"),
                 "compliance_status": values.get("compliance_status", "pending_review"),
                 "compliance_notes": "\n".join(values.get("notes") or []),

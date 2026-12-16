@@ -7,6 +7,7 @@ sources:
     documentation_url: https://developer.adzuna.com/overview
     terms_url: https://developer.adzuna.com/docs/terms_of_service
     robots_url: https://api.adzuna.com/robots.txt
+    robots_target_url: https://api.adzuna.com/v1/api/jobs/gb/search/1
     risk_level: medium
     compliance_status: pending_robots_review
     enabled: false
@@ -24,6 +25,7 @@ sources:
     documentation_url: https://docs.greenhouse.io/job-board
     terms_url: https://www.greenhouse.com/terms-of-service
     robots_url: https://boards-api.greenhouse.io/robots.txt
+    robots_target_url: https://boards-api.greenhouse.io/v1/boards/example/jobs
     risk_level: medium
     compliance_status: pending_robots_review
     enabled: false
@@ -40,6 +42,7 @@ sources:
     documentation_url: https://jobicy.com/jobs-rss-feed
     terms_url: https://jobicy.com/jobs-rss-feed#fair-use
     robots_url: https://jobicy.com/robots.txt
+    robots_target_url: https://jobicy.com/api/jobs
     risk_level: medium
     compliance_status: pending_robots_review
     enabled: false
@@ -58,6 +61,7 @@ sources:
     documentation_url: https://remotive.com/remote-jobs/api
     terms_url: https://remotive.com/terms-of-use
     robots_url: https://remotive.com/robots.txt
+    robots_target_url: https://remotive.com/api/remote-jobs
     risk_level: high
     compliance_status: blocked_by_robots
     enabled: false

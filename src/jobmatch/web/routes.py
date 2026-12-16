@@ -283,6 +283,11 @@ def _source_is_collectable(source: JobSource) -> bool:
         "documentation_url": source.documentation_url,
         "terms_url": source.terms_url,
         "robots_url": source.robots_url,
+        "robots_target_url": source.robots_target_url,
+        "robots_check_status": source.robots_check_status,
+        "robots_checked_at": source.robots_checked_at,
+        "robots_checked_path": source.robots_checked_path,
+        "terms_reviewed_at": source.terms_reviewed_at,
         "last_compliance_check_at": source.last_compliance_check_at,
     }
     try:
@@ -364,3 +369,138 @@ def recalculate_matches(
         db.rollback()
         message = quote(str(exc)[:180])
         return RedirectResponse(url=f"/dashboard?match_error={message}", status_code=303)
+
+
+
+def _render_sources(
+    request: Request,
+    db: Session,
+    *,
+    message: str | None = None,
+    error: str | None = None,
+    status_code: int = 200,
+) -> HTMLResponse:
+    """Render the candidate-source catalog and its compliance review state."""
+    sources = db.scalars(select(JobSource).order_by(JobSource.name)).all()
+    return templates.TemplateResponse(
+        request=request,
+        name="sources.html",
+        context={"sources": sources, "message": message, "error": error},
+        status_code=status_code,
+    )
+
+
+@router.get("/sources", response_class=HTMLResponse)
+def sources_page(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
+    """Show source documentation, terms and robots review status."""
+    return _render_sources(
+        request,
+        db,
+        message=request.query_params.get("message"),
+        error=request.query_params.get("error"),
+    )
+
+
+@router.post("/sources/{source_id}/inspect")
+def inspect_source(source_id: int, db: Session = Depends(get_db)) -> RedirectResponse:
+    """Check robots.txt for the exact configured endpoint and disable the source first."""
+    source = db.get(JobSource, source_id)
+    if source is None:
+        return RedirectResponse(url="/sources?error=Fonte%20n%C3%A3o%20encontrada", status_code=303)
+
+    source.enabled = False
+    source.last_compliance_check_at = None
+    source.terms_reviewed_at = None
+    result = inspect_robots_policy(
+        robots_url=source.robots_url,
+        target_url=source.robots_target_url,
+        user_agent=settings.user_agent,
+    )
+    checked_at = datetime.now(UTC)
+    source.robots_check_status = result.status
+    source.robots_checked_at = checked_at
+    source.robots_checked_path = result.target_url
+    source.robots_check_details = result.details
+
+    if result.allowed:
+        source.compliance_status = "pending_robots_review"
+        message = "robots.txt permitiu o endpoint. Revise a documentação e os Termos de Uso."
+    elif result.status == "blocked":
+        source.compliance_status = "blocked_by_robots"
+        message = "O endpoint foi bloqueado pelo robots.txt; a fonte continua desativada."
+    else:
+        source.compliance_status = "robots_check_error"
+        message = "Não foi possível validar robots.txt; a fonte continua desativada."
+
+    db.commit()
+    return RedirectResponse(url=f"/sources?message={quote(message)}", status_code=303)
+
+
+@router.post("/sources/{source_id}/approve")
+def approve_source(
+    source_id: int,
+    documentation_reviewed: str | None = Form(default=None),
+    terms_reviewed: str | None = Form(default=None),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    """Enable a source only after fresh robots permission and both manual attestations."""
+    source = db.get(JobSource, source_id)
+    if source is None:
+        return RedirectResponse(url="/sources?error=Fonte%20n%C3%A3o%20encontrada", status_code=303)
+
+    now = datetime.now(UTC)
+    source.enabled = False
+    checked_at = source.robots_checked_at
+    if checked_at is not None and checked_at.tzinfo is None:
+        checked_at = checked_at.replace(tzinfo=UTC)
+    robots_is_fresh = (
+        checked_at is not None
+        and timedelta(0) <= now - checked_at <= timedelta(days=30)
+    )
+    robots_is_valid = (
+        source.robots_check_status == "allowed"
+        and source.robots_checked_path == source.robots_target_url
+        and robots_is_fresh
+    )
+    attestations_complete = (
+        documentation_reviewed == "true" and terms_reviewed == "true"
+    )
+
+    if not robots_is_valid or not attestations_complete:
+        source.compliance_status = (
+            "pending_robots_review"
+            if source.robots_check_status == "allowed"
+            else source.compliance_status
+        )
+        source.last_compliance_check_at = None
+        source.terms_reviewed_at = None
+        db.commit()
+        message = (
+            "A fonte não foi habilitada. Confirme o endpoint exato, a validade da verificação "
+            "e as duas revisões obrigatórias."
+        )
+        return RedirectResponse(url=f"/sources?error={quote(message)}", status_code=303)
+
+    source.enabled = True
+    source.compliance_status = "approved"
+    source.last_compliance_check_at = now
+    source.terms_reviewed_at = now
+    db.commit()
+    return RedirectResponse(
+        url=f"/sources?message={quote('Fonte aprovada e habilitada.')}",
+        status_code=303,
+    )
+
+
+@router.post("/sources/{source_id}/disable")
+def disable_source(source_id: int, db: Session = Depends(get_db)) -> RedirectResponse:
+    """Disable a candidate source without deleting its review history."""
+    source = db.get(JobSource, source_id)
+    if source is None:
+        return RedirectResponse(url="/sources?error=Fonte%20n%C3%A3o%20encontrada", status_code=303)
+    source.enabled = False
+    db.commit()
+    return RedirectResponse(
+        url=f"/sources?message={quote('Fonte desativada.')}",
+        status_code=303,
+    )

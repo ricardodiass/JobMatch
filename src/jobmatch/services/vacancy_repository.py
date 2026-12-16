@@ -70,6 +70,11 @@ def _source_policy_data(source: JobSource) -> dict[str, Any]:
         "documentation_url": source.documentation_url,
         "terms_url": source.terms_url,
         "robots_url": source.robots_url,
+        "robots_target_url": source.robots_target_url,
+        "robots_check_status": source.robots_check_status,
+        "robots_checked_at": source.robots_checked_at,
+        "robots_checked_path": source.robots_checked_path,
+        "terms_reviewed_at": source.terms_reviewed_at,
         "last_compliance_check_at": source.last_compliance_check_at,
     }
 

@@ -19,6 +19,11 @@ def approved_source() -> dict:
         "documentation_url": "https://docs.example.com",
         "terms_url": "https://example.com/terms",
         "robots_url": "https://api.example.com/robots.txt",
+        "robots_target_url": "https://api.example.com/jobs",
+        "robots_check_status": "allowed",
+        "robots_checked_at": NOW,
+        "robots_checked_path": "https://api.example.com/jobs",
+        "terms_reviewed_at": NOW,
         "last_compliance_check_at": NOW,
     }
 
@@ -73,4 +78,37 @@ def test_unknown_access_method_is_rejected() -> None:
     source["access_method"] = "browser_extension"
 
     with pytest.raises(CollectionBlockedError, match="método de acesso"):
+        ensure_source_collection_allowed(source, now=NOW)
+
+
+
+def test_source_requires_an_exact_robots_target() -> None:
+    source = approved_source()
+    source["robots_checked_path"] = "https://api.example.com/other"
+
+    with pytest.raises(CollectionBlockedError, match="difere do endpoint"):
+        ensure_source_collection_allowed(source, now=NOW)
+
+
+def test_source_requires_allowed_robots_result() -> None:
+    source = approved_source()
+    source["robots_check_status"] = "blocked"
+
+    with pytest.raises(CollectionBlockedError, match="robots.txt não autorizou"):
+        ensure_source_collection_allowed(source, now=NOW)
+
+
+def test_source_requires_recent_robots_check() -> None:
+    source = approved_source()
+    source["robots_checked_at"] = NOW - timedelta(days=31)
+
+    with pytest.raises(CollectionBlockedError, match="verificação do robots.txt"):
+        ensure_source_collection_allowed(source, now=NOW)
+
+
+def test_source_requires_recent_terms_review() -> None:
+    source = approved_source()
+    source["terms_reviewed_at"] = None
+
+    with pytest.raises(CollectionBlockedError, match="Termos de Uso"):
         ensure_source_collection_allowed(source, now=NOW)

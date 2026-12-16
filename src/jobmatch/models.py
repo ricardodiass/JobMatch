@@ -74,6 +74,18 @@ class JobSource(Base):
     last_compliance_check_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    robots_target_url: Mapped[str] = mapped_column(String(1000), nullable=False, default="")
+    robots_check_status: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="not_checked"
+    )
+    robots_checked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    robots_checked_path: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    robots_check_details: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    terms_reviewed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
