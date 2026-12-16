@@ -77,52 +77,6 @@
   <div class="telemetry-strip" aria-label="Telemetria do ambiente local"><span class="telemetry-label">TELEMETRIA LOCAL</span><span><strong>{{ total_postings }}</strong> Vagas locais</span><span><strong>{{ match_rows|length }}</strong> Compatibilidades</span><span><strong>{{ score_summary.excellent }}</strong> Match forte (≥ 85%)</span><span><strong>{{ collectable_source_count }}/{{ sources|length }}</strong> Fontes aptas</span></div>
 </section>
 
-<section class="overview-bento" aria-label="Estado do JobMatch">
-  <article class="readiness-card">
-    <div class="readiness-card-head">
-      <span class="readiness-icon" aria-hidden="true">✨</span>
-      <span class="status-label">{% if profile_approved and sources_ready %}PERFIL PRONTO{% elif profile_saved %}QUASE LÁ{% else %}PRIMEIRO PASSO{% endif %}</span>
-      <span class="readiness-pulse" aria-hidden="true"></span>
-    </div>
-    <h2>{% if not profile_saved %}Sua próxima oportunidade começa pelo perfil.{% elif not profile_approved %}Revise suas informações para avançar.{% elif not sources_ready %}Estamos preparando suas conexões.{% else %}Sua base está pronta para receber matches.{% endif %}</h2>
-    <p>{{ readiness_message }}</p>
-    <div class="readiness-bottom">
-      {% if not profile_saved %}
-        <a class="button-primary" href="/">Completar meu perfil <span aria-hidden="true">↗</span></a>
-      {% elif not profile_approved %}
-        <a class="button-primary" href="/profile/review">Revisar meu perfil <span aria-hidden="true">↗</span></a>
-      {% elif total_postings > 0 %}
-        <form action="/dashboard/recalculate" method="post"><button class="button-primary" type="submit">Recalcular compatibilidade <span aria-hidden="true">↗</span></button></form>
-      {% endif %}
-      <span class="readiness-note">{% if jobicy_source_ready and profile_approved %}Busca manual disponível na seção abaixo.{% else %}A busca depende da aprovação do perfil e da fonte.{% endif %}</span>
-    </div>
-  </article>
-
-  <article class="journey-card">
-    <div class="journey-heading">
-      <div><span class="section-kicker">CHECKLIST</span><h2>Pronto para começar?</h2></div>
-      <span class="journey-count">{{ (1 if profile_saved else 0) + (1 if profile_approved else 0) + (1 if sources_ready else 0) }}<small>/ 3</small></span>
-    </div>
-    <ol class="journey-list">
-      <li class="{% if profile_saved %}is-done{% endif %}">
-        <span class="journey-step-icon">{% if profile_saved %}✓{% else %}1{% endif %}</span>
-        <span class="journey-step-copy"><strong>Perfil salvo</strong><small>{% if profile_saved %}Informações cadastradas{% else %}Adicione currículo e preferências{% endif %}</small></span>
-        {% if not profile_saved %}<a href="/">Adicionar</a>{% else %}<span class="journey-complete">Concluído</span>{% endif %}
-      </li>
-      <li class="{% if profile_approved %}is-done{% endif %}">
-        <span class="journey-step-icon">{% if profile_approved %}✓{% else %}2{% endif %}</span>
-        <span class="journey-step-copy"><strong>Perfil aprovado</strong><small>{% if profile_approved %}Revisão concluída{% else %}Confira os dados importados{% endif %}</small></span>
-        {% if not profile_approved and profile_saved %}<a href="/profile/review">Revisar</a>{% elif not profile_saved %}<span class="journey-waiting">Aguardando</span>{% else %}<span class="journey-complete">Concluído</span>{% endif %}
-      </li>
-      <li class="{% if sources_ready %}is-done{% endif %}">
-        <span class="journey-step-icon">{% if sources_ready %}✓{% else %}3{% endif %}</span>
-        <span class="journey-step-copy"><strong>Fonte habilitada</strong><small>{% if sources_ready %}{{ collectable_source_count }} apta(s) à consulta{% else %}Revisão técnica e dos termos{% endif %}</small></span>
-        {% if not sources_ready %}<a href="/sources">Ver fontes</a>{% else %}<span class="journey-complete">Concluído</span>{% endif %}
-      </li>
-    </ol>
-  </article>
-</section>
-
 <section class="manual-search-panel" aria-labelledby="manual-search-title">
   <div class="manual-search-heading">
     <div>
