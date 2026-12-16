@@ -8,7 +8,7 @@ from urllib.parse import quote
 import httpx
 import yaml
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from starlette.templating import Jinja2Templates
@@ -509,7 +509,7 @@ def update_automation_settings(
     action: str = Form(...),
     keywords: str = Form(""),
     db: Session = Depends(get_db),
-) -> JSONResponse | RedirectResponse:
+) -> Response:
     """Update automatic search settings without requiring a full page reload."""
     automation = ensure_automation_settings(db)
 
