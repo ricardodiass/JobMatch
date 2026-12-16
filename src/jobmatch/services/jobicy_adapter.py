@@ -71,7 +71,10 @@ class _DescriptionTextParser(HTMLParser):
     def handle_endtag(self, tag: str) -> None:
         if tag.casefold() in {"script", "style"} and self._ignored_depth:
             self._ignored_depth -= 1
-        elif not self._ignored_depth and tag.casefold() in {"p", "br", "li", "div", "h1", "h2", "h3"}:
+        elif (
+            not self._ignored_depth
+            and tag.casefold() in {"p", "br", "li", "div", "h1", "h2", "h3"}
+        ):
             self.parts.append(" ")
 
     def handle_data(self, data: str) -> None:
