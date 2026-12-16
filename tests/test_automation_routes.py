@@ -98,6 +98,8 @@ def test_dashboard_shows_automation_controls_and_default_is_paused(
     assert "Pausada" in response.text
     assert "Ativar pesquisa automática" in response.text
     assert "Execuções automáticas" in response.text
+    assert 'data-automation-form' in response.text
+    assert 'data-automation-feedback' in response.text
 
 
 def test_automation_can_be_enabled_and_terms_are_normalized(
