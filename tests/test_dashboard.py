@@ -12,10 +12,45 @@ from jobmatch.models import JobMatchResult, JobPosting, JobSource, Profile
 
 
 def test_dashboard_page_renders() -> None:
-    with TestClient(app) as client:
-        response = client.get("/dashboard")
-        favicon = client.get("/static/favicon.ico")
-        favicon_svg = client.get("/static/favicon.svg")
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    test_session = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+
+    with test_session() as session:
+        session.add(
+            JobSource(
+                name="Jobicy",
+                access_method="api",
+                base_url="https://jobicy.com/api/jobs",
+                documentation_url="https://jobicy.com/jobs-rss-feed",
+                terms_url="https://jobicy.com/jobs-rss-feed#fair-use",
+                robots_url="https://jobicy.com/robots.txt",
+                robots_target_url="https://jobicy.com/api/jobs",
+                status_robots_target_url="https://jobicy.com/api/jobs/status",
+                risk_level="medium",
+                compliance_status="pending_robots_review",
+                enabled=False,
+            )
+        )
+        session.commit()
+
+    def override_get_db():
+        with test_session() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as client:
+            response = client.get("/dashboard")
+            favicon = client.get("/static/favicon.ico")
+            favicon_svg = client.get("/static/favicon.svg")
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        engine.dispose()
 
     assert response.status_code == 200
     assert favicon.status_code == 200
