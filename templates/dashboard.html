@@ -52,6 +52,25 @@
 {% if request.query_params.get('match_error') %}
   <div class="notice error" role="alert">{{ request.query_params.get('match_error') }}</div>
 {% endif %}
+{% if search_error %}
+  <div class="notice error" role="alert">{{ search_error }}</div>
+{% endif %}
+{% if search_run %}
+  {% if search_run.status == 'completed' %}
+    <div class="notice success" role="status">
+      Busca concluída: {{ search_run.records_received }} anúncio(s) recebido(s),
+      {{ search_run.postings_created }} registro(s) novo(s),
+      {{ search_run.postings_updated }} atualizado(s) e
+      {{ search_run.duplicates_detected }} duplicado(s) identificado(s).
+      Os resultados foram comparados com seu perfil aprovado.
+    </div>
+  {% else %}
+    <div class="notice error" role="alert">
+      A busca terminou com status {{ search_run.status }}.
+      {{ search_run.error_message or 'Consulte o histórico da execução.' }}
+    </div>
+  {% endif %}
+{% endif %}
 
 <section class="overview-bento" aria-label="Estado do JobMatch">
   <article class="readiness-card">
@@ -99,11 +118,57 @@
   </article>
 </section>
 
-<section class="search-status-row" aria-label="Disponibilidade da pesquisa">
-  <div class="search-status-copy"><span class="status-dot status-dot-amber" aria-hidden="true"></span><span><strong>Pesquisa manual</strong><small>Em desenvolvimento</small></span></div>
-  <span class="search-status-divider"></span>
-  <div class="search-status-copy"><span class="status-dot status-dot-blue" aria-hidden="true"></span><span><strong>Pesquisa automática</strong><small>Planejada</small></span></div>
-  <p>Não exibimos vagas de demonstração nem simulamos coletas.</p>
+<section class="manual-search-panel" aria-labelledby="manual-search-title">
+  <div class="manual-search-heading">
+    <div>
+      <span class="section-kicker">BUSCA REAL · JOBICY</span>
+      <h2 id="manual-search-title">Pesquisar oportunidades</h2>
+      <p>Consulta anúncios remotos recentes pela API pública e compara os requisitos com seu perfil aprovado.</p>
+    </div>
+    <span class="manual-search-status"><span class="status-dot {% if jobicy_source_ready %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span>{% if jobicy_source_ready %}Fonte habilitada{% else %}Fonte não habilitada{% endif %}</span>
+  </div>
+  {% if not profile_approved %}
+    <div class="manual-search-gate">
+      <p>Para pesquisar, primeiro importe e aprove seu currículo e as informações do GitHub.</p>
+      <a class="button-secondary" href="{% if profile_saved %}/profile/review{% else %}/{% endif %}">{% if profile_saved %}Revisar perfil{% else %}Configurar perfil{% endif %} ↗</a>
+    </div>
+  {% elif not jobicy_source_ready %}
+    <div class="manual-search-gate">
+      <p>A coleta permanece bloqueada até que o endpoint da Jobicy passe pela verificação do robots.txt e pela sua revisão manual da documentação e dos Termos de Uso.</p>
+      <a class="button-secondary" href="/sources">Revisar fonte Jobicy ↗</a>
+    </div>
+  {% else %}
+    <form class="manual-search-form" action="/dashboard/search" method="post" data-loading-form>
+      <label class="manual-search-query">
+        <span>Palavra-chave ou tecnologia</span>
+        <input type="search" name="tag" minlength="2" maxlength="140" required placeholder="Ex.: python, devops, linux, backend">
+      </label>
+      <label>
+        <span>Nível</span>
+        <select name="level">
+          <option value="">Todos os níveis</option>
+          <option value="entry-level">Entrada</option>
+          <option value="junior">Júnior</option>
+          <option value="midweight">Pleno</option>
+          <option value="senior">Sênior</option>
+          <option value="director">Direção</option>
+        </select>
+      </label>
+      <label>
+        <span>Contratação</span>
+        <select name="job_type">
+          <option value="">Todos os tipos</option>
+          <option value="internship">Estágio</option>
+          <option value="full-time">Tempo integral</option>
+          <option value="part-time">Meio período</option>
+          <option value="contract">Contrato</option>
+        </select>
+      </label>
+      <button class="button-primary" type="submit" data-loading-label="Pesquisando…">Buscar vagas <span aria-hidden="true">↗</span></button>
+    </form>
+    <p class="manual-search-footnote">A consulta é limitada a até 3 páginas por busca. A API pública da Jobicy apresenta vagas remotas publicadas nos últimos 7 dias. A ausência de uma vaga no feed não significa que ela foi encerrada.</p>
+  {% endif %}
+  <div class="automatic-search-note"><span class="status-dot status-dot-blue" aria-hidden="true"></span><strong>Pesquisa automática</strong><span>Planejada para a próxima etapa; ainda não está ativa.</span></div>
 </section>
 
 <section class="matches-section" id="matches">
