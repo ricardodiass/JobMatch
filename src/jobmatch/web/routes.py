@@ -8,7 +8,7 @@ from urllib.parse import quote
 import httpx
 import yaml
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from starlette.templating import Jinja2Templates
@@ -476,65 +476,109 @@ def search_jobs_manually(
         return RedirectResponse(url=f"/dashboard?search_error={message}", status_code=303)
 
 
+def _automation_response(
+    request: Request,
+    *,
+    message: str,
+    enabled: bool,
+    keywords: list[str],
+    success: bool,
+):
+    """Return JSON for the in-place dashboard form, or a no-JS redirect."""
+    if "application/json" in request.headers.get("accept", "").casefold():
+        return JSONResponse(
+            status_code=200 if success else 400,
+            content={
+                "success": success,
+                "message": message,
+                "enabled": enabled,
+                "keywords": keywords,
+            },
+        )
+
+    parameter = "automation_message" if success else "automation_error"
+    return RedirectResponse(
+        url=f"/dashboard?{parameter}={quote(message)}#automation",
+        status_code=303,
+    )
+
+
 @router.post("/dashboard/automation")
 def update_automation_settings(
+    request: Request,
     action: str = Form(...),
     keywords: str = Form(""),
     db: Session = Depends(get_db),
-) -> RedirectResponse:
-    """Enable or pause the persisted automatic Jobicy search configuration."""
+) -> JSONResponse | RedirectResponse:
+    """Update automatic search settings without requiring a full page reload."""
     automation = ensure_automation_settings(db)
+
     if action == "disable":
         automation.enabled = False
         db.commit()
-        return RedirectResponse(
-            url=f"/dashboard?automation_message={quote('Pesquisa automática pausada.')}#automation",
-            status_code=303,
+        return _automation_response(
+            request,
+            message="Pesquisa automática pausada.",
+            enabled=False,
+            keywords=list(automation.keywords or []),
+            success=True,
         )
 
     if action != "enable":
-        return RedirectResponse(
-            url=f"/dashboard?automation_error={quote('Ação de automação inválida.')}#automation",
-            status_code=303,
+        return _automation_response(
+            request,
+            message="Ação de automação inválida.",
+            enabled=automation.enabled,
+            keywords=list(automation.keywords or []),
+            success=False,
         )
 
     profile = _latest_profile(db)
     if profile is None or profile.review_status != "approved":
         db.rollback()
-        message = quote("Aprove seu perfil antes de ativar a pesquisa automática.")
-        return RedirectResponse(
-            url=f"/dashboard?automation_error={message}#automation",
-            status_code=303,
+        return _automation_response(
+            request,
+            message="Aprove seu perfil antes de ativar a pesquisa automática.",
+            enabled=automation.enabled,
+            keywords=list(automation.keywords or []),
+            success=False,
         )
 
     source = db.scalar(select(JobSource).where(JobSource.name == "Jobicy"))
     if source is None or not _source_is_collectable(source):
         db.rollback()
-        message = quote("A fonte Jobicy precisa estar aprovada e habilitada em Fontes.")
-        return RedirectResponse(
-            url=f"/dashboard?automation_error={message}#automation",
-            status_code=303,
+        return _automation_response(
+            request,
+            message="A fonte Jobicy precisa estar aprovada e habilitada em Fontes.",
+            enabled=automation.enabled,
+            keywords=list(automation.keywords or []),
+            success=False,
         )
 
     try:
         normalized_keywords = normalize_automation_keywords(keywords.splitlines())
     except ValueError as exc:
         db.rollback()
-        return RedirectResponse(
-            url=f"/dashboard?automation_error={quote(str(exc))}#automation",
-            status_code=303,
+        return _automation_response(
+            request,
+            message=str(exc),
+            enabled=automation.enabled,
+            keywords=list(automation.keywords or []),
+            success=False,
         )
 
     automation.keywords = normalized_keywords
     automation.enabled = True
     db.commit()
-    message = quote(
-        "Pesquisa automática ativada. O próximo ciclo será iniciado em até um minuto; "
-        "depois, no máximo uma vez por hora."
-    )
-    return RedirectResponse(
-        url=f"/dashboard?automation_message={message}#automation",
-        status_code=303,
+    return _automation_response(
+        request,
+        message=(
+            "Termos salvos. A pesquisa automática continua ativa e respeita "
+            "o intervalo mínimo de uma hora."
+        ),
+        enabled=True,
+        keywords=normalized_keywords,
+        success=True,
     )
 
 
