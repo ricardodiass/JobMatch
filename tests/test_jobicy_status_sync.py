@@ -149,9 +149,10 @@ def test_refresh_does_not_partially_update_when_a_batch_fails(sync_session: Sess
             now=NOW,
             fetcher=failing_fetcher,
             sleeper=lambda _delay: None,
+            batch_size=1,
         )
 
-    assert calls == [["101", "202"]]
+    assert calls == [["101"], ["202"]]
     assert first.availability_status == "unknown"
     assert second.availability_status == "unknown"
     run = sync_session.scalar(select(AvailabilityCheckRun))
