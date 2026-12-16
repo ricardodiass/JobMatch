@@ -1244,3 +1244,5 @@ input[type="file"]::file-selector-button { min-height: 30px; padding: 0 10px; ma
   .manual-search-form button { width: 100%; }
   .manual-search-gate { align-items: flex-start; flex-direction: column; }
 }
+
+.status-dot-green { background: #34d399; box-shadow: 0 0 0 3px rgba(52,211,153,.13); }
