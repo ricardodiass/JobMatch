@@ -89,7 +89,7 @@
       {% elif total_postings > 0 %}
         <form action="/dashboard/recalculate" method="post"><button class="button-primary" type="submit">Recalcular compatibilidade <span aria-hidden="true">↗</span></button></form>
       {% endif %}
-      <span class="readiness-note">A coleta real ainda está em desenvolvimento.</span>
+      <span class="readiness-note">{% if jobicy_source_ready and profile_approved %}Busca manual disponível na seção abaixo.{% else %}A busca depende da aprovação do perfil e da fonte.{% endif %}</span>
     </div>
   </article>
 
@@ -228,9 +228,10 @@
               {% if item.posting.level %}<span><i aria-hidden="true">💼</i>{{ item.posting.level|title }}</span>{% endif %}
               {% if item.posting.salary_min is not none or item.posting.salary_max is not none %}
                 <span><i aria-hidden="true">💰</i>
-                  {% if item.posting.salary_min is not none %}{{ item.posting.salary_currency or 'BRL' }} {{ "%.0f"|format(item.posting.salary_min) }}{% endif %}
+                  {% if item.posting.salary_min is not none %}{% if item.posting.salary_currency %}{{ item.posting.salary_currency }} {% endif %}{{ "%.0f"|format(item.posting.salary_min) }}{% endif %}
                   {% if item.posting.salary_min is not none and item.posting.salary_max is not none %}–{% endif %}
-                  {% if item.posting.salary_max is not none %}{{ item.posting.salary_currency or 'BRL' }} {{ "%.0f"|format(item.posting.salary_max) }}{% endif %}
+                  {% if item.posting.salary_max is not none %}{% if item.posting.salary_currency %}{{ item.posting.salary_currency }} {% endif %}{{ "%.0f"|format(item.posting.salary_max) }}{% endif %}
+                  {% if item.posting.raw_payload.get('salaryPeriod') %}<small> / {{ item.posting.raw_payload.get('salaryPeriod') }}</small>{% endif %}
                 </span>
               {% endif %}
               {% if item.posting.published_at %}<span><i aria-hidden="true">◷</i>{{ item.posting.published_at.strftime('%d/%m/%Y') }}</span>{% endif %}
@@ -263,7 +264,7 @@
                   <a class="button-primary button-apply" href="{{ item.posting.application_url }}" target="_blank" rel="noopener noreferrer">Ver candidatura <span aria-hidden="true">↗</span></a>
                   {% if item.posting.job_url != item.posting.application_url %}<a class="button-quiet" href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Anúncio original</a>{% endif %}
                 {% else %}
-                  <a class="button-primary button-apply" href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Ver oportunidade <span aria-hidden="true">↗</span></a>
+                  <a class="button-primary button-apply" href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Ver oportunidade no {{ item.source.name }} <span aria-hidden="true">↗</span></a>
                 {% endif %}
               </div>
             </div>
@@ -295,13 +296,23 @@
       <span class="empty-match-icon" aria-hidden="true">🔎</span>
       <span class="section-kicker">SEUS MATCHES APARECERÃO AQUI</span>
       <h3>Ainda não há oportunidades para comparar.</h3>
-      <p>Este espaço será preenchido depois que os conectores autorizados forem implementados e uma busca real for executada. Não há vagas de demonstração neste painel.</p>
-      <div class="empty-next-steps">
-        <span><b>01</b> Salve e aprove seu perfil.</span>
-        <span><b>02</b> Conclua a revisão das fontes.</span>
-        <span><b>03</b> Aguarde a pesquisa real.</span>
-      </div>
-      <a class="button-secondary" href="/sources">Conhecer fontes candidatas <span aria-hidden="true">↗</span></a>
+      {% if jobicy_source_ready and profile_approved %}
+        <p>Seu painel está pronto para receber resultados reais. Faça uma busca por tecnologia ou cargo para consultar anúncios e calcular a compatibilidade.</p>
+        <div class="empty-next-steps">
+          <span><b>01</b> Informe uma tecnologia ou função.</span>
+          <span><b>02</b> Ajuste nível e tipo de contratação.</span>
+          <span><b>03</b> Compare os resultados com seu perfil.</span>
+        </div>
+        <a class="button-secondary" href="#manual-search-title">Iniciar busca manual <span aria-hidden="true">↗</span></a>
+      {% else %}
+        <p>Este espaço será preenchido depois que uma fonte autorizada estiver habilitada e uma busca real for executada. Não há vagas de demonstração neste painel.</p>
+        <div class="empty-next-steps">
+          <span><b>01</b> Salve e aprove seu perfil.</span>
+          <span><b>02</b> Conclua a revisão das fontes.</span>
+          <span><b>03</b> Inicie uma pesquisa real.</span>
+        </div>
+        <a class="button-secondary" href="/sources">Conhecer fontes candidatas <span aria-hidden="true">↗</span></a>
+      {% endif %}
     </div>
   {% endif %}
 </section>
