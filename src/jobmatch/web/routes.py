@@ -8,15 +8,24 @@ from urllib.parse import quote
 import httpx
 import yaml
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from starlette.templating import Jinja2Templates
 
 from jobmatch.config import settings
 from jobmatch.database import get_db
-from jobmatch.models import JobMatchResult, JobPosting, JobSource, Profile, SearchRun
+from jobmatch.models import (
+    AvailabilityCheckRun,
+    JobMatchResult,
+    JobPosting,
+    JobSource,
+    Profile,
+    SearchRun,
+)
 from jobmatch.services.github_importer import import_public_github_profile
+from jobmatch.services.job_search import run_manual_search
+from jobmatch.services.jobicy_status_sync import refresh_jobicy_availability
 from jobmatch.services.profile_builder import build_profile_draft, serialize_profile_yaml
 from jobmatch.services.profile_input import (
     normalize_github_profile_url,
@@ -26,6 +35,10 @@ from jobmatch.services.profile_input import (
 from jobmatch.services.profile_matcher import recalculate_profile_matches
 from jobmatch.services.resume_parser import extract_resume_text
 from jobmatch.services.robots_inspector import inspect_robots_policy
+from jobmatch.services.scheduled_search import (
+    ensure_automation_settings,
+    normalize_automation_keywords,
+)
 from jobmatch.services.source_policy import (
     CollectionBlockedError,
     ensure_source_collection_allowed,
@@ -298,10 +311,44 @@ def _source_is_collectable(source: JobSource) -> bool:
     return True
 
 
+def _source_status_is_collectable(source: JobSource) -> bool:
+    """Return whether the separate Jobicy status endpoint passes exact robots review."""
+    if not _source_is_collectable(source) or not source.status_robots_target_url:
+        return False
+    policy_data = {
+        "name": source.name,
+        "access_method": source.access_method,
+        "enabled": source.enabled,
+        "compliance_status": source.compliance_status,
+        "documentation_url": source.documentation_url,
+        "terms_url": source.terms_url,
+        "robots_url": source.robots_url,
+        "robots_target_url": source.status_robots_target_url,
+        "robots_check_status": source.status_robots_check_status,
+        "robots_checked_at": source.status_robots_checked_at,
+        "robots_checked_path": source.status_robots_checked_path,
+        "terms_reviewed_at": source.terms_reviewed_at,
+        "last_compliance_check_at": source.last_compliance_check_at,
+    }
+    try:
+        ensure_source_collection_allowed(policy_data)
+    except CollectionBlockedError:
+        return False
+    return True
+
+
 @router.get("/dashboard", response_class=HTMLResponse)
 def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     """Show stored job matches and the current collection readiness state."""
     profile = _latest_profile(db)
+    automation_settings = ensure_automation_settings(db)
+    db.commit()
+    scheduled_runs = db.scalars(
+        select(SearchRun)
+        .where(SearchRun.triggered_by == "scheduled")
+        .order_by(SearchRun.created_at.desc())
+        .limit(8)
+    ).all()
     sources = db.scalars(select(JobSource).order_by(JobSource.name)).all()
     total_postings = db.scalar(select(func.count(JobPosting.id))) or 0
     collectable_sources = [source for source in sources if _source_is_collectable(source)]
@@ -324,6 +371,17 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     latest_run = db.scalar(
         select(SearchRun).order_by(SearchRun.created_at.desc()).limit(1)
     )
+    jobicy_source = next((item for item in sources if item.name == "Jobicy"), None)
+    jobicy_source_ready = jobicy_source is not None and _source_is_collectable(jobicy_source)
+    status_check_ready = jobicy_source is not None and _source_status_is_collectable(jobicy_source)
+    search_run = None
+    search_run_id = request.query_params.get("search_run_id", "")
+    if search_run_id.isdigit():
+        search_run = db.get(SearchRun, int(search_run_id))
+    availability_run = None
+    availability_run_id = request.query_params.get("availability_run_id", "")
+    if availability_run_id.isdigit():
+        availability_run = db.get(AvailabilityCheckRun, int(availability_run_id))
     if profile is None:
         readiness_message = (
             "Para começar, configure seu perfil profissional e importe as informações "
@@ -334,6 +392,11 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             "Seu perfil ainda precisa ser revisado e aprovado antes que a busca por "
             "oportunidades possa avançar."
         )
+    elif jobicy_source_ready:
+        readiness_message = (
+            "Seu perfil está aprovado e a fonte Jobicy passou pela revisão local. "
+            "Você já pode iniciar uma busca manual de vagas remotas."
+        )
     elif not collectable_sources:
         readiness_message = (
             "Nenhuma fonte está pronta para consulta. A busca permanece desativada até que "
@@ -341,8 +404,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
         )
     else:
         readiness_message = (
-            "Há fontes aprovadas. A integração de coleta ainda está em desenvolvimento; "
-            "nenhuma consulta de vagas será executada por enquanto."
+            "Há fontes aprovadas, mas a busca manual ainda não está disponível para elas."
         )
 
     return templates.TemplateResponse(
@@ -355,10 +417,187 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             "total_postings": total_postings,
             "match_rows": match_rows,
             "latest_run": latest_run,
+            "search_run": search_run,
+            "search_error": request.query_params.get("search_error"),
+            "jobicy_source_ready": jobicy_source_ready,
+            "status_check_ready": status_check_ready,
+            "availability_run": availability_run,
+            "availability_error": request.query_params.get("availability_error"),
+            "automation_settings": automation_settings,
+            "scheduled_runs": scheduled_runs,
+            "automation_message": request.query_params.get("automation_message"),
+            "automation_error": request.query_params.get("automation_error"),
             "readiness_message": readiness_message,
         },
     )
 
+
+
+
+@router.post("/dashboard/search")
+def search_jobs_manually(
+    tag: str = Form(...),
+    level: str = Form(""),
+    job_type: str = Form(""),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    """Run a bounded, user-triggered search against an approved Jobicy source."""
+    clean_tag = tag.strip()
+    if not 2 <= len(clean_tag) <= 140:
+        message = quote("Informe um termo de busca com 2 a 140 caracteres.")
+        return RedirectResponse(url=f"/dashboard?search_error={message}", status_code=303)
+
+    filters = {"tag": clean_tag, "order": "match"}
+    if level:
+        if level not in {"director", "entry-level", "junior", "midweight", "senior"}:
+            message = quote("O nível profissional selecionado não é válido.")
+            return RedirectResponse(url=f"/dashboard?search_error={message}", status_code=303)
+        filters["level"] = level
+    if job_type:
+        if job_type not in {"contract", "full-time", "internship", "part-time"}:
+            message = quote("O tipo de contratação selecionado não é válido.")
+            return RedirectResponse(url=f"/dashboard?search_error={message}", status_code=303)
+        filters["type"] = job_type
+
+    try:
+        run = run_manual_search(
+            db,
+            profile_path=settings.storage_dir / "profile.yaml",
+            filters=filters,
+            max_pages=3,
+        )
+        return RedirectResponse(
+            url=f"/dashboard?search_run_id={run.id}#matches",
+            status_code=303,
+        )
+    except (ValueError, RuntimeError, OSError, httpx.HTTPError) as exc:
+        db.rollback()
+        message = quote(str(exc)[:240] or "Não foi possível concluir a busca.")
+        return RedirectResponse(url=f"/dashboard?search_error={message}", status_code=303)
+
+
+def _automation_response(
+    request: Request,
+    *,
+    message: str,
+    enabled: bool,
+    keywords: list[str],
+    success: bool,
+):
+    """Return JSON for the in-place dashboard form, or a no-JS redirect."""
+    if "application/json" in request.headers.get("accept", "").casefold():
+        return JSONResponse(
+            status_code=200 if success else 400,
+            content={
+                "success": success,
+                "message": message,
+                "enabled": enabled,
+                "keywords": keywords,
+            },
+        )
+
+    parameter = "automation_message" if success else "automation_error"
+    return RedirectResponse(
+        url=f"/dashboard?{parameter}={quote(message)}#automation",
+        status_code=303,
+    )
+
+
+@router.post("/dashboard/automation")
+def update_automation_settings(
+    request: Request,
+    action: str = Form(...),
+    keywords: str = Form(""),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Update automatic search settings without requiring a full page reload."""
+    automation = ensure_automation_settings(db)
+
+    if action == "disable":
+        automation.enabled = False
+        db.commit()
+        return _automation_response(
+            request,
+            message="Pesquisa automática pausada.",
+            enabled=False,
+            keywords=list(automation.keywords or []),
+            success=True,
+        )
+
+    if action != "enable":
+        return _automation_response(
+            request,
+            message="Ação de automação inválida.",
+            enabled=automation.enabled,
+            keywords=list(automation.keywords or []),
+            success=False,
+        )
+
+    profile = _latest_profile(db)
+    if profile is None or profile.review_status != "approved":
+        db.rollback()
+        return _automation_response(
+            request,
+            message="Aprove seu perfil antes de ativar a pesquisa automática.",
+            enabled=automation.enabled,
+            keywords=list(automation.keywords or []),
+            success=False,
+        )
+
+    source = db.scalar(select(JobSource).where(JobSource.name == "Jobicy"))
+    if source is None or not _source_is_collectable(source):
+        db.rollback()
+        return _automation_response(
+            request,
+            message="A fonte Jobicy precisa estar aprovada e habilitada em Fontes.",
+            enabled=automation.enabled,
+            keywords=list(automation.keywords or []),
+            success=False,
+        )
+
+    try:
+        normalized_keywords = normalize_automation_keywords(keywords.splitlines())
+    except ValueError as exc:
+        db.rollback()
+        return _automation_response(
+            request,
+            message=str(exc),
+            enabled=automation.enabled,
+            keywords=list(automation.keywords or []),
+            success=False,
+        )
+
+    automation.keywords = normalized_keywords
+    automation.enabled = True
+    db.commit()
+    return _automation_response(
+        request,
+        message=(
+            "Termos salvos. A pesquisa automática continua ativa e respeita "
+            "o intervalo mínimo de uma hora."
+        ),
+        enabled=True,
+        keywords=normalized_keywords,
+        success=True,
+    )
+
+
+@router.post("/dashboard/verify-statuses")
+def verify_jobicy_statuses(db: Session = Depends(get_db)) -> RedirectResponse:
+    """Refresh persisted Jobicy availability after a separate exact robots check."""
+    try:
+        run = refresh_jobicy_availability(db)
+        return RedirectResponse(
+            url=f"/dashboard?availability_run_id={run.id}#matches",
+            status_code=303,
+        )
+    except (ValueError, RuntimeError, OSError, httpx.HTTPError) as exc:
+        db.rollback()
+        message = quote(str(exc)[:240] or "Não foi possível verificar a disponibilidade.")
+        return RedirectResponse(
+            url=f"/dashboard?availability_error={message}#matches",
+            status_code=303,
+        )
 
 
 @router.post("/dashboard/recalculate")
@@ -441,6 +680,47 @@ def inspect_source(source_id: int, db: Session = Depends(get_db)) -> RedirectRes
         message = "Não foi possível validar robots.txt; a fonte continua desativada."
 
     db.commit()
+    return RedirectResponse(url=f"/sources?message={quote(message)}", status_code=303)
+
+
+@router.post("/sources/{source_id}/inspect-status")
+def inspect_source_status(source_id: int, db: Session = Depends(get_db)) -> RedirectResponse:
+    """Inspect the Jobicy status endpoint without changing feed approval."""
+    source = db.get(JobSource, source_id)
+    if source is None:
+        return RedirectResponse(url="/sources?error=Fonte%20não%20encontrada", status_code=303)
+    if source.name != "Jobicy" or not source.status_robots_target_url:
+        return RedirectResponse(
+            url=f"/sources?error={quote('Esta fonte não possui endpoint de status configurado.')}",
+            status_code=303,
+        )
+
+    result = inspect_robots_policy(
+        robots_url=source.robots_url,
+        target_url=source.status_robots_target_url,
+        user_agent=settings.user_agent,
+    )
+    source.status_robots_check_status = result.status
+    source.status_robots_checked_at = datetime.now(UTC)
+    source.status_robots_checked_path = result.target_url
+    source.status_robots_check_details = result.details
+    db.commit()
+
+    if result.allowed:
+        message = (
+            "robots.txt permitiu o endpoint de status. A verificação de disponibilidade "
+            "ficará disponível após a aprovação da fonte."
+        )
+    elif result.status == "blocked":
+        message = (
+            "O endpoint de status foi bloqueado pelo robots.txt. A busca normal continua "
+            "independente desta verificação."
+        )
+    else:
+        message = (
+            "Não foi possível validar robots.txt para o endpoint de status. A verificação "
+            "de disponibilidade permanece desativada."
+        )
     return RedirectResponse(url=f"/sources?message={quote(message)}", status_code=303)
 
 

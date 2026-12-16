@@ -34,6 +34,15 @@ Antes de ativar qualquer coletor, documentar para cada fonte:
 
 Não contornar login, CAPTCHA, bloqueios técnicos, paywalls ou limites de requisição.
 
+## Agendamento automático
+
+- A pesquisa automática começa desativada e exige ativação explícita no dashboard.
+- Cada ciclo revalida aprovação do perfil, habilitação da fonte, Termos de Uso e robots.txt.
+- A frequência de coleta automática da Jobicy nunca é inferior a uma hora; as palavras-chave são consultadas sequencialmente, com pausa entre consultas.
+- O horário do último ciclo é persistido antes das chamadas externas para evitar repetição após reinício ou execução concorrente.
+- O APScheduler roda dentro do processo FastAPI; a aplicação precisa permanecer aberta para executar ciclos.
+- Pausar a automação impede novos ciclos. Uma consulta já iniciada pode terminar.
+
 ## Escopo de execução
 
 Esta versão é destinada a uso local, acessível por `127.0.0.1`. Não publicar ou expor a aplicação na internet sem implementar autenticação, proteção CSRF, gestão segura de segredos, controles de acesso e revisão de segurança.

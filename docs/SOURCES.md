@@ -4,7 +4,7 @@ Esta matriz separa disponibilidade técnica de autorização de coleta. Nenhuma 
 
 | Fonte | Método | Avaliação atual | Risco |
 |---|---|---|---|
-| Jobicy | API REST oficial | API pública apropriada para aplicações, sem chave; exige atribuição, manter URL Jobicy, cache e no máximo uma sincronização automática por hora. robots.txt oficial não pôde ser recuperado diretamente nesta revisão. | Médio |
+| Jobicy | API REST oficial | Adaptador e busca manual implementados. API pública sem chave; exige atribuição, link Jobicy, cache e no máximo uma sincronização automática por hora. `robots.txt` ainda requer verificação no ambiente do usuário. | Médio |
 | Adzuna | API REST oficial | Uso para busca pessoal aparece como permitido nos termos; exige chave, plano/limites e atribuição. robots.txt do host da API ainda não verificado. | Médio |
 | Greenhouse | API pública por empresa | GET público de vagas documentado, mas precisa de token/slug de cada quadro. robots.txt do host e termos aplicáveis ainda precisam de revisão manual. | Médio |
 | Remotive | API/RSS | O robots.txt atual desautoriza rotas de API e feeds. Não coletar nessas rotas, mesmo que a documentação da API descreva uso por desenvolvedores. | Alto |
@@ -13,12 +13,13 @@ Esta matriz separa disponibilidade técnica de autorização de coleta. Nenhuma 
 
 - Documentação e regras de API/Fair Use: https://jobicy.com/jobs-rss-feed
 - Método: API REST pública JSON, `GET https://jobicy.com/api/jobs`, sem chave para o endpoint público.
-- A API oferece até 100 vagas por página, cursor de paginação, filtros por localização/categoria/palavra-chave e consulta de status ativa/encerrada/desconhecida.
-- A janela pública contém anúncios publicados nos últimos sete dias. A ausência da vaga em uma execução posterior não prova encerramento.
+- A API oferece até 100 vagas por página, cursor de paginação e filtros `geo`, `industry`, `tag`, `level`, `type`, `employer` e `order`. O adaptador implementa os filtros documentados e limita a busca manual a três páginas por execução.
+- A janela pública contém anúncios publicados nos últimos sete dias, com atraso de publicação de três horas. A ausência da vaga em uma execução posterior não prova encerramento.
 - O uso em aplicativos e experiências próprias é permitido sem acordo separado para integrações normais. É obrigatório creditar Jobicy, preservar o link da vaga no Jobicy e não apresentar anúncios como se fossem próprios.
-- O serviço permite armazenar e processar os dados, exige cache e limita novas sincronizações automáticas a uma por hora. Respeitar também o limite HTTP documentado e o cabeçalho `Retry-After` em 429.
+- O serviço permite armazenar e processar os dados, recomenda cache e limita novas sincronizações automáticas a uma por hora. O limite da API é 30 requisições por segundo por IP; seguir `Retry-After` em 429 e aguardar ao menos um segundo entre páginas do cursor.
 - O endpoint público retorna link de anúncio Jobicy. O link ATS direto é fornecido pelo endpoint comercial opcional e pode custar USD 0,01 por vaga com link disponível.
-- Decisão: candidata muito promissora para vagas remotas, mas continua desativada até verificar diretamente o `robots.txt` de `jobicy.com` e registrar a revisão.
+- A documentação também oferece endpoints de consulta de disponibilidade (por lote de IDs) e taxonomias. Eles não fazem parte da coleta implementada nem da URL atualmente aprovada no `robots_target_url`.
+- Decisão: adaptador e busca manual prontos, mas a fonte continua desativada até verificar diretamente o `robots.txt` de `jobicy.com` e registrar a revisão.
 
 ## Adzuna
 
@@ -45,6 +46,12 @@ Esta matriz separa disponibilidade técnica de autorização de coleta. Nenhuma 
 - A documentação exige crédito e link de retorno para Remotive quando os anúncios são compartilhados.
 - O `robots.txt` consultado desautoriza `/api/*`, `/v2/feed` e endpoints de feed. Os termos também proíbem scraping/crawling automatizado sem permissão escrita.
 - Decisão: não implementar coletor para as rotas bloqueadas e não tentar contornar a restrição.
+
+## Estado da implementação Jobicy
+
+A implementação atual consulta somente `GET /api/jobs`, sem chave comercial. A busca manual envia palavra-chave, nível, tipo e ordenação `match`, quando há palavra-chave. A persistência mantém o URL de anúncio Jobicy, o payload público e o status de disponibilidade como `unknown`; não presume que a vaga continua aberta apenas por aparecer no feed.
+
+A interface credita a fonte e o cartão mantém o link Jobicy para acesso à candidatura. A consulta opcional de status por lote ainda não está conectada e deve passar por revisão do `robots.txt` para o endpoint exato antes de ser utilizada.
 
 ## Regra de ativação
 

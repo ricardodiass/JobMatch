@@ -68,3 +68,11 @@ def test_each_candidate_source_defines_an_exact_robots_target() -> None:
 
     assert all(source["robots_target_url"].startswith("https://") for source in sources)
     assert all(source["robots_url"].endswith("/robots.txt") for source in sources)
+
+
+
+def test_jobicy_catalog_defines_a_separate_batch_status_endpoint() -> None:
+    sources = load_source_catalog()
+    jobicy = next(source for source in sources if source["name"] == "Jobicy")
+
+    assert jobicy["status_robots_target_url"] == "https://jobicy.com/api/jobs/status"

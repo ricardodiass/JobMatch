@@ -50,6 +50,7 @@ def load_source_catalog(path: Path | None = None) -> list[dict[str, Any]]:
                 "terms_url": values["terms_url"],
                 "robots_url": values["robots_url"],
                 "robots_target_url": values["robots_target_url"],
+                "status_robots_target_url": values.get("status_robots_target_url", ""),
                 "risk_level": values.get("risk_level", "medium"),
                 "compliance_status": values.get("compliance_status", "pending_review"),
                 "compliance_notes": "\n".join(values.get("notes") or []),
@@ -62,10 +63,15 @@ def load_source_catalog(path: Path | None = None) -> list[dict[str, Any]]:
 def seed_candidate_sources(session: Session, path: Path | None = None) -> int:
     """Insert missing source candidates, always disabled; preserve existing user review."""
     created_count = 0
-    existing_names = set(session.scalars(select(JobSource.name)).all())
+    existing_sources = {
+        source.name: source for source in session.scalars(select(JobSource)).all()
+    }
 
     for item in load_source_catalog(path):
-        if item["name"] in existing_names:
+        existing = existing_sources.get(item["name"])
+        if existing is not None:
+            if not existing.status_robots_target_url and item.get("status_robots_target_url"):
+                existing.status_robots_target_url = item["status_robots_target_url"]
             continue
         item.pop("key")
         session.add(

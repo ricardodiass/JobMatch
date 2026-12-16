@@ -1,0 +1,223 @@
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+import yaml
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
+
+from jobmatch.database import Base
+from jobmatch.models import JobMatchResult, JobPosting, JobSource, Profile, SearchRun
+from jobmatch.services.job_search import run_manual_search
+from jobmatch.services.source_policy import CollectionBlockedError
+
+NOW = datetime(2026, 12, 16, 12, 0, tzinfo=UTC)
+
+
+@pytest.fixture
+def search_session():
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        yield session
+    engine.dispose()
+
+
+def make_approved_profile(session: Session) -> Profile:
+    profile = Profile(
+        github_url="https://github.com/example",
+        career_goal="Desenvolvimento Python e infraestrutura",
+        desired_level="junior",
+        work_mode="remoto",
+        locations="Brasil",
+        priorities="Python Linux Docker",
+        resume_original_name="resume.pdf",
+        resume_stored_name="resume.pdf",
+        review_status="approved",
+    )
+    session.add(profile)
+    session.flush()
+    return profile
+
+
+def make_approved_source(session: Session, *, enabled: bool = True) -> JobSource:
+    source = JobSource(
+        name="Jobicy",
+        access_method="api",
+        base_url="https://jobicy.com/api/jobs",
+        documentation_url="https://jobicy.com/jobs-rss-feed",
+        terms_url="https://jobicy.com/jobs-rss-feed#fair-use",
+        robots_url="https://jobicy.com/robots.txt",
+        robots_target_url="https://jobicy.com/api/jobs",
+        risk_level="medium",
+        compliance_status="approved",
+        enabled=enabled,
+        last_compliance_check_at=NOW,
+        robots_check_status="allowed",
+        robots_checked_at=NOW,
+        robots_checked_path="https://jobicy.com/api/jobs",
+        terms_reviewed_at=NOW,
+        attribution_text="Jobicy",
+    )
+    session.add(source)
+    session.flush()
+    return source
+
+
+def write_profile(path: Path) -> None:
+    profile_data = {
+        "schema_version": 1,
+        "profile_status": "approved",
+        "personal": {},
+        "preferences": {
+            "career_goal": "Python",
+            "desired_level": "junior",
+            "work_mode": "remoto",
+            "locations": ["Brasil"],
+        },
+        "skills": [
+            {"name": "Python", "classification": "declarada"},
+            {"name": "Linux", "classification": "declarada"},
+        ],
+        "education": [],
+        "experience": [],
+    }
+    path.write_text(yaml.safe_dump(profile_data), encoding="utf-8")
+
+
+def sample_vacancy() -> dict:
+    return {
+        "external_id": "jobicy-100",
+        "title": "Python Developer",
+        "company_name": "Example",
+        "job_url": "https://jobicy.com/jobs/python-developer",
+        "description": "Develop APIs with Python and FastAPI.",
+        "location_label": "Anywhere",
+        "locations": [],
+        "work_mode": "remote",
+        "level": "Junior",
+        "technologies": ["Python", "FastAPI"],
+        "activities": ["Engineering"],
+        "published_at": "2026-12-15T10:00:00+00:00",
+        "salary_min": 3000,
+        "salary_max": 5000,
+        "salary_currency": "USD",
+        "availability_status": "unknown",
+        "raw_payload": {},
+    }
+
+
+def test_manual_search_persists_vacancies_and_matches(
+    search_session: Session,
+    tmp_path: Path,
+) -> None:
+    profile = make_approved_profile(search_session)
+    make_approved_source(search_session)
+    profile_path = tmp_path / "profile.yaml"
+    write_profile(profile_path)
+    captured = {}
+
+    def fake_fetcher(source, *, filters, max_pages):
+        captured["source"] = source
+        captured["filters"] = filters
+        captured["max_pages"] = max_pages
+        return [sample_vacancy()]
+
+    run = run_manual_search(
+        search_session,
+        profile_path=profile_path,
+        filters={"tag": "python", "order": "match"},
+        now=NOW,
+        fetcher=fake_fetcher,
+    )
+
+    assert run.status == "completed"
+    assert run.records_received == 1
+    assert run.postings_created == 1
+    assert run.postings_updated == 0
+    assert captured["filters"]["tag"] == "python"
+    assert captured["source"]["base_url"] == "https://jobicy.com/api/jobs"
+    posting = search_session.scalar(select(JobPosting))
+    match = search_session.scalar(select(JobMatchResult))
+    assert posting is not None
+    assert posting.availability_status == "unknown"
+    assert match is not None
+    assert match.profile_id == profile.id
+    assert float(match.score) > 0
+
+
+def test_manual_search_blocks_when_source_is_disabled(
+    search_session: Session,
+    tmp_path: Path,
+) -> None:
+    make_approved_profile(search_session)
+    make_approved_source(search_session, enabled=False)
+    profile_path = tmp_path / "profile.yaml"
+    write_profile(profile_path)
+
+    def unexpected_fetcher(*args, **kwargs):
+        pytest.fail("A fonte desativada não deve provocar chamada externa.")
+
+    with pytest.raises(CollectionBlockedError, match="ainda não foi aprovada"):
+        run_manual_search(
+            search_session,
+            profile_path=profile_path,
+            filters={"tag": "python", "order": "match"},
+            now=NOW,
+            fetcher=unexpected_fetcher,
+        )
+
+    assert search_session.scalar(select(SearchRun)) is None
+
+
+def test_failed_fetch_is_recorded_without_partial_vacancies(
+    search_session: Session,
+    tmp_path: Path,
+) -> None:
+    make_approved_profile(search_session)
+    make_approved_source(search_session)
+    profile_path = tmp_path / "profile.yaml"
+    write_profile(profile_path)
+
+    def failing_fetcher(*args, **kwargs):
+        raise RuntimeError("API temporariamente indisponível.")
+
+    with pytest.raises(RuntimeError, match="indisponível"):
+        run_manual_search(
+            search_session,
+            profile_path=profile_path,
+            filters={"tag": "python", "order": "match"},
+            now=NOW,
+            fetcher=failing_fetcher,
+        )
+
+    run = search_session.scalar(select(SearchRun))
+    assert run is not None
+    assert run.status == "failed"
+    assert "indisponível" in (run.error_message or "")
+    assert search_session.scalar(select(JobPosting)) is None
+
+
+def test_manual_search_requires_approved_profile(
+    search_session: Session,
+    tmp_path: Path,
+) -> None:
+    profile = make_approved_profile(search_session)
+    profile.review_status = "awaiting_review"
+    make_approved_source(search_session)
+    profile_path = tmp_path / "profile.yaml"
+    write_profile(profile_path)
+
+    with pytest.raises(ValueError, match="aprove seu perfil"):
+        run_manual_search(
+            search_session,
+            profile_path=profile_path,
+            filters={"tag": "python", "order": "match"},
+            now=NOW,
+            fetcher=lambda *args, **kwargs: [],
+        )

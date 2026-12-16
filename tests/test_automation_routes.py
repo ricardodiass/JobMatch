@@ -1,0 +1,260 @@
+from datetime import UTC, datetime
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from jobmatch.database import Base, get_db
+from jobmatch.main import app
+from jobmatch.models import AutomationSettings, JobSource, Profile
+
+NOW = datetime.now(UTC)
+
+
+@pytest.fixture
+def automation_client():
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+
+    def override_get_db():
+        with factory() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as client:
+            yield client, factory
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        engine.dispose()
+
+
+def add_ready_state(
+    factory,
+    *,
+    enabled: bool = False,
+    approved_profile: bool = True,
+) -> None:
+    with factory() as session:
+        if approved_profile:
+            session.add(
+                Profile(
+                    github_url="https://github.com/example",
+                    career_goal="Python e DevOps",
+                    desired_level="junior",
+                    work_mode="remoto",
+                    locations="Brasil",
+                    priorities="Python Linux DevOps",
+                    resume_original_name="cv.pdf",
+                    resume_stored_name="cv.pdf",
+                    review_status="approved",
+                )
+            )
+        session.add(
+            JobSource(
+                name="Jobicy",
+                access_method="api",
+                base_url="https://jobicy.com/api/jobs",
+                documentation_url="https://jobicy.com/jobs-rss-feed",
+                terms_url="https://jobicy.com/jobs-rss-feed#fair-use",
+                robots_url="https://jobicy.com/robots.txt",
+                robots_target_url="https://jobicy.com/api/jobs",
+                compliance_status="approved",
+                enabled=True,
+                last_compliance_check_at=NOW,
+                robots_check_status="allowed",
+                robots_checked_at=NOW,
+                robots_checked_path="https://jobicy.com/api/jobs",
+                terms_reviewed_at=NOW,
+            )
+        )
+        session.add(
+            AutomationSettings(
+                id=1,
+                enabled=enabled,
+                keywords=["python", "backend", "devops", "linux"],
+            )
+        )
+        session.commit()
+
+
+def test_dashboard_shows_automation_controls_and_default_is_paused(
+    automation_client,
+) -> None:
+    client, factory = automation_client
+    add_ready_state(factory, enabled=False)
+
+    response = client.get("/dashboard")
+
+    assert response.status_code == 200
+    assert "Pesquisa automática" in response.text
+    assert "Pausada" in response.text
+    assert "Ativar pesquisa automática" in response.text
+    assert "Execuções automáticas" in response.text
+    assert 'data-automation-form' in response.text
+    assert 'data-automation-feedback' in response.text
+
+
+def test_automation_can_be_enabled_and_terms_are_normalized(
+    automation_client,
+) -> None:
+    client, factory = automation_client
+    add_ready_state(factory)
+
+    response = client.post(
+        "/dashboard/automation",
+        data={
+            "action": "enable",
+            "keywords": " Python \nbackend\nDEVOPS\npython\nlinux ",
+        },
+        follow_redirects=False,
+    )
+    with factory() as session:
+        automation = session.get(AutomationSettings, 1)
+        assert automation is not None
+        assert automation.enabled is True
+        assert automation.keywords == ["Python", "backend", "DEVOPS", "linux"]
+
+    assert response.status_code == 303
+    assert "automation_message=" in response.headers["location"]
+    assert response.headers["location"].endswith("#automation")
+
+
+def test_automation_ajax_enable_returns_json_without_redirect(
+    automation_client,
+) -> None:
+    client, factory = automation_client
+    add_ready_state(factory)
+
+    response = client.post(
+        "/dashboard/automation",
+        data={"action": "enable", "keywords": "python\nbackend"},
+        headers={
+            "Accept": "application/json",
+            "X-Requested-With": "XMLHttpRequest",
+        },
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("application/json")
+    assert response.json() == {
+        "success": True,
+        "message": (
+            "Termos salvos. A pesquisa automática continua ativa e respeita "
+            "o intervalo mínimo de uma hora."
+        ),
+        "enabled": True,
+        "keywords": ["python", "backend"],
+    }
+    assert "location" not in response.headers
+
+
+def test_automation_ajax_pause_returns_json_without_redirect(
+    automation_client,
+) -> None:
+    client, factory = automation_client
+    add_ready_state(factory, enabled=True)
+
+    response = client.post(
+        "/dashboard/automation",
+        data={"action": "disable"},
+        headers={"Accept": "application/json"},
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["success"] is True
+    assert response.json()["enabled"] is False
+    assert response.json()["message"] == "Pesquisa automática pausada."
+    assert "location" not in response.headers
+
+
+def test_automation_ajax_validation_error_returns_json(
+    automation_client,
+) -> None:
+    client, factory = automation_client
+    add_ready_state(factory)
+    response = client.post(
+        "/dashboard/automation",
+        data={"action": "enable", "keywords": ""},
+        headers={"Accept": "application/json"},
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 400
+    assert response.json()["success"] is False
+    assert "palavras-chave" in response.json()["message"]
+    assert "location" not in response.headers
+
+
+def test_automation_cannot_be_enabled_without_approved_profile(
+    automation_client,
+) -> None:
+    client, factory = automation_client
+    add_ready_state(factory, approved_profile=False)
+
+    response = client.post(
+        "/dashboard/automation",
+        data={"action": "enable", "keywords": "python"},
+        follow_redirects=False,
+    )
+    with factory() as session:
+        automation = session.get(AutomationSettings, 1)
+        assert automation is not None
+        assert automation.enabled is False
+
+    assert response.status_code == 303
+    assert "automation_error=" in response.headers["location"]
+    assert response.headers["location"].endswith("#automation")
+
+
+def test_automation_cannot_be_enabled_when_source_is_disabled(
+    automation_client,
+) -> None:
+    client, factory = automation_client
+    add_ready_state(factory)
+    with factory() as session:
+        source = session.query(JobSource).filter_by(name="Jobicy").one()
+        source.enabled = False
+        session.commit()
+
+    response = client.post(
+        "/dashboard/automation",
+        data={"action": "enable", "keywords": "python"},
+        follow_redirects=False,
+    )
+    with factory() as session:
+        automation = session.get(AutomationSettings, 1)
+        assert automation is not None
+        assert automation.enabled is False
+
+    assert response.status_code == 303
+    assert "automation_error=" in response.headers["location"]
+
+
+def test_automation_can_be_paused_without_resubmitting_keywords(
+    automation_client,
+) -> None:
+    client, factory = automation_client
+    add_ready_state(factory, enabled=True)
+
+    response = client.post(
+        "/dashboard/automation",
+        data={"action": "disable"},
+        follow_redirects=False,
+    )
+    with factory() as session:
+        automation = session.get(AutomationSettings, 1)
+        assert automation is not None
+        assert automation.enabled is False
+
+    assert response.status_code == 303
+    assert "automation_message=" in response.headers["location"]

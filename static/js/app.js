@@ -488,6 +488,123 @@
     }
   }));
 
+  // Save automatic-search preferences in place; never navigate or change scroll position.
+  const automationForm = $("[data-automation-form]");
+  if (automationForm) {
+    $$("button[type='submit']", automationForm).forEach(button => {
+      button.addEventListener("click", () => {
+        automationForm.dataset.action = button.value;
+      });
+    });
+  }
+  automationForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const submitter = event.submitter;
+    const action = submitter?.value || automationForm.dataset.action || "enable";
+    delete automationForm.dataset.action;
+    const formData = new FormData(automationForm);
+    formData.set("action", action);
+
+    const buttons = $$("button[type='submit']", automationForm);
+    buttons.forEach(button => {
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+    });
+    if (submitter) {
+      submitter.textContent = action === "disable" ? "Pausando…" : "Salvando…";
+    }
+
+    const feedback = $("[data-automation-feedback]", automationForm);
+    const showFeedback = (message, success) => {
+      if (!feedback) return;
+      feedback.textContent = message;
+      feedback.hidden = false;
+      feedback.classList.toggle("success", success);
+      feedback.classList.toggle("error", !success);
+    };
+
+    try {
+      const endpoint = automationForm.getAttribute("action");
+      if (!endpoint) throw new Error("O formulário de automação não possui um destino configurado.");
+      const response = await fetch(endpoint, {
+        method: "POST",
+        body: formData,
+        credentials: "same-origin",
+        headers: {
+          "Accept": "application/json",
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      });
+      const contentType = response.headers.get("content-type") || "";
+      let payload = {};
+      if (contentType.includes("application/json")) {
+        payload = await response.json();
+      } else {
+        const body = (await response.text()).replace(/\s+/g, " ").slice(0, 180);
+        throw new Error(`Resposta inesperada do servidor (HTTP ${response.status}): ${body || "corpo vazio"}`);
+      }
+      if (!response.ok || payload.success !== true) {
+        const detail = Array.isArray(payload.detail)
+          ? payload.detail.map(item => item.msg || JSON.stringify(item)).join("; ")
+          : (typeof payload.detail === "string" ? payload.detail : "");
+        throw new Error(payload.message || detail || `Falha ao salvar automação (HTTP ${response.status}).`);
+      }
+
+      const enabled = Boolean(payload.enabled);
+      const state = $("[data-automation-state]");
+      const stateLabel = $("[data-automation-state-label]");
+      if (state) {
+        state.classList.toggle("automation-state-on", enabled);
+        state.classList.toggle("automation-state-off", !enabled);
+      }
+      if (stateLabel) stateLabel.textContent = enabled ? "Ativa" : "Pausada";
+
+      const statusLabels = $$("[data-automation-status]");
+      statusLabels.forEach(label => {
+        label.textContent = enabled ? "Ativa · ciclo horário" : "Pausada até ativação";
+      });
+      const automationNote = $("[data-automation-note]");
+      if (automationNote) {
+        automationNote.textContent = enabled
+          ? "Configurada no painel abaixo."
+          : "Configure os termos e ative no painel abaixo.";
+      }
+      const enableButton = $("[data-automation-enable]", automationForm);
+      const disableButton = $("[data-automation-disable]", automationForm);
+      if (enableButton) {
+        enableButton.textContent = enabled
+          ? "Salvar termos e manter ativa"
+          : "Ativar pesquisa automática ↗";
+      }
+      if (disableButton) disableButton.hidden = !enabled;
+
+      const keywordsField = $("textarea[name='keywords']", automationForm);
+      if (keywordsField && Array.isArray(payload.keywords)) {
+        keywordsField.value = payload.keywords.join("\n");
+      }
+      showFeedback(payload.message, true);
+      announce(payload.message);
+    } catch (error) {
+      showFeedback(
+        error instanceof Error ? error.message : "Falha de comunicação ao salvar a automação.",
+        false
+      );
+    } finally {
+      buttons.forEach(button => {
+        button.disabled = false;
+        button.removeAttribute("aria-busy");
+      });
+      const isEnabled = automationForm.querySelector("[data-automation-state]")?.classList.contains("automation-state-on");
+      const enableButton = $("[data-automation-enable]", automationForm);
+      const disableButton = $("[data-automation-disable]", automationForm);
+      if (enableButton) enableButton.textContent = isEnabled
+        ? "Salvar termos e manter ativa"
+        : "Ativar pesquisa automática ↗";
+      if (disableButton) disableButton.textContent = "Pausar automação";
+    }
+  });
+
   // Confirm existing POST actions; do not change routes or request payloads.
   $$("form").forEach(form => form.addEventListener("submit", event => {
     const message = event.submitter?.dataset.confirm || form.dataset.confirm;

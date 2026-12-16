@@ -53,6 +53,25 @@
   <div class="notice error" role="alert">{{ request.query_params.get('match_error') }}</div>
 {% endif %}
 
+{% if search_error %}<div class="notice error" role="alert">{{ search_error }}</div>{% endif %}
+{% if search_run %}
+  {% if search_run.status == 'completed' %}
+    <div class="notice success" role="status">Busca concluída: {{ search_run.records_received }} anúncio(s) recebido(s), {{ search_run.postings_created }} registro(s) novo(s), {{ search_run.postings_updated }} atualizado(s) e {{ search_run.duplicates_detected }} duplicado(s) identificado(s).</div>
+  {% else %}
+    <div class="notice error" role="alert">A busca terminou com status {{ search_run.status }}. {{ search_run.error_message or 'Consulte os detalhes da execução.' }}</div>
+  {% endif %}
+{% endif %}
+{% if availability_error %}<div class="notice error" role="alert">{{ availability_error }}</div>{% endif %}
+{% if automation_error %}<div class="notice error" role="alert">{{ automation_error }}</div>{% endif %}
+{% if automation_message %}<div class="notice success" role="status">{{ automation_message }}</div>{% endif %}
+{% if availability_run %}
+  {% if availability_run.status == 'completed' %}
+    <div class="notice success" role="status">Verificação concluída: {{ availability_run.checked_count }} vaga(s) conferida(s), {{ availability_run.active_count }} ativa(s), {{ availability_run.closed_count }} encerrada(s), {{ availability_run.unknown_count }} sem confirmação e {{ availability_run.skipped_count }} ID(s) ignorado(s).</div>
+  {% else %}
+    <div class="notice error" role="alert">A verificação terminou com status {{ availability_run.status }}. {{ availability_run.error_message or 'Consulte os detalhes da execução.' }}</div>
+  {% endif %}
+{% endif %}
+
 <section class="overview-bento" aria-label="Estado do JobMatch">
   <article class="readiness-card">
     <div class="readiness-card-head">
@@ -70,7 +89,7 @@
       {% elif total_postings > 0 %}
         <form action="/dashboard/recalculate" method="post"><button class="button-primary" type="submit">Recalcular compatibilidade <span aria-hidden="true">↗</span></button></form>
       {% endif %}
-      <span class="readiness-note">A coleta real ainda está em desenvolvimento.</span>
+      <span class="readiness-note">A busca manual depende da aprovação do perfil e da fonte Jobicy.</span>
     </div>
   </article>
 
@@ -100,10 +119,172 @@
 </section>
 
 <section class="search-status-row" aria-label="Disponibilidade da pesquisa">
-  <div class="search-status-copy"><span class="status-dot status-dot-amber" aria-hidden="true"></span><span><strong>Pesquisa manual</strong><small>Em desenvolvimento</small></span></div>
+  <div class="search-status-copy"><span class="status-dot {% if profile_approved and jobicy_source_ready %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span><span><strong>Pesquisa manual</strong><small>{% if profile_approved and jobicy_source_ready %}Disponível na Jobicy{% elif not profile_approved %}Aguardando perfil aprovado{% else %}Aguardando aprovação da fonte{% endif %}</small></span></div>
   <span class="search-status-divider"></span>
-  <div class="search-status-copy"><span class="status-dot status-dot-blue" aria-hidden="true"></span><span><strong>Pesquisa automática</strong><small>Planejada</small></span></div>
-  <p>Não exibimos vagas de demonstração nem simulamos coletas.</p>
+  <div class="search-status-copy"><span class="status-dot {% if automation_settings.enabled %}status-dot-green{% else %}status-dot-blue{% endif %}" aria-hidden="true"></span><span><strong>Pesquisa automática</strong><small data-automation-status>{% if automation_settings.enabled %}Ativa · ciclo horário{% else %}Pausada até ativação{% endif %}</small></span></div>
+  <p>A busca manual consulta somente fontes revisadas e habilitadas.</p>
+</section>
+
+
+<section class="manual-search-section" id="manual-search" aria-labelledby="manual-search-title">
+  <article class="journey-card manual-search-card">
+    <div class="journey-heading">
+      <div>
+        <span class="section-kicker">BUSCA REAL · JOBICY</span>
+        <h2 id="manual-search-title">Pesquisar oportunidades</h2>
+        <p>Consulte vagas remotas recentes e compare os requisitos com o seu perfil aprovado.</p>
+      </div>
+      <span class="manual-search-status"><span class="status-dot {% if jobicy_source_ready %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span>{% if jobicy_source_ready %}Fonte habilitada{% else %}Fonte não habilitada{% endif %}</span>
+    </div>
+    {% if not profile_approved %}
+      <div class="manual-search-gate">
+        <p>Para iniciar uma pesquisa, primeiro importe e aprove seu currículo e as informações do GitHub.</p>
+        <a class="button-primary" href="{% if profile_saved %}/profile/review{% else %}/{% endif %}">{% if profile_saved %}Revisar meu perfil{% else %}Configurar meu perfil{% endif %} ↗</a>
+      </div>
+    {% elif not jobicy_source_ready %}
+      <div class="manual-search-gate">
+        <p>A coleta continua bloqueada até a verificação do robots.txt do endpoint e a sua revisão da documentação e dos Termos de Uso da Jobicy.</p>
+        <a class="button-secondary" href="/sources">Revisar fonte Jobicy ↗</a>
+      </div>
+    {% else %}
+      <form class="manual-search-form" action="/dashboard/search" method="post" data-loading-form>
+        <label>
+          <span>Palavra-chave ou tecnologia</span>
+          <input type="search" name="tag" minlength="2" maxlength="140" required placeholder="Ex.: python, devops, linux, backend">
+        </label>
+        <label>
+          <span>Nível</span>
+          <select name="level">
+            <option value="">Todos os níveis</option>
+            <option value="entry-level">Entrada</option>
+            <option value="junior">Júnior</option>
+            <option value="midweight">Pleno</option>
+            <option value="senior">Sênior</option>
+            <option value="director">Direção</option>
+          </select>
+        </label>
+        <label>
+          <span>Contratação</span>
+          <select name="job_type">
+            <option value="">Todos os tipos</option>
+            <option value="internship">Estágio</option>
+            <option value="full-time">Tempo integral</option>
+            <option value="part-time">Meio período</option>
+            <option value="contract">Contrato</option>
+          </select>
+        </label>
+        <button class="button-primary" type="submit" data-loading-label="Pesquisando…">Buscar vagas ↗</button>
+      </form>
+      <p class="manual-search-footnote">Até 3 páginas por busca. A API pública da Jobicy lista vagas remotas recentes; a presença no feed não confirma que uma vaga continua aberta.</p>
+    {% endif %}
+    {% if total_postings > 0 %}
+      {% if status_check_ready %}
+        <form class="availability-check-action" action="/dashboard/verify-statuses" method="post" data-loading-form>
+          <span>As vagas salvas podem ter mudado de status desde a última busca.</span>
+          <button class="button-secondary" type="submit" data-loading-label="Verificando vagas…">Verificar disponibilidade das vagas ↻</button>
+        </form>
+      {% else %}
+        <p class="manual-search-footnote">Para verificar se as vagas continuam abertas, confira também o robots.txt do endpoint de status em <a href="/sources">Fontes</a>.</p>
+      {% endif %}
+    {% endif %}
+    <div class="automatic-search-note"><span class="status-dot {% if automation_settings.enabled %}status-dot-green{% else %}status-dot-blue{% endif %}" aria-hidden="true"></span><strong>Pesquisa automática</strong><span data-automation-note>{% if automation_settings.enabled %}Configurada no painel abaixo.{% else %}Configure os termos e ative no painel abaixo.{% endif %}</span></div>
+  </article>
+</section>
+
+<section class="automation-section" id="automation" aria-labelledby="automation-title">
+  <article class="journey-card automation-card">
+    <div class="journey-heading automation-heading">
+      <div>
+        <span class="section-kicker">MONITORAMENTO</span>
+        <h2 id="automation-title">Pesquisa automática</h2>
+        <p>O JobMatch consulta as palavras-chave abaixo em um único ciclo, respeitando o intervalo mínimo de uma hora.</p>
+      </div>
+      {% if automation_settings.enabled %}
+        <span class="automation-state automation-state-on" data-automation-state><span></span><span data-automation-state-label>Ativa</span></span>
+      {% else %}
+        <span class="automation-state automation-state-off" data-automation-state><span></span><span data-automation-state-label>Pausada</span></span>
+      {% endif %}
+    </div>
+
+    <div class="automation-config-grid">
+      <div class="automation-config">
+        <span class="automation-label">FREQUÊNCIA</span>
+        <strong>Uma vez por hora, no máximo</strong>
+        <small>Primeira execução em até um minuto após ativar.</small>
+      </div>
+      <div class="automation-config">
+        <span class="automation-label">ESCOPO</span>
+        <strong>Até 6 palavras-chave</strong>
+        <small>Até 2 páginas da Jobicy por palavra-chave.</small>
+      </div>
+      <div class="automation-config">
+        <span class="automation-label">ÚLTIMO CICLO</span>
+        <strong data-automation-last-run>{% if automation_settings.last_run_at %}{{ automation_settings.last_run_at.strftime('%d/%m/%Y às %H:%M') }} UTC{% else %}Ainda não executado{% endif %}</strong>
+        <small>{% if automation_settings.last_run_status == 'running' %}Em execução{% elif automation_settings.last_run_status == 'completed' %}Concluído{% elif automation_settings.last_run_status == 'partial' %}Concluído com falhas{% elif automation_settings.last_run_status == 'failed' %}Falhou{% elif automation_settings.last_run_status == 'blocked' %}Bloqueado por pré-requisito{% else %}Aguardando ativação{% endif %}</small>
+      </div>
+    </div>
+
+    {% if automation_settings.last_run_summary %}
+      <p class="automation-summary">{{ automation_settings.last_run_summary }}</p>
+    {% endif %}
+
+    {% if not profile_approved %}
+      <div class="automation-gate">Aprove seu perfil profissional para habilitar a pesquisa automática.</div>
+    {% elif not jobicy_source_ready %}
+      <div class="automation-gate">Aprove e habilite a fonte Jobicy na tela <a href="/sources">Fontes</a> antes de ativar a automação.</div>
+    {% endif %}
+
+    <form class="automation-form" action="/dashboard/automation" method="post" data-automation-form>
+      <label for="automation-keywords">Palavras-chave, uma por linha</label>
+      <textarea id="automation-keywords" name="keywords" rows="4" maxlength="500" required>{{ automation_settings.keywords|join('\n') }}</textarea>
+      <div class="automation-actions">
+        <button
+          class="button-primary"
+          type="submit"
+          name="action"
+          value="enable"
+          data-automation-enable
+          {% if not profile_approved or not jobicy_source_ready %}disabled{% endif %}
+        >{% if automation_settings.enabled %}Salvar termos e manter ativa{% else %}Ativar pesquisa automática ↗{% endif %}</button>
+        <button
+          class="button-secondary"
+          type="submit"
+          name="action"
+          value="disable"
+          data-automation-disable
+          formnovalidate
+          {% if not automation_settings.enabled %}hidden{% endif %}
+        >Pausar automação</button>
+      </div>
+      <div class="notice" data-automation-feedback role="status" aria-live="polite" hidden></div>
+    </form>
+    <p class="automation-footnote">A automação roda enquanto o JobMatch estiver aberto. Ela não executa pesquisas se o perfil ou a fonte perderem aprovação. A primeira coleta automática não substitui a busca manual de teste.</p>
+  </article>
+
+  <article class="journey-card automation-history-card">
+    <div class="journey-heading">
+      <div><span class="section-kicker">HISTÓRICO</span><h2>Execuções automáticas</h2></div>
+      <span class="journey-count">{{ scheduled_runs|length }}<small>/ 8</small></span>
+    </div>
+    {% if scheduled_runs %}
+      <div class="automation-history-list">
+        {% for run in scheduled_runs %}
+          <div class="automation-history-row">
+            <div>
+              <strong>{{ run.query_parameters.get('tag', 'Consulta automática') }}</strong>
+              <small>{% if run.created_at %}{{ run.created_at.strftime('%d/%m/%Y às %H:%M') }}{% endif %}</small>
+            </div>
+            <div class="automation-history-result">
+              <span class="automation-run-state automation-run-{{ run.status }}">{{ run.status|title }}</span>
+              <small>{{ run.records_received }} anúncio(s) · {{ run.postings_created }} novo(s)</small>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="automation-history-empty">Nenhum ciclo automático foi executado. As buscas manuais continuam aparecendo normalmente no painel de resultados.</p>
+    {% endif %}
+  </article>
 </section>
 
 <section class="matches-section" id="matches">
@@ -169,6 +350,14 @@
                 </span>
               {% endif %}
               {% if item.posting.published_at %}<span><i aria-hidden="true">◷</i>{{ item.posting.published_at.strftime('%d/%m/%Y') }}</span>{% endif %}
+              {% set job_types = item.posting.raw_payload.get('jobType', []) if item.posting.raw_payload else [] %}
+              {% if job_types %}
+                {% if job_types is string %}
+                  <span><i aria-hidden="true">⌛</i>{{ job_types|replace('-', ' ')|title }}</span>
+                {% else %}
+                  {% for job_type in job_types %}<span><i aria-hidden="true">⌛</i>{{ job_type|replace('-', ' ')|title }}</span>{% endfor %}
+                {% endif %}
+              {% endif %}
             </div>
 
             {% if item.result.requirements_met or item.result.requirements_missing %}
@@ -189,9 +378,14 @@
             <div class="match-footer">
               <div class="match-context">
                 <span class="source-chip">Fonte: {{ item.source.name }}</span>
-                {% if item.posting.availability_status == 'active' %}<span class="availability availability-active">● Anunciada como ativa</span>
-                {% elif item.posting.availability_status == 'closed' %}<span class="availability availability-closed">● Encerrada</span>
-                {% else %}<span class="availability availability-unknown">● Não verificada</span>{% endif %}
+                {% if item.posting.availability_status == 'active' %}
+                  <span class="availability availability-active">{% if item.posting.last_verified_at %}● Status confirmado: ativa{% else %}● Anunciada como ativa{% endif %}</span>
+                {% elif item.posting.availability_status == 'closed' %}
+                  <span class="availability availability-closed">{% if item.posting.last_verified_at %}● Status confirmado: encerrada{% else %}● Encerrada{% endif %}</span>
+                {% else %}
+                  <span class="availability availability-unknown">{% if item.posting.last_verified_at %}● Status consultado: desconhecido{% else %}● Não verificada{% endif %}</span>
+                {% endif %}
+                {% if item.posting.last_verified_at %}<small class="availability-check-date">Verificada em {{ item.posting.last_verified_at.strftime('%d/%m/%Y às %H:%M') }} UTC</small>{% endif %}
               </div>
               <div class="match-actions">
                 {% if item.posting.application_url %}

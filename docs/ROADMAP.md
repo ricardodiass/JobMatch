@@ -18,17 +18,23 @@
 - [x] Matriz de conformidade e bloqueio fail-closed de fontes
 - [x] Catálogo inicial de fontes desativadas e painel de oportunidades
 - [x] Tela de revisão de fontes, inspeção do robots.txt por endpoint e aprovação manual
-- [ ] Verificação final de conformidade e ativação de 1–2 fontes
-- [ ] Adaptadores de fontes e primeira coleta autorizada
-- [ ] Persistência/deduplicação integrada ao fluxo real de coleta
+- [x] Adaptador da API pública Jobicy com filtros, paginação e tratamento de limites
+- [x] Busca manual, persistência de execução, deduplicação e cálculo de compatibilidade
+- [ ] Verificação final de conformidade e habilitação manual da Jobicy
+- [ ] Primeira coleta real após aprovação da fonte
+- [x] Verificação manual de disponibilidade das vagas pela API de status em lote da Jobicy
+- [x] Revisão independente de robots.txt para o endpoint de status
 
 ## Fase 2 — Automação
 
-- [ ] Busca manual e agendamento automático com APScheduler
-- [ ] Histórico de execuções no painel
+- [x] Busca manual no painel com filtros de palavra-chave, nível e tipo de contratação
+- [x] Agendamento automático com APScheduler, respeitando no máximo uma sincronização horária na Jobicy
+- [x] Ativação, pausa e palavras-chave da automação configuráveis no dashboard
+- [x] Histórico persistido de buscas automáticas, com resumo das últimas oito execuções no painel
 - [ ] Detecção e agrupamento de vagas repetidas entre fontes
 - [ ] Filtros por nível, modalidade, cidade e salário
-- [ ] Revalidação periódica de links e disponibilidade das vagas
+- [x] Verificação manual de disponibilidade das vagas em lotes de até 100 IDs
+- [ ] Revalidação periódica agendada de links e disponibilidade das vagas (a verificação de status ainda é manual)
 
 ## Fase 3 — Acompanhamento
 

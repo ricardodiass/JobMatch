@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.requests import Request
 
 from jobmatch.database import init_db
+from jobmatch.services.automation_scheduler import create_automation_scheduler
 from jobmatch.web.routes import router
 
 
@@ -18,7 +19,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Initialize local storage and database on startup."""
     Path("data").mkdir(parents=True, exist_ok=True)
     init_db()
-    yield
+    scheduler = create_automation_scheduler()
+    scheduler.start()
+    app.state.automation_scheduler = scheduler
+    try:
+        yield
+    finally:
+        scheduler.shutdown(wait=False)
 
 
 app = FastAPI(

@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from fastapi.testclient import TestClient
@@ -11,14 +12,56 @@ from jobmatch.models import JobMatchResult, JobPosting, JobSource, Profile
 
 
 def test_dashboard_page_renders() -> None:
-    with TestClient(app) as client:
-        response = client.get("/dashboard")
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    test_session = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+
+    with test_session() as session:
+        session.add(
+            JobSource(
+                name="Jobicy",
+                access_method="api",
+                base_url="https://jobicy.com/api/jobs",
+                documentation_url="https://jobicy.com/jobs-rss-feed",
+                terms_url="https://jobicy.com/jobs-rss-feed#fair-use",
+                robots_url="https://jobicy.com/robots.txt",
+                robots_target_url="https://jobicy.com/api/jobs",
+                status_robots_target_url="https://jobicy.com/api/jobs/status",
+                risk_level="medium",
+                compliance_status="pending_robots_review",
+                enabled=False,
+            )
+        )
+        session.commit()
+
+    def override_get_db():
+        with test_session() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as client:
+            response = client.get("/dashboard")
+            favicon = client.get("/static/favicon.ico")
+            favicon_svg = client.get("/static/favicon.svg")
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        engine.dispose()
 
     assert response.status_code == 200
+    assert favicon.status_code == 200
+    assert favicon_svg.status_code == 200
+    assert "<svg" in favicon_svg.text
     assert "Encontre o que combina" in response.text
     assert "Oportunidades compatíveis" in response.text
     assert "Pesquisa manual" in response.text
     assert "Pesquisa automática" in response.text
+    assert "Pesquisar oportunidades" in response.text
+    assert "Fonte não habilitada" in response.text
     assert "Navegação principal" in response.text
     assert "De onde vêm" in response.text
     assert "AMBIENTE LOCAL" in response.text
@@ -80,6 +123,8 @@ def test_dashboard_renders_real_match_card_and_skills() -> None:
             activities=["Desenvolvimento de APIs"],
             education_requirements=[],
             availability_status="active",
+            last_verified_at=datetime(2026, 12, 16, 20, 0, tzinfo=UTC),
+            availability_evidence="Jobicy status API returned active.",
             recruiter_signal_status="unknown",
         )
         session.add(posting)
@@ -119,4 +164,6 @@ def test_dashboard_renders_real_match_card_and_skills() -> None:
     assert "Python" in response.text
     assert "Kubernetes" in response.text
     assert "Ver candidatura" in response.text
+    assert "Status confirmado: ativa" in response.text
+    assert "Verificada em 16/12/2026" in response.text
     assert "https://jobs.example.com/apply/backend-001" in response.text
