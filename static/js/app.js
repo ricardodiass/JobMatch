@@ -491,7 +491,7 @@
   // Save automatic-search preferences in place; never navigate or change scroll position.
   const automationForm = $("[data-automation-form]");
   if (automationForm) {
-    $("button[type='submit']", automationForm).forEach(button => {
+    $$("button[type='submit']", automationForm).forEach(button => {
       button.addEventListener("click", () => {
         automationForm.dataset.action = button.value;
       });
@@ -558,7 +558,7 @@
       }
       if (stateLabel) stateLabel.textContent = enabled ? "Ativa" : "Pausada";
 
-      const statusLabels = $("[data-automation-status]");
+      const statusLabels = $$("[data-automation-status]");
       statusLabels.forEach(label => {
         label.textContent = enabled ? "Ativa · ciclo horário" : "Pausada até ativação";
       });
