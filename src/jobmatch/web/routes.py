@@ -17,6 +17,7 @@ from jobmatch.config import settings
 from jobmatch.database import get_db
 from jobmatch.models import JobMatchResult, JobPosting, JobSource, Profile, SearchRun
 from jobmatch.services.github_importer import import_public_github_profile
+from jobmatch.services.job_search import run_manual_search
 from jobmatch.services.profile_builder import build_profile_draft, serialize_profile_yaml
 from jobmatch.services.profile_input import (
     normalize_github_profile_url,
@@ -324,6 +325,12 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     latest_run = db.scalar(
         select(SearchRun).order_by(SearchRun.created_at.desc()).limit(1)
     )
+    jobicy_source = next((item for item in sources if item.name == "Jobicy"), None)
+    jobicy_source_ready = jobicy_source is not None and _source_is_collectable(jobicy_source)
+    search_run = None
+    search_run_id = request.query_params.get("search_run_id", "")
+    if search_run_id.isdigit():
+        search_run = db.get(SearchRun, int(search_run_id))
     if profile is None:
         readiness_message = (
             "Para começar, configure seu perfil profissional e importe as informações "
@@ -355,10 +362,56 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             "total_postings": total_postings,
             "match_rows": match_rows,
             "latest_run": latest_run,
+            "search_run": search_run,
+            "search_error": request.query_params.get("search_error"),
+            "jobicy_source_ready": jobicy_source_ready,
             "readiness_message": readiness_message,
         },
     )
 
+
+
+
+@router.post("/dashboard/search")
+def search_jobs_manually(
+    tag: str = Form(...),
+    level: str = Form(""),
+    job_type: str = Form(""),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    """Run a bounded, user-triggered search against an approved Jobicy source."""
+    clean_tag = tag.strip()
+    if not 2 <= len(clean_tag) <= 140:
+        message = quote("Informe um termo de busca com 2 a 140 caracteres.")
+        return RedirectResponse(url=f"/dashboard?search_error={message}", status_code=303)
+
+    filters = {"tag": clean_tag, "order": "match"}
+    if level:
+        if level not in {"director", "entry-level", "junior", "midweight", "senior"}:
+            message = quote("O nível profissional selecionado não é válido.")
+            return RedirectResponse(url=f"/dashboard?search_error={message}", status_code=303)
+        filters["level"] = level
+    if job_type:
+        if job_type not in {"contract", "full-time", "internship", "part-time"}:
+            message = quote("O tipo de contratação selecionado não é válido.")
+            return RedirectResponse(url=f"/dashboard?search_error={message}", status_code=303)
+        filters["type"] = job_type
+
+    try:
+        run = run_manual_search(
+            db,
+            profile_path=settings.storage_dir / "profile.yaml",
+            filters=filters,
+            max_pages=3,
+        )
+        return RedirectResponse(
+            url=f"/dashboard?search_run_id={run.id}#matches",
+            status_code=303,
+        )
+    except (ValueError, RuntimeError, OSError, httpx.HTTPError) as exc:
+        db.rollback()
+        message = quote(str(exc)[:240] or "Não foi possível concluir a busca.")
+        return RedirectResponse(url=f"/dashboard?search_error={message}", status_code=303)
 
 
 @router.post("/dashboard/recalculate")
