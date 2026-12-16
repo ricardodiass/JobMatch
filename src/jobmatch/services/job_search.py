@@ -25,6 +25,7 @@ def _source_policy_data(source: JobSource) -> dict[str, Any]:
     return {
         "name": source.name,
         "access_method": source.access_method,
+        "base_url": source.base_url,
         "enabled": source.enabled,
         "compliance_status": source.compliance_status,
         "documentation_url": source.documentation_url,
