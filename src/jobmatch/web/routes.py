@@ -17,6 +17,7 @@ from jobmatch.config import settings
 from jobmatch.database import get_db
 from jobmatch.models import (
     AvailabilityCheckRun,
+    AutomationSettings,
     JobMatchResult,
     JobPosting,
     JobSource,
@@ -25,6 +26,10 @@ from jobmatch.models import (
 )
 from jobmatch.services.github_importer import import_public_github_profile
 from jobmatch.services.job_search import run_manual_search
+from jobmatch.services.scheduled_search import (
+    ensure_automation_settings,
+    normalize_automation_keywords,
+)
 from jobmatch.services.jobicy_status_sync import refresh_jobicy_availability
 from jobmatch.services.profile_builder import build_profile_draft, serialize_profile_yaml
 from jobmatch.services.profile_input import (
@@ -337,6 +342,14 @@ def _source_status_is_collectable(source: JobSource) -> bool:
 def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     """Show stored job matches and the current collection readiness state."""
     profile = _latest_profile(db)
+    automation_settings = ensure_automation_settings(db)
+    db.commit()
+    scheduled_runs = db.scalars(
+        select(SearchRun)
+        .where(SearchRun.triggered_by == "scheduled")
+        .order_by(SearchRun.created_at.desc())
+        .limit(8)
+    ).all()
     sources = db.scalars(select(JobSource).order_by(JobSource.name)).all()
     total_postings = db.scalar(select(func.count(JobPosting.id))) or 0
     collectable_sources = [source for source in sources if _source_is_collectable(source)]
@@ -411,6 +424,10 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             "status_check_ready": status_check_ready,
             "availability_run": availability_run,
             "availability_error": request.query_params.get("availability_error"),
+            "automation_settings": automation_settings,
+            "scheduled_runs": scheduled_runs,
+            "automation_message": request.query_params.get("automation_message"),
+            "automation_error": request.query_params.get("automation_error"),
             "readiness_message": readiness_message,
         },
     )
@@ -458,6 +475,62 @@ def search_jobs_manually(
         db.rollback()
         message = quote(str(exc)[:240] or "Não foi possível concluir a busca.")
         return RedirectResponse(url=f"/dashboard?search_error={message}", status_code=303)
+
+
+@router.post("/dashboard/automation")
+def update_automation_settings(
+    action: str = Form(...),
+    keywords: str = Form(""),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    """Enable or pause the persisted automatic Jobicy search configuration."""
+    automation = ensure_automation_settings(db)
+    if action == "disable":
+        automation.enabled = False
+        db.commit()
+        return RedirectResponse(
+            url=f"/dashboard?automation_message={quote('Pesquisa automática pausada.')}",
+            status_code=303,
+        )
+
+    if action != "enable":
+        return RedirectResponse(
+            url=f"/dashboard?automation_error={quote('Ação de automação inválida.')}",
+            status_code=303,
+        )
+
+    profile = _latest_profile(db)
+    if profile is None or profile.review_status != "approved":
+        db.rollback()
+        return RedirectResponse(
+            url=f"/dashboard?automation_error={quote('Aprove seu perfil antes de ativar a pesquisa automática.')}",
+            status_code=303,
+        )
+
+    source = db.scalar(select(JobSource).where(JobSource.name == "Jobicy"))
+    if source is None or not _source_is_collectable(source):
+        db.rollback()
+        return RedirectResponse(
+            url=f"/dashboard?automation_error={quote('A fonte Jobicy precisa estar aprovada e habilitada em Fontes.')}",
+            status_code=303,
+        )
+
+    try:
+        normalized_keywords = normalize_automation_keywords(keywords.splitlines())
+    except ValueError as exc:
+        db.rollback()
+        return RedirectResponse(
+            url=f"/dashboard?automation_error={quote(str(exc))}",
+            status_code=303,
+        )
+
+    automation.keywords = normalized_keywords
+    automation.enabled = True
+    db.commit()
+    return RedirectResponse(
+        url=f"/dashboard?automation_message={quote('Pesquisa automática ativada. O próximo ciclo será iniciado em até um minuto; depois, no máximo uma vez por hora.')}",
+        status_code=303,
+    )
 
 
 @router.post("/dashboard/verify-statuses")
