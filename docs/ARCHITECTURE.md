@@ -33,8 +33,13 @@ data/private/profile.yaml
 ```text
 Perfil aprovado
     |
-    v
-Busca manual (palavra-chave, nível e tipo)
+    +---- Busca manual (palavra-chave, nível e tipo)
+    |
+    +---- APScheduler (ciclo automático, desativado por padrão)
+               |
+               +---- Preferências persistidas (1–6 termos)
+               +---- Reivindicação atômica: mínimo de 1 hora entre ciclos
+               +---- Consultas sequenciais (até 2 páginas por termo)
     |
     v
 Policy gate da fonte (docs + termos + robots + limites)
@@ -73,6 +78,7 @@ Não faz chamadas à internet. Recusa perfil ausente ou não aprovado, calcula a
 - `JobSource`: método, URLs de documentação/termos/robots, risco, revisão e habilitação.
 - `JobPosting`: anúncio normalizado, data de publicação, links, status e metadados públicos.
 - `SearchRun`: origem manual/agendada, contagens, estado e erros da execução.
+- `AutomationSettings`: ativação, termos de busca, horário do último ciclo e resumo de resultado.
 - `JobMatchResult`: nota, critérios, requisitos atendidos/faltantes e explicação.
 
 ## Princípios
@@ -97,7 +103,10 @@ SQLite é usado no MVP. Os modelos são separados por domínio para futura migra
 - Na inicialização, fontes ausentes são inseridas como desativadas; o seeding não sobrescreve a revisão local existente.
 - O painel `/dashboard` mostra resultados persistidos, estado das fontes, disponibilidade e sinais públicos de recrutadores.
 - A busca manual Jobicy exige perfil aprovado, fonte habilitada e revisão de conformidade aprovada.
-- O agendamento automático ainda não está implementado; quando criado, deverá respeitar o limite de uma sincronização por hora da Jobicy.
+- O APScheduler é iniciado e encerrado no lifespan do FastAPI. Ele verifica a configuração a cada minuto, mas a reivindicação atômica persistida permite no máximo um ciclo automático por hora, mesmo após reinícios ou tentativas concorrentes.
+- A automação começa desativada, exige perfil aprovado e fonte Jobicy coletável e pesquisa os termos configurados sequencialmente. Ela só executa enquanto o processo da aplicação está ativo.
+- O painel exibe as oito execuções automáticas mais recentes; todos os registros permanecem no SQLite.
+- A verificação periódica de disponibilidade via `/api/jobs/status` continua manual e exige revisão independente do robots.txt desse endpoint.
 
 
 ## Revisão e habilitação de fontes
