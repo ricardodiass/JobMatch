@@ -53,7 +53,7 @@ sources:
       - Public results are remote jobs published within the last seven days; keep the Jobicy listing URL.
       - Fair-use rules require clear Jobicy attribution, caching, and no more than one automated sync pass per hour.
       - The optional commercial API charges for original ATS application links; the public API links to Jobicy.
-      - robots.txt could not be retrieved directly in the current review; do not activate until checked.
+      - Check robots.txt independently for both /api/jobs and /api/jobs/status before using each endpoint.
 
   remotive:
     name: Remotive
