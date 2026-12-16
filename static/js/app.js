@@ -233,6 +233,7 @@
   $("[data-clear-file]")?.addEventListener("click", () => {
     if (resumeInput) resumeInput.value = "";
     showSelectedFile(null);
+    updateDossier();
     setResumeError("Selecione um currículo PDF ou DOCX para continuar.");
     resumeInput?.focus();
   });
