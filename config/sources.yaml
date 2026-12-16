@@ -43,6 +43,7 @@ sources:
     terms_url: https://jobicy.com/jobs-rss-feed#fair-use
     robots_url: https://jobicy.com/robots.txt
     robots_target_url: https://jobicy.com/api/jobs
+    status_robots_target_url: https://jobicy.com/api/jobs/status
     risk_level: medium
     compliance_status: pending_robots_review
     enabled: false
