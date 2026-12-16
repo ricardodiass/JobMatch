@@ -42,11 +42,12 @@ def job_payload(job_id: int = 123) -> dict:
         "jobGeo": "Anywhere",
         "jobLevel": "Entry-level",
         "jobIndustry": ["Engineering"],
-        "jobExcerpt": "Build APIs.",
+        "jobExcerpt": "<p>Build APIs with Python, FastAPI and Docker.</p><script>Hidden Python</script>",
         "pubDate": "2026-12-15T10:00:00+00:00",
         "salaryMin": 3000,
         "salaryMax": 5000,
         "salaryCurrency": "USD",
+        "salaryPeriod": "yearly",
     }
 
 
@@ -74,6 +75,10 @@ def test_fetch_normalizes_jobs_and_keeps_unknown_availability() -> None:
     assert jobs[0]["application_url"] is None
     assert jobs[0]["availability_status"] == "unknown"
     assert jobs[0]["salary_currency"] == "USD"
+    assert jobs[0]["technologies"] == ["Docker", "FastAPI", "Python"]
+    assert jobs[0]["locations"] == []
+    assert "Hidden" not in jobs[0]["description"]
+    assert jobs[0]["raw_payload"]["salaryPeriod"] == "yearly"
 
 
 def test_fetch_paginates_with_opaque_cursor_and_deduplicates_ids() -> None:
@@ -94,9 +99,11 @@ def test_fetch_paginates_with_opaque_cursor_and_deduplicates_ids() -> None:
             json={"success": True, "jobs": [job_payload(1), job_payload(2)], "nextCursor": None},
         )
 
+    waits: list[float] = []
     with mock_client(handler) as client:
-        jobs = fetch_jobicy_vacancies(approved_source(), client=client)
+        jobs = fetch_jobicy_vacancies(approved_source(), client=client, sleeper=waits.append)
 
+    assert waits == [1.0]
     assert len(requests) == 2
     assert [job["external_id"] for job in jobs] == ["1", "2"]
 
@@ -144,3 +151,18 @@ def test_pagination_limit_is_explicit() -> None:
     with mock_client(handler) as client:
         with pytest.raises(JobicyPaginationLimitError):
             fetch_jobicy_vacancies(approved_source(), max_pages=1, client=client)
+
+
+
+@pytest.mark.parametrize(
+    ("filters", "message"),
+    [
+        ({"level": "internship"}, "nível não suportado"),
+        ({"type": "director"}, "tipo de vaga não suportado"),
+        ({"order": "salary"}, "ordenação solicitada"),
+        ({"order": "match"}, "exige o filtro tag"),
+    ],
+)
+def test_invalid_jobicy_filters_are_rejected(filters: dict, message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        fetch_jobicy_vacancies(approved_source(), filters=filters)
