@@ -69,12 +69,15 @@ def refresh_jobicy_availability(
     now: datetime | None = None,
     fetcher: Callable[..., JobicyStatusBatch] = fetch_jobicy_statuses,
     sleeper: Callable[[float], None] = sleep_seconds,
+    batch_size: int = _BATCH_SIZE,
 ) -> AvailabilityCheckRun:
     """Check stored numeric Jobicy IDs, preserving unknown as unconfirmed.
 
     All batches are fetched before any vacancy is changed. A failed batch therefore
     leaves stored availability untouched, while the audit run records the failure.
     """
+    if not 1 <= batch_size <= _BATCH_SIZE:
+        raise ValueError(f"batch_size deve estar entre 1 e {_BATCH_SIZE}.")
     current_time = now or datetime.now(UTC)
     if current_time.tzinfo is None:
         current_time = current_time.replace(tzinfo=UTC)
@@ -118,8 +121,8 @@ def refresh_jobicy_availability(
     try:
         checked_statuses: dict[str, tuple[str, datetime]] = {}
         batches = [
-            requested_ids[index : index + _BATCH_SIZE]
-            for index in range(0, len(requested_ids), _BATCH_SIZE)
+            requested_ids[index : index + batch_size]
+            for index in range(0, len(requested_ids), batch_size)
         ]
         for batch_index, batch_ids in enumerate(batches):
             if batch_index:
