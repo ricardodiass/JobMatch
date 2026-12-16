@@ -122,6 +122,7 @@ def test_automation_can_be_enabled_and_terms_are_normalized(
 
     assert response.status_code == 303
     assert "automation_message=" in response.headers["location"]
+    assert response.headers["location"].endswith("#automation")
 
 
 def test_automation_cannot_be_enabled_without_approved_profile(
@@ -142,6 +143,7 @@ def test_automation_cannot_be_enabled_without_approved_profile(
 
     assert response.status_code == 303
     assert "automation_error=" in response.headers["location"]
+    assert response.headers["location"].endswith("#automation")
 
 
 def test_automation_cannot_be_enabled_when_source_is_disabled(
