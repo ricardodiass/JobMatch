@@ -490,11 +490,19 @@
 
   // Save automatic-search preferences in place; never navigate or change scroll position.
   const automationForm = $("[data-automation-form]");
+  if (automationForm) {
+    $("button[type='submit']", automationForm).forEach(button => {
+      button.addEventListener("click", () => {
+        automationForm.dataset.action = button.value;
+      });
+    });
+  }
   automationForm?.addEventListener("submit", async event => {
     event.preventDefault();
 
     const submitter = event.submitter;
-    const action = submitter?.value || "enable";
+    const action = submitter?.value || automationForm.dataset.action || "enable";
+    delete automationForm.dataset.action;
     const formData = new FormData(automationForm);
     formData.set("action", action);
 
@@ -527,9 +535,19 @@
           "X-Requested-With": "XMLHttpRequest"
         }
       });
-      const payload = await response.json();
-      if (!response.ok || !payload.success) {
-        throw new Error(payload.message || "Não foi possível salvar a automação.");
+      const contentType = response.headers.get("content-type") || "";
+      let payload = {};
+      if (contentType.includes("application/json")) {
+        payload = await response.json();
+      } else {
+        const body = (await response.text()).replace(/\\s+/g, " ").slice(0, 180);
+        throw new Error(`Resposta inesperada do servidor (HTTP ${response.status}): ${body || "corpo vazio"}`);
+      }
+      if (!response.ok || payload.success !== true) {
+        const detail = Array.isArray(payload.detail)
+          ? payload.detail.map(item => item.msg || JSON.stringify(item)).join("; ")
+          : (typeof payload.detail === "string" ? payload.detail : "");
+        throw new Error(payload.message || detail || `Falha ao salvar automação (HTTP ${response.status}).`);
       }
 
       const enabled = Boolean(payload.enabled);
@@ -576,13 +594,13 @@
         button.disabled = false;
         button.removeAttribute("aria-busy");
       });
-      if (submitter && previousLabel) {
-        submitter.textContent = submitter.value === "disable"
-          ? "Pausar automação"
-          : (automationForm.querySelector("[data-automation-state]")?.classList.contains("automation-state-on")
-            ? "Salvar termos e manter ativa"
-            : "Ativar pesquisa automática ↗");
-      }
+      const isEnabled = automationForm.querySelector("[data-automation-state]")?.classList.contains("automation-state-on");
+      const enableButton = $("[data-automation-enable]", automationForm);
+      const disableButton = $("[data-automation-disable]", automationForm);
+      if (enableButton) enableButton.textContent = isEnabled
+        ? "Salvar termos e manter ativa"
+        : "Ativar pesquisa automática ↗";
+      if (disableButton) disableButton.textContent = "Pausar automação";
     }
   });
 
