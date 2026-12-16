@@ -56,9 +56,14 @@ def ensure_source_collection_allowed(
     if current_time.tzinfo is None:
         current_time = current_time.replace(tzinfo=UTC)
 
-    if not _is_recent(source.get("last_compliance_check_at"), current_time, review_max_age_days):
+    compliance_checked_at = _as_datetime(source.get("last_compliance_check_at"))
+    if compliance_checked_at is None:
         raise CollectionBlockedError(
-            f"{name}: revisão de conformidade ausente, vencida ou com data futura."
+            f"{name}: falta registrar a data da última verificação de conformidade."
+        )
+    if not _is_recent(compliance_checked_at, current_time, review_max_age_days):
+        raise CollectionBlockedError(
+            f"{name}: revisão de conformidade vencida ou com data futura."
         )
     if not source.get("robots_target_url"):
         raise CollectionBlockedError(f"{name}: falta registrar robots_target_url.")
