@@ -166,9 +166,6 @@ def run_scheduled_search_cycle(
         if automation is None:
             return "settings_missing"
 
-        profile_id = profile.id
-        source_id = source.id
-        del profile_id, source_id  # The search service independently reloads approved state.
         successful_runs = 0
         failed_runs = 0
         received = 0
