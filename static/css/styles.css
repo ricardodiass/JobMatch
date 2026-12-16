@@ -1714,3 +1714,9 @@ kbd { padding:3px 6px; border:1px solid var(--border); border-radius:4px; color:
 :root[data-theme="dark"] .source-state-stop { color:#F0A5A5; background:rgba(240,165,165,.10); }
 :root[data-theme="dark"] .source-blocked-reason { color:#F0A5A5; background:rgba(240,165,165,.10); border-color:rgba(240,165,165,.25); }
 :root[data-theme="dark"] .source-pending-reason { color:#F4D28B; background:rgba(244,210,139,.10); border-color:rgba(244,210,139,.25); }
+
+@media (max-width:760px) {
+  .sidebar-backdrop.is-visible { display:block; position:fixed; inset:56px 0 0; z-index:65; border:0; background:rgba(17,18,20,.10); }
+  .primary-nav.is-open { z-index:70; }
+}
+:root[data-theme="dark"] .sidebar-backdrop.is-visible { background:rgba(0,0,0,.28); }
