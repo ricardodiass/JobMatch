@@ -14,9 +14,12 @@ def test_dashboard_page_renders() -> None:
     with TestClient(app) as client:
         response = client.get("/dashboard")
         favicon = client.get("/static/favicon.ico")
+        favicon_svg = client.get("/static/favicon.svg")
 
     assert response.status_code == 200
     assert favicon.status_code == 200
+    assert favicon_svg.status_code == 200
+    assert "<svg" in favicon_svg.text
     assert "Encontre o que combina" in response.text
     assert "Oportunidades compatíveis" in response.text
     assert "Pesquisa manual" in response.text
