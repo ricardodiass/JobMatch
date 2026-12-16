@@ -22,6 +22,8 @@
 - [x] Busca manual, persistência de execução, deduplicação e cálculo de compatibilidade
 - [ ] Verificação final de conformidade e habilitação manual da Jobicy
 - [ ] Primeira coleta real após aprovação da fonte
+- [x] Verificação manual de disponibilidade das vagas pela API de status em lote da Jobicy
+- [x] Revisão independente de robots.txt para o endpoint de status
 
 ## Fase 2 — Automação
 
@@ -30,7 +32,8 @@
 - [ ] Histórico completo de execuções no painel
 - [ ] Detecção e agrupamento de vagas repetidas entre fontes
 - [ ] Filtros por nível, modalidade, cidade e salário
-- [ ] Revalidação periódica de links e disponibilidade das vagas
+- [x] Verificação manual de disponibilidade das vagas em lotes de até 100 IDs
+- [ ] Revalidação periódica agendada de links e disponibilidade das vagas
 
 ## Fase 3 — Acompanhamento
 
