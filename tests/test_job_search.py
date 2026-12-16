@@ -141,6 +141,7 @@ def test_manual_search_persists_vacancies_and_matches(
     assert run.postings_created == 1
     assert run.postings_updated == 0
     assert captured["filters"]["tag"] == "python"
+    assert captured["source"]["base_url"] == "https://jobicy.com/api/jobs"
     posting = search_session.scalar(select(JobPosting))
     match = search_session.scalar(select(JobMatchResult))
     assert posting is not None
