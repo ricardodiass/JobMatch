@@ -166,7 +166,7 @@
       </label>
       <button class="button-primary" type="submit" data-loading-label="Pesquisando…">Buscar vagas <span aria-hidden="true">↗</span></button>
     </form>
-    <p class="manual-search-footnote">A consulta é limitada a até 3 páginas por busca. A API pública da Jobicy apresenta vagas remotas publicadas nos últimos 7 dias. A ausência de uma vaga no feed não significa que ela foi encerrada.</p>
+    <p class="manual-search-footnote">A consulta é limitada a até 3 páginas por busca. A API pública da Jobicy apresenta vagas remotas dos últimos 7 dias, com atraso de publicação de até 3 horas. A ausência de uma vaga no feed não significa que ela foi encerrada.</p>
   {% endif %}
   <div class="automatic-search-note"><span class="status-dot status-dot-blue" aria-hidden="true"></span><strong>Pesquisa automática</strong><span>Planejada para a próxima etapa; ainda não está ativa.</span></div>
 </section>
@@ -226,6 +226,9 @@
                 </span>
               {% endif %}
               {% if item.posting.level %}<span><i aria-hidden="true">💼</i>{{ item.posting.level|title }}</span>{% endif %}
+              {% for job_type in item.posting.raw_payload.get('jobType', []) %}
+                <span><i aria-hidden="true">📄</i>{{ job_type }}</span>
+              {% endfor %}
               {% if item.posting.salary_min is not none or item.posting.salary_max is not none %}
                 <span><i aria-hidden="true">💰</i>
                   {% if item.posting.salary_min is not none %}{% if item.posting.salary_currency %}{{ item.posting.salary_currency }} {% endif %}{{ "%.0f"|format(item.posting.salary_min) }}{% endif %}
