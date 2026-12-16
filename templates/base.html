@@ -3,29 +3,71 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="JobMatch: encontre oportunidades compatíveis com seu perfil.">
+  <meta name="theme-color" content="#101c30">
+  <meta name="description" content="JobMatch: oportunidades alinhadas ao seu perfil profissional.">
   <title>{% block title %}JobMatch{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', path='/css/styles.css') }}">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="/">
-      <span class="brand-mark">J</span>
-      <span>JobMatch</span>
-    </a>
-    <nav class="topnav" aria-label="Navegação principal">
-      <a href="/">Meu perfil</a>
-      <a href="/dashboard">Oportunidades</a>
-      <a href="/sources">Fontes</a>
-    </nav>
-    <span class="topbar-note">Seu próximo passo profissional</span>
-  </header>
-  <main class="container">
-    {% block content %}{% endblock %}
-  </main>
-  <footer class="footer">
-    <span>JobMatch · aplicação local</span>
-    <span>Seus dados permanecem neste dispositivo.</span>
-  </footer>
+  {% set current_path = request.url.path %}
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="JobMatch — página inicial">
+        <span class="brand-mark">J</span>
+        <span class="brand-name">JobMatch<span class="brand-period">.</span></span>
+      </a>
+
+      <div class="sidebar-section-label">ESPAÇO DE TRABALHO</div>
+      <nav class="sidebar-nav" aria-label="Navegação principal">
+        <a class="nav-link {% if current_path == '/' or current_path.startswith('/profile') %}is-active{% endif %}" href="/" {% if current_path == '/' or current_path.startswith('/profile') %}aria-current="page"{% endif %}>
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.7-3.4 3-5.1 6.5-5.1s5.8 1.7 6.5 5.1"/></svg>
+          </span>
+          <span>Meu perfil</span>
+        </a>
+        <a class="nav-link {% if current_path == '/dashboard' %}is-active{% endif %}" href="/dashboard" {% if current_path == '/dashboard' %}aria-current="page"{% endif %}>
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+          </span>
+          <span>Oportunidades</span>
+        </a>
+        <a class="nav-link {% if current_path == '/sources' %}is-active{% endif %}" href="/sources" {% if current_path == '/sources' %}aria-current="page"{% endif %}>
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 3.5 20 7v5.2c0 4.4-3 7.1-8 8.8-5-1.7-8-4.4-8-8.8V7l8-3.5Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg>
+          </span>
+          <span>Fontes de vagas</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span class="local-indicator" aria-hidden="true"></span>
+        <div>
+          <strong>Ambiente local</strong>
+          <p>Seus dados ficam neste dispositivo.</p>
+        </div>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="topbar">
+        <div class="topbar-context">
+          <span class="topbar-eyebrow">JOBMATCH <span>/</span> WORKSPACE</span>
+          <span class="topbar-title">Sua jornada profissional</span>
+        </div>
+        <div class="topbar-meta">
+          <span class="topbar-status"><span class="status-dot"></span> Aplicação local</span>
+        </div>
+      </header>
+
+      <main class="page-content">
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="app-footer">
+        <span>JobMatch <span class="footer-separator">·</span> Compatibilidade profissional com transparência.</span>
+        <span>Versão MVP</span>
+      </footer>
+    </div>
+  </div>
 </body>
 </html>

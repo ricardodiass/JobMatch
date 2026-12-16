@@ -11,3 +11,6 @@ def test_dashboard_page_renders() -> None:
     assert "PAINEL DE OPORTUNIDADES" in response.text
     assert "Pesquisa manual e automática" in response.text
     assert "Estado de conformidade" in response.text
+    assert "Navegação principal" in response.text
+    assert "Fontes de oportunidades" in response.text
+    assert "Aplicação local" in response.text

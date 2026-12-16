@@ -325,17 +325,18 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
         select(SearchRun).order_by(SearchRun.created_at.desc()).limit(1)
     )
     if profile is None:
-        readiness_message = "Cadastre e importe seu perfil para começar."
+        readiness_message = "Para começar, configure seu perfil profissional e importe as informações do currículo e do GitHub."
     elif profile.review_status != "approved":
-        readiness_message = "Aprove seu perfil antes de liberar pesquisas de vagas."
+        readiness_message = "Seu perfil ainda precisa ser revisado e aprovado antes que a busca por oportunidades possa avançar."
     elif not collectable_sources:
         readiness_message = (
-            "Nenhuma fonte está liberada. A documentação, os termos e o robots.txt "
-            "precisam estar aprovados e revisados."
+            "Nenhuma fonte está pronta para consulta. A busca permanece desativada até que "
+            "as verificações técnicas e a revisão dos termos sejam concluídas."
         )
     else:
         readiness_message = (
-            "Há fontes aprovadas. Os adaptadores de coleta ainda precisam ser concluídos."
+            "Há fontes aprovadas. A integração de coleta ainda está em desenvolvimento; "
+            "nenhuma consulta de vagas será executada por enquanto."
         )
 
     return templates.TemplateResponse(

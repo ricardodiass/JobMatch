@@ -29,7 +29,7 @@ cp .env.example .env
 uvicorn jobmatch.main:app --reload
 ```
 
-Abra http://127.0.0.1:8000. Para revisar as fontes candidatas, acesse http://127.0.0.1:8000/sources.
+Abra http://127.0.0.1:8000. A interface usa uma navegação única para acessar o perfil, o painel de oportunidades e a gestão das fontes. Acesse http://127.0.0.1:8000/dashboard para o painel e http://127.0.0.1:8000/sources para revisar as integrações candidatas.
 
 ## Fluxo de perfil
 
