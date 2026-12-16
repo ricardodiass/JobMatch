@@ -1246,3 +1246,15 @@ input[type="file"]::file-selector-button { min-height: 30px; padding: 0 10px; ma
 }
 
 .status-dot-green { background: #34d399; box-shadow: 0 0 0 3px rgba(52,211,153,.13); }
+
+
+/* Batch availability check — matches the restored dark JobMatch workspace. */
+.status-endpoint-review { margin-top: 10px; }
+.status-endpoint-review .source-detail small { display: block; margin-top: 6px; color: var(--text-tertiary); line-height: 1.5; }
+.availability-check-action { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; margin-top: 14px; border-top: 1px solid var(--border); }
+.availability-check-action > span { color: var(--text-secondary); font-size: 10px; line-height: 1.5; }
+.availability-check-action .button-secondary { flex: 0 0 auto; }
+@media (max-width: 640px) {
+  .availability-check-action { align-items: flex-start; flex-direction: column; }
+  .availability-check-action .button-secondary { width: 100%; }
+}
