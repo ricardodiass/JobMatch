@@ -4,9 +4,9 @@ This adapter never enables a source. Callers must pass the persisted source
 record through the fail-closed compliance policy before any network request.
 """
 
+import re
 from collections.abc import Callable, Mapping
 from html.parser import HTMLParser
-import re
 from time import sleep as sleep_seconds
 from typing import Any
 from urllib.parse import urlparse
@@ -63,7 +63,9 @@ class _DescriptionTextParser(HTMLParser):
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag.casefold() in {"script", "style"}:
             self._ignored_depth += 1
-        elif not self._ignored_depth and tag.casefold() in {"p", "br", "li", "div", "h1", "h2", "h3"}:
+        elif not self._ignored_depth and tag.casefold() in {
+            "p", "br", "li", "div", "h1", "h2", "h3"
+        }:
             self.parts.append(" ")
 
     def handle_endtag(self, tag: str) -> None:
@@ -235,7 +237,9 @@ def fetch_jobicy_vacancies(
             next_cursor = payload.get("nextCursor")
             if next_cursor is None:
                 if payload.get("hasMore") is True:
-                    raise JobicyAPIError("A API Jobicy informou mais resultados, mas não forneceu nextCursor.")
+                    raise JobicyAPIError(
+                        "A API Jobicy informou mais resultados, mas não forneceu nextCursor."
+                    )
                 return results
             if not isinstance(next_cursor, str) or not next_cursor:
                 raise JobicyAPIError("A API Jobicy retornou um cursor inválido.")
