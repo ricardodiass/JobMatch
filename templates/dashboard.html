@@ -1,100 +1,89 @@
 {% extends "base.html" %}
 {% block title %}Oportunidades · JobMatch{% endblock %}
 {% block content %}
+{% set profile_saved = profile is not none %}
+{% set profile_approved = profile is not none and profile.review_status == 'approved' %}
+{% set sources_ready = collectable_source_count > 0 %}
 <section class="hero hero-dashboard">
   <div class="hero-copy-block">
     <div class="eyebrow"><span class="eyebrow-line"></span> MAPA DE OPORTUNIDADES <span class="eyebrow-index">/ 02</span></div>
-    <h1>O próximo passo<br>começa com <em>um match.</em></h1>
+    <h1>O próximo passo começa com <em>um match.</em></h1>
     <p class="hero-copy">Menos candidaturas no escuro. Mais clareza sobre como suas experiências se conectam aos requisitos de cada oportunidade.</p>
+    <p class="hero-principle"><span aria-hidden="true">↗</span> Compatibilidade, não promessa.</p>
   </div>
   <div class="hero-art" aria-hidden="true">
-    <div class="art-ring art-ring-one"></div>
-    <div class="art-ring art-ring-two"></div>
-    <div class="art-ring art-ring-three"></div>
+    <div class="art-ring art-ring-one"></div><div class="art-ring art-ring-two"></div><div class="art-ring art-ring-three"></div>
     <div class="art-core"><span>JM</span><b>↗</b></div>
-    <span class="art-caption art-caption-top">PERFIL × OPORTUNIDADE</span>
-    <span class="art-caption art-caption-bottom">COMPATIBILIDADE, NÃO PROMESSA.</span>
+    <span class="art-caption art-caption-top">PERFIL × OPORTUNIDADE</span><span class="art-caption art-caption-bottom">COMPATIBILIDADE, NÃO PROMESSA.</span>
   </div>
 </section>
 
 <section class="metric-strip" aria-label="Resumo do painel">
-  <div class="metric-item">
-    <span class="metric-index">01 / BASE</span>
-    <strong>{{ total_postings }}</strong>
-    <span>Vagas armazenadas</span>
-  </div>
-  <div class="metric-item">
-    <span class="metric-index">02 / LEITURA</span>
-    <strong>{{ match_rows|length }}</strong>
-    <span>Análises calculadas</span>
-  </div>
-  <div class="metric-item metric-accent">
-    <span class="metric-index">03 / CONEXÕES</span>
-    <strong>{{ collectable_source_count }}</strong>
-    <span>Fontes aptas à consulta</span>
-  </div>
-  <div class="metric-aside">
-    <span class="tiny-dot"></span>
-    <span>Dados locais<br>e sob seu controle</span>
-  </div>
+  <div class="metric-item"><span class="metric-index">01 / BASE</span><strong>{{ total_postings }}</strong><span>Vagas armazenadas</span><small>{% if total_postings == 0 %}Nenhuma coleta realizada ainda{% else %}Registros disponíveis no banco local{% endif %}</small></div>
+  <div class="metric-item"><span class="metric-index">02 / LEITURA</span><strong>{{ match_rows|length }}</strong><span>Análises calculadas</span><small>{% if match_rows|length == 0 %}Nenhuma análise disponível{% else %}Compatibilidades calculadas{% endif %}</small></div>
+  <div class="metric-item metric-accent"><span class="metric-index">03 / CONEXÕES</span><strong>{{ collectable_source_count }}</strong><span>Fontes aptas à consulta</span><small>Fontes aprovadas e verificadas</small></div>
+  <div class="metric-aside"><span class="tiny-dot" aria-hidden="true"></span><span>Dados locais<br>e sob seu controle</span></div>
 </section>
 
-{% if request.query_params.get('recalculated') %}
-  <div class="notice success" role="status">{{ request.query_params.get('recalculated') }} compatibilidade(s) recalculada(s) com o perfil aprovado.</div>
-{% endif %}
-{% if request.query_params.get('match_error') %}
-  <div class="notice error" role="alert">{{ request.query_params.get('match_error') }}</div>
-{% endif %}
+{% if request.query_params.get('recalculated') %}<div class="notice success" role="status">{{ request.query_params.get('recalculated') }} compatibilidade(s) recalculada(s) com o perfil aprovado.</div>{% endif %}
+{% if request.query_params.get('match_error') %}<div class="notice error" role="alert">{{ request.query_params.get('match_error') }}</div>{% endif %}
 
 <section class="readiness-scene">
   <div class="readiness-copy">
     <div class="eyebrow eyebrow-light"><span class="eyebrow-line"></span> DISPONIBILIDADE DA BUSCA</div>
     <h2>O radar está sendo preparado<span class="lime-period">.</span></h2>
     <p>{{ readiness_message }}</p>
-    <div class="readiness-footnote"><span class="tiny-dot"></span> Nenhuma vaga será inventada ou exibida como resultado de uma busca que não ocorreu.</div>
-    {% if profile is none %}
-      <a class="button-lime" href="/">Configurar meu perfil <span aria-hidden="true">↗</span></a>
-    {% elif profile.review_status != 'approved' %}
-      <a class="button-lime" href="/profile/review">Revisar meu perfil <span aria-hidden="true">↗</span></a>
-    {% elif total_postings > 0 %}
-      <form action="/dashboard/recalculate" method="post">
-        <button class="button-lime" type="submit">Recalcular compatibilidade <span aria-hidden="true">↗</span></button>
-      </form>
-    {% endif %}
+    <div class="readiness-footnote"><span class="tiny-dot" aria-hidden="true"></span> Nenhuma vaga será inventada ou exibida como resultado de uma busca que não ocorreu.</div>
+    {% if not profile_saved %}<a class="button-lime" href="/">Completar meu perfil <span aria-hidden="true">↗</span></a>
+    {% elif not profile_approved %}<a class="button-lime" href="/profile/review">Revisar meu perfil <span aria-hidden="true">↗</span></a>
+    {% elif not sources_ready %}<a class="button-lime" href="/sources">Habilitar fontes <span aria-hidden="true">↗</span></a>
+    {% elif total_postings > 0 %}<form action="/dashboard/recalculate" method="post"><button class="button-lime" type="submit">Recalcular compatibilidade <span aria-hidden="true">↗</span></button></form>
+    {% else %}<a class="button-lime" href="/sources">Ver fontes habilitadas <span aria-hidden="true">↗</span></a>{% endif %}
   </div>
   <div class="readiness-modes">
-    <article class="mode-entry">
-      <span class="mode-number">A</span>
-      <div>
-        <span class="mode-state">EM DESENVOLVIMENTO</span>
-        <h3>Pesquisa manual</h3>
-        <p>Consultar oportunidades sob demanda, com filtros e análise de compatibilidade.</p>
-      </div>
-      <span class="mode-arrow" aria-hidden="true">↗</span>
+    <article class="mode-entry" aria-disabled="true" title="A pesquisa manual ainda não está disponível no MVP.">
+      <span class="mode-number">A</span><div><span class="mode-state">EM DESENVOLVIMENTO</span><h3>Pesquisa manual</h3><p>Consultar oportunidades sob demanda, com filtros e análise de compatibilidade.</p></div><span class="mode-arrow" aria-hidden="true">↗</span>
     </article>
-    <article class="mode-entry">
-      <span class="mode-number">B</span>
-      <div>
-        <span class="mode-state">PLANEJADO</span>
-        <h3>Pesquisa automática</h3>
-        <p>Programar consultas recorrentes e acompanhar o histórico das execuções.</p>
-      </div>
-      <span class="mode-arrow" aria-hidden="true">↗</span>
+    <article class="mode-entry" aria-disabled="true" title="A pesquisa automática está planejada e ainda não pode ser configurada.">
+      <span class="mode-number">B</span><div><span class="mode-state">PLANEJADO</span><h3>Pesquisa automática</h3><p>Programar consultas recorrentes e acompanhar o histórico das execuções.</p></div><span class="mode-arrow" aria-hidden="true">↗</span>
     </article>
   </div>
 </section>
 
+<section class="readiness-checklist" aria-labelledby="readiness-title">
+  <div class="checklist-heading">
+    <div class="section-index">01 <span>—</span> PRONTIDÃO</div>
+    <div><h2 id="readiness-title">Para começar</h2><p>Três condições precisam estar concluídas antes de uma busca.</p></div>
+    <span class="checklist-progress">{{ (1 if profile_saved else 0) + (1 if profile_approved else 0) + (1 if sources_ready else 0) }} <small>/ 3</small></span>
+  </div>
+  <ol class="checklist-items">
+    <li class="{% if profile_saved %}is-done{% endif %}">
+      <span class="check-icon" aria-hidden="true">{% if profile_saved %}✓{% else %}01{% endif %}</span>
+      <span><strong>Perfil salvo</strong><small>{% if profile_saved %}Informações principais cadastradas{% else %}Adicione currículo e preferências{% endif %}</small></span>
+      {% if not profile_saved %}<a href="/">Completar <span aria-hidden="true">↗</span></a>{% else %}<span class="check-status">Concluído</span>{% endif %}
+    </li>
+    <li class="{% if profile_approved %}is-done{% endif %}">
+      <span class="check-icon" aria-hidden="true">{% if profile_approved %}✓{% else %}02{% endif %}</span>
+      <span><strong>Perfil revisado e aprovado</strong><small>{% if profile_approved %}Aprovação registrada{% else %}Confira as informações importadas{% endif %}</small></span>
+      {% if not profile_approved and profile_saved %}<a href="/profile/review">Revisar <span aria-hidden="true">↗</span></a>{% elif not profile_saved %}<span class="check-status">Aguardando perfil</span>{% else %}<span class="check-status">Concluído</span>{% endif %}
+    </li>
+    <li class="{% if sources_ready %}is-done{% endif %}">
+      <span class="check-icon" aria-hidden="true">{% if sources_ready %}✓{% else %}03{% endif %}</span>
+      <span><strong>Ao menos uma fonte habilitada</strong><small>{% if sources_ready %}{{ collectable_source_count }} fonte(s) apta(s) à consulta{% else %}Aguardando revisão técnica e manual{% endif %}</small></span>
+      {% if not sources_ready %}<a href="/sources">Ver fontes <span aria-hidden="true">↗</span></a>{% else %}<span class="check-status">Concluído</span>{% endif %}
+    </li>
+  </ol>
+  <p class="checklist-footnote">Mesmo com as três condições concluídas, a coleta real ainda depende da implementação dos conectores.</p>
+</section>
+
 <section class="section-block">
   <div class="section-intro">
-    <div class="section-index">01 <span>—</span> MATCHING</div>
-    <h2>Onde o seu perfil<br><em>encontra espaço.</em></h2>
+    <div class="section-index">02 <span>—</span> MATCHING</div>
+    <h2>Onde o seu perfil <em>encontra espaço.</em></h2>
     <p>A pontuação representa compatibilidade entre evidências do seu perfil e requisitos publicados. Não representa chance de contratação.</p>
   </div>
   <div class="section-content">
-    <div class="section-heading-line">
-      <span>SUAS MELHORES CORRESPONDÊNCIAS</span>
-      <span>0—100%</span>
-    </div>
+    <div class="section-heading-line"><span>SUAS MELHORES CORRESPONDÊNCIAS</span><span>0—100%</span></div>
     {% if match_rows %}
       <div class="match-list">
         {% for item in match_rows %}
@@ -102,26 +91,15 @@
             <div class="match-number">{{ "%02d"|format(loop.index) }}</div>
             <div class="match-main">
               <div class="match-heading">
-                <div class="match-title-group">
-                  <h3>{{ item.posting.title }}</h3>
-                  <p class="company-line">{{ item.posting.company_name }}{% if item.posting.location_label %}<span> / </span>{{ item.posting.location_label }}{% endif %}</p>
-                </div>
+                <div class="match-title-group"><h3>{{ item.posting.title }}</h3><p class="company-line">{{ item.posting.company_name }}{% if item.posting.location_label %}<span> / </span>{{ item.posting.location_label }}{% endif %}</p></div>
                 <div class="score"><strong>{{ "%.1f"|format(item.result.score) }}<small>%</small></strong><span>COMPATIBILIDADE</span></div>
               </div>
               <div class="score-track" role="img" aria-label="Compatibilidade de {{ '%.1f'|format(item.result.score) }} por cento"><span style="width: {{ item.result.score }}%"></span></div>
               <p class="match-explanation">{{ item.result.explanation }}</p>
-              <div class="match-meta">
-                <span>FONTE / {{ item.source.name }}</span>
-                <span>{% if item.posting.availability_status == 'active' %}VAGA / ANUNCIADA COMO ATIVA{% elif item.posting.availability_status == 'closed' %}VAGA / ENCERRADA{% else %}VAGA / NÃO VERIFICADA{% endif %}</span>
-                {% if item.posting.published_at %}<span>PUBLICADA / {{ item.posting.published_at.strftime('%d.%m.%Y') }}</span>{% endif %}
-              </div>
-              {% if item.posting.recruiter_signal_status == 'recent_public_signal' %}
-                <p class="signal-note">Há um sinal público recente de recrutamento documentado. Isso não confirma que a candidatura será analisada ou respondida.</p>
-              {% elif item.posting.recruiter_signal_status == 'identified' %}
-                <p class="signal-muted">A fonte identifica um recrutador, mas não há confirmação de atividade recente.</p>
-              {% else %}
-                <p class="signal-muted">Não há evidência pública recente de atividade de recrutamento.</p>
-              {% endif %}
+              <div class="match-meta"><span>FONTE / {{ item.source.name }}</span><span>{% if item.posting.availability_status == 'active' %}VAGA / ANUNCIADA COMO ATIVA{% elif item.posting.availability_status == 'closed' %}VAGA / ENCERRADA{% else %}VAGA / NÃO VERIFICADA{% endif %}</span>{% if item.posting.published_at %}<span>PUBLICADA / {{ item.posting.published_at.strftime('%d.%m.%Y') }}</span>{% endif %}</div>
+              {% if item.posting.recruiter_signal_status == 'recent_public_signal' %}<p class="signal-note">Há um sinal público recente de recrutamento documentado. Isso não confirma que a candidatura será analisada ou respondida.</p>
+              {% elif item.posting.recruiter_signal_status == 'identified' %}<p class="signal-muted">A fonte identifica um recrutador, mas não há confirmação de atividade recente.</p>
+              {% else %}<p class="signal-muted">Não há evidência pública recente de atividade de recrutamento.</p>{% endif %}
               {% if item.result.requirements_missing %}<p class="gap-line"><strong>Pontos a desenvolver:</strong> {{ item.result.requirements_missing|join(', ') }}</p>{% endif %}
               {% if item.source.attribution_text %}<p class="source-credit">FONTE / {{ item.source.attribution_text }}</p>{% endif %}
               <a class="job-link" href="{{ item.posting.application_url or item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Ver oportunidade <span aria-hidden="true">↗</span></a>
@@ -131,11 +109,10 @@
       </div>
     {% else %}
       <div class="empty-editorial">
-        <div class="empty-symbol">∅</div>
-        <div>
-          <span class="mode-state">AINDA NÃO HÁ RESULTADOS</span>
-          <h3>Este espaço está reservado para boas oportunidades.</h3>
-          <p>As vagas aparecerão aqui quando as fontes autorizadas e os conectores estiverem prontos. Por enquanto, não há resultados de coleta.</p>
+        <div class="empty-symbol" aria-hidden="true">∅</div>
+        <div><span class="mode-state">AINDA NÃO HÁ RESULTADOS</span><h3>Nenhuma oportunidade foi coletada.</h3>
+          <p>Este espaço será preenchido quando conectores autorizados estiverem implementados e uma busca real for executada. Não há vagas de demonstração.</p>
+          <ol class="empty-next-steps"><li>Salvar e aprovar seu perfil.</li><li>Concluir a revisão de pelo menos uma fonte.</li><li>Aguardar a implementação da pesquisa.</li></ol>
           <a class="text-link" href="/sources">Conhecer as fontes candidatas <span aria-hidden="true">↗</span></a>
         </div>
       </div>
@@ -145,8 +122,8 @@
 
 <section class="sources-band">
   <div class="sources-band-title">
-    <div class="section-index">02 <span>—</span> ORIGEM</div>
-    <h2>De onde vêm<br><em>as oportunidades.</em></h2>
+    <div class="section-index">03 <span>—</span> ORIGEM</div>
+    <h2>De onde vêm <em>as oportunidades.</em></h2>
     <p>Conformidade e transparência antes de qualquer coleta.</p>
     <a class="text-link" href="/sources">Gerenciar fontes <span aria-hidden="true">↗</span></a>
   </div>
@@ -155,24 +132,14 @@
       {% for source in sources %}
         <div class="source-overview-row">
           <span class="source-mark">{{ "%02d"|format(loop.index) }}</span>
-          <div class="source-overview-main">
-            <strong>{{ source.name }}</strong>
-            <p>{{ source.access_method|upper }} <span>·</span> {% if source.risk_level == 'low' %}RISCO BAIXO{% elif source.risk_level == 'high' %}RISCO ALTO{% else %}RISCO MODERADO{% endif %}</p>
-          </div>
-          {% if source.enabled and source.compliance_status == 'approved' %}
-            <span class="source-state source-state-ok">HABILITADA</span>
-          {% elif source.compliance_status == 'blocked_by_robots' %}
-            <span class="source-state source-state-stop">BLOQUEADA</span>
-          {% elif source.compliance_status == 'robots_check_error' %}
-            <span class="source-state source-state-stop">FALHA NA VERIFICAÇÃO</span>
-          {% else %}
-            <span class="source-state">PENDENTE</span>
-          {% endif %}
+          <div class="source-overview-main"><strong>{{ source.name }}</strong><p>{{ source.access_method|upper }} <span>·</span> {% if source.risk_level == 'low' %}RISCO BAIXO{% elif source.risk_level == 'high' %}RISCO ALTO{% else %}RISCO MODERADO{% endif %}</p></div>
+          {% if source.enabled and source.compliance_status == 'approved' %}<span class="source-state source-state-ok">✓ HABILITADA</span>
+          {% elif source.compliance_status == 'blocked_by_robots' %}<span class="source-state source-state-stop">⊘ BLOQUEADA</span>
+          {% elif source.compliance_status == 'robots_check_error' %}<span class="source-state source-state-stop">! FALHA NA VERIFICAÇÃO</span>
+          {% else %}<span class="source-state">◷ PENDENTE</span>{% endif %}
         </div>
       {% endfor %}
-    {% else %}
-      <p class="empty-inline">Nenhuma fonte foi cadastrada.</p>
-    {% endif %}
+    {% else %}<p class="empty-inline">Nenhuma fonte foi cadastrada.</p>{% endif %}
   </div>
 </section>
 {% endblock %}

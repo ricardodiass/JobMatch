@@ -4,35 +4,47 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#17251f">
-  <meta name="description" content="JobMatch — encontre o próximo movimento da sua carreira.">
+  <meta name="description" content="JobMatch — conecte seu perfil profissional a oportunidades com transparência.">
   <title>{% block title %}JobMatch{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', path='/css/styles.css') }}">
+  <script src="{{ url_for('static', path='/js/app.js') }}" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
   {% set current_path = request.url.path %}
   <div class="site-frame">
     <header class="site-header">
       <a class="brand" href="/" aria-label="JobMatch — início">
-        <span class="brand-mark">J<span>↗</span></span>
+        <span class="brand-mark" aria-hidden="true">J<span>↗</span></span>
         <span class="brand-word">jobmatch<span>.</span></span>
       </a>
-      <nav class="main-nav" aria-label="Navegação principal">
+      <nav class="main-nav" id="main-nav" aria-label="Navegação principal">
         <a class="{% if current_path == '/' or current_path.startswith('/profile') %}is-active{% endif %}" href="/" {% if current_path == '/' or current_path.startswith('/profile') %}aria-current="page"{% endif %}><span>01</span> Perfil</a>
         <a class="{% if current_path == '/dashboard' %}is-active{% endif %}" href="/dashboard" {% if current_path == '/dashboard' %}aria-current="page"{% endif %}><span>02</span> Oportunidades</a>
         <a class="{% if current_path == '/sources' %}is-active{% endif %}" href="/sources" {% if current_path == '/sources' %}aria-current="page"{% endif %}><span>03</span> Fontes</a>
       </nav>
-      <div class="header-status"><span class="status-orbit"></span><span>AMBIENTE LOCAL</span></div>
+      <div class="header-tools">
+        <div class="header-status"><span class="status-orbit" aria-hidden="true"></span><span>AMBIENTE LOCAL</span></div>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Alternar tema claro ou escuro" aria-pressed="false">
+          <span aria-hidden="true" data-theme-icon>◐</span><span data-theme-label>Tema</span>
+        </button>
+        <button class="menu-toggle" type="button" data-menu-toggle aria-controls="main-nav" aria-expanded="false" aria-label="Abrir navegação"><span aria-hidden="true">☰</span></button>
+      </div>
     </header>
-
-    <main class="page-content">
+    <main class="page-content" id="main-content" tabindex="-1">
       {% block content %}{% endblock %}
     </main>
-
     <footer class="site-footer">
-      <a class="footer-brand" href="/">JM<span>.</span></a>
-      <p>Uma leitura mais inteligente do seu próximo passo profissional.</p>
-      <span class="footer-note">JOBMATCH / MVP</span>
+      <a class="footer-brand" href="/" aria-label="JobMatch — início">JM<span>.</span></a>
+      <p>Compatibilidade, não promessa.</p>
+      <nav class="footer-links" aria-label="Links de apoio">
+        <a href="/#privacidade">Privacidade</a>
+        <a href="/sources">Sobre as fontes</a>
+        <a href="https://github.com/ricardodiass/JobMatch/issues" target="_blank" rel="noopener noreferrer">Feedback ↗</a>
+      </nav>
+      <span class="footer-note">JOBMATCH / MVP 0.1.0</span>
     </footer>
   </div>
+  <div class="toast-region" data-toast-region role="status" aria-live="polite" aria-atomic="true"></div>
 </body>
 </html>

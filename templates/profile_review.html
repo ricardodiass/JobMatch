@@ -3,55 +3,44 @@
 {% block content %}
 <section class="hero hero-profile">
   <div class="hero-copy-block">
-    <div class="eyebrow"><span class="eyebrow-line"></span> SEGUNDA LEITURA <span class="eyebrow-index">/ 02</span></div>
+    <div class="eyebrow"><span class="eyebrow-line"></span> REVISÃO DAS EVIDÊNCIAS <span class="eyebrow-index">/ 02</span></div>
     <h1>Os detalhes fazem a diferença. <em>Confira sua história.</em></h1>
     <p class="hero-copy">O conteúdo foi organizado a partir do currículo e de dados públicos do GitHub. Revise as informações e a origem das evidências antes de aprovar.</p>
   </div>
-  <div class="profile-index-art review-art" aria-hidden="true">
-    <span class="index-giant">02</span>
-    <span class="index-caption">REVISÃO<br>DE EVIDÊNCIAS</span>
-    <span class="index-cross">✓</span>
-  </div>
+  <div class="profile-index-art review-art" aria-hidden="true"><span class="index-giant">02</span><span class="index-caption">REVISÃO<br>DE EVIDÊNCIAS</span><span class="index-cross">✓</span></div>
 </section>
-{% if generated %}
-  <div class="notice success" role="status"><strong>Importação concluída.</strong> O rascunho está pronto para revisão. Nenhuma busca por vagas será iniciada antes da sua aprovação.</div>
-{% endif %}
-{% if error %}
-  <div class="notice error" role="alert">{{ error }}</div>
-{% endif %}
+
+<ol class="journey-stepper" aria-label="Progresso do perfil">
+  <li class="is-complete"><span>01</span><strong>Perfil salvo</strong></li>
+  <li class="is-current" aria-current="step"><span>02</span><strong>Revisão e aprovação</strong></li>
+  <li><span>03</span><strong>Oportunidades</strong></li>
+</ol>
+
+{% if generated %}<div class="notice success" role="status"><strong>Importação concluída.</strong> O rascunho está pronto para revisão. Nenhuma busca por vagas será iniciada antes da sua aprovação.</div>{% endif %}
+{% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
 
 <section class="review-scene">
   <div class="review-aside">
     <div class="section-index">02 <span>—</span> REVISÃO</div>
     <h2>O que merece<br>uma segunda leitura.</h2>
     <p>Corrija qualquer informação que não represente sua trajetória. O perfil só será usado após sua aprovação.</p>
-    <ul>
-      <li>Formação e experiências</li>
-      <li>Competências e tecnologias</li>
-      <li>Projetos e certificações</li>
-      <li>Origem de cada evidência</li>
-    </ul>
+    <ul><li>Formação e experiências</li><li>Competências e tecnologias</li><li>Projetos e certificações</li><li>Origem de cada evidência</li></ul>
+    <div class="review-guard"><span aria-hidden="true">✓</span><p><strong>A busca ainda está pausada.</strong> O JobMatch só avança depois da sua aprovação explícita.</p></div>
   </div>
   <div class="review-main">
-    <div class="form-heading">
-      <div><span class="mode-state">DADOS ESTRUTURADOS</span><h2>Perfil profissional</h2></div>
-      <span class="status-pill status-warning">Aguardando aprovação</span>
-    </div>
+    <div class="form-heading"><div><span class="mode-state">DADOS ESTRUTURADOS</span><h2>Perfil profissional</h2></div><span class="status-pill status-warning">Aguardando aprovação</span></div>
     <form action="/profile/approve" method="post">
       <div class="field">
-        <label for="profile_yaml">Conteúdo do perfil (YAML)</label>
-        <textarea id="profile_yaml" name="profile_yaml" rows="28" spellcheck="false" class="yaml-editor" required>{{ draft_content }}</textarea>
-        <small>O arquivo aprovado será salvo em data/private/profile.yaml, fora do controle de versão.</small>
+        <label for="profile_yaml">Conteúdo do perfil (YAML) <span class="required-label">obrigatório</span></label>
+        <textarea id="profile_yaml" name="profile_yaml" rows="28" spellcheck="false" class="yaml-editor" required aria-describedby="yaml-help">{{ draft_content }}</textarea>
+        <small id="yaml-help" class="field-help">Revise e edite as informações. O arquivo aprovado será salvo em data/private/profile.yaml, fora do controle de versão.</small>
       </div>
       <div class="privacy-note">
         <span class="privacy-icon" aria-hidden="true">✓</span>
-        <div>
-          <strong>Antes de aprovar</strong>
-          <p>Uma tecnologia mencionada em um README não é tratada como comprovação de código. Confira também localização, formação e experiências.</p>
-        </div>
+        <div><strong>Antes de aprovar</strong><p>Uma tecnologia mencionada em um README não é tratada como comprovação de código. Confira também localização, formação e experiências.</p></div>
       </div>
       <div class="form-actions">
-        <button class="button-primary" type="submit">Aprovar perfil <span aria-hidden="true">↗</span></button>
+        <button class="button-primary" type="submit" data-confirm="Aprovar estas informações? O perfil será usado para calcular compatibilidade.">Aprovar e continuar <span aria-hidden="true">↗</span></button>
         <a class="button-secondary button-inline" href="/">Voltar ao perfil</a>
       </div>
     </form>
