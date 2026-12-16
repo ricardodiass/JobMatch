@@ -42,7 +42,10 @@ def job_payload(job_id: int = 123) -> dict:
         "jobGeo": "Anywhere",
         "jobLevel": "Entry-level",
         "jobIndustry": ["Engineering"],
-        "jobExcerpt": "<p>Build APIs with Python, FastAPI and Docker.</p><script>Hidden Python</script>",
+        "jobExcerpt": (
+            "<p>Build APIs with Python, FastAPI and Docker.</p>"
+            "<script>Hidden Python</script>"
+        ),
         "pubDate": "2026-12-15T10:00:00+00:00",
         "salaryMin": 3000,
         "salaryMax": 5000,
