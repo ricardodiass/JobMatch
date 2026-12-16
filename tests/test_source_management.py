@@ -192,3 +192,54 @@ def test_source_can_be_disabled_from_interface(source_client) -> None:
         source = session.get(JobSource, source_id)
         assert source is not None
         assert source.enabled is False
+
+
+
+def test_status_endpoint_robots_review_does_not_disable_feed_source(
+    source_client,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, session_factory, source_id = source_client
+    status_url = "https://jobicy.com/api/jobs/status"
+    with session_factory() as session:
+        source = session.get(JobSource, source_id)
+        assert source is not None
+        source.name = "Jobicy"
+        source.base_url = "https://jobicy.com/api/jobs"
+        source.robots_url = "https://jobicy.com/robots.txt"
+        source.status_robots_target_url = status_url
+        source.enabled = True
+        source.compliance_status = "approved"
+        source.last_compliance_check_at = datetime.now(UTC)
+        source.terms_reviewed_at = datetime.now(UTC)
+        source.robots_check_status = "allowed"
+        source.robots_checked_at = datetime.now(UTC)
+        source.robots_checked_path = "https://jobicy.com/api/jobs"
+        session.commit()
+
+    def fake_inspect(**kwargs):
+        assert kwargs["target_url"] == status_url
+        return RobotsInspection(
+            status="allowed",
+            allowed=True,
+            robots_url="https://jobicy.com/robots.txt",
+            target_url=status_url,
+            details="Endpoint de status permitido.",
+            http_status=200,
+        )
+
+    monkeypatch.setattr("jobmatch.web.routes.inspect_robots_policy", fake_inspect)
+    response = client.post(
+        f"/sources/{source_id}/inspect-status",
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+
+    with session_factory() as session:
+        source = session.get(JobSource, source_id)
+        assert source is not None
+        assert source.enabled is True
+        assert source.compliance_status == "approved"
+        assert source.robots_checked_path == "https://jobicy.com/api/jobs"
+        assert source.status_robots_check_status == "allowed"
+        assert source.status_robots_checked_path == status_url
