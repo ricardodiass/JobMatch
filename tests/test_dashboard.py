@@ -17,8 +17,9 @@ def test_dashboard_page_renders() -> None:
     assert response.status_code == 200
     assert "Encontre o que combina" in response.text
     assert "Oportunidades compatíveis" in response.text
-    assert "Pesquisa manual" in response.text
+    assert "Pesquisar oportunidades" in response.text
     assert "Pesquisa automática" in response.text
+    assert "Fonte não habilitada" in response.text
     assert "Navegação principal" in response.text
     assert "De onde vêm" in response.text
     assert "AMBIENTE LOCAL" in response.text
