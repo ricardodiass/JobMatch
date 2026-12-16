@@ -10,7 +10,7 @@ from jobmatch.services.jobicy_status_adapter import (
     fetch_jobicy_statuses,
 )
 
-NOW = datetime(2026, 12, 16, 20, 0, tzinfo=UTC)
+NOW = datetime.now(UTC)
 
 
 def approved_source() -> dict:
@@ -40,7 +40,7 @@ def test_status_adapter_validates_and_normalizes_batch() -> None:
     payload = {
         "success": True,
         "count": 2,
-        "checkedAt": "2026-12-16T20:00:00+00:00",
+        "checkedAt": NOW.isoformat(),
         "jobs": [
             {"id": 101, "status": "active"},
             {"id": 202, "status": "closed"},
