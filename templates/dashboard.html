@@ -187,7 +187,7 @@
         <p class="manual-search-footnote">Para verificar se as vagas continuam abertas, confira também o robots.txt do endpoint de status em <a href="/sources">Fontes</a>.</p>
       {% endif %}
     {% endif %}
-    <div class="automatic-search-note"><span class="status-dot {% if automation_settings.enabled %}status-dot-green{% else %}status-dot-blue{% endif %}" aria-hidden="true"></span><strong>Pesquisa automática</strong><span>{% if automation_settings.enabled %}Configurada no painel abaixo.{% else %}Configure os termos e ative no painel abaixo.{% endif %}</span></div>
+    <div class="automatic-search-note"><span class="status-dot {% if automation_settings.enabled %}status-dot-green{% else %}status-dot-blue{% endif %}" aria-hidden="true"></span><strong>Pesquisa automática</strong><span data-automation-note>{% if automation_settings.enabled %}Configurada no painel abaixo.{% else %}Configure os termos e ative no painel abaixo.{% endif %}</span></div>
   </article>
 </section>
 
