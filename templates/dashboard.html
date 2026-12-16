@@ -280,9 +280,14 @@
             <div class="match-footer">
               <div class="match-context">
                 <span class="source-chip">Fonte: {{ item.source.name }}</span>
-                {% if item.posting.availability_status == 'active' %}<span class="availability availability-active">● Anunciada como ativa</span>
-                {% elif item.posting.availability_status == 'closed' %}<span class="availability availability-closed">● Encerrada</span>
-                {% else %}<span class="availability availability-unknown">● Não verificada</span>{% endif %}
+                {% if item.posting.availability_status == 'active' %}
+                  <span class="availability availability-active">{% if item.posting.last_verified_at %}● Status confirmado: ativa{% else %}● Anunciada como ativa{% endif %}</span>
+                {% elif item.posting.availability_status == 'closed' %}
+                  <span class="availability availability-closed">{% if item.posting.last_verified_at %}● Status confirmado: encerrada{% else %}● Encerrada{% endif %}</span>
+                {% else %}
+                  <span class="availability availability-unknown">{% if item.posting.last_verified_at %}● Status consultado: desconhecido{% else %}● Não verificada{% endif %}</span>
+                {% endif %}
+                {% if item.posting.last_verified_at %}<small class="availability-check-date">Verificada em {{ item.posting.last_verified_at.strftime('%d/%m/%Y às %H:%M') }} UTC</small>{% endif %}
               </div>
               <div class="match-actions">
                 {% if item.posting.application_url %}
