@@ -39,7 +39,7 @@ def test_legacy_sqlite_source_table_receives_review_columns() -> None:
             text("INSERT INTO job_sources (name) VALUES ('legacy-source')")
         )
         row = connection.execute(
-            text("SELECT robots_check_status, robots_check_details FROM job_sources")
+            text("SELECT robots_check_status, robots_check_details, status_robots_check_status, status_robots_check_details FROM job_sources")
         ).one()
 
     assert row.robots_check_status == "not_checked"
