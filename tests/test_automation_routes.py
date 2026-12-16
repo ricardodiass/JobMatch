@@ -135,7 +135,7 @@ def test_automation_ajax_enable_returns_json_without_redirect(
 
     response = client.post(
         "/dashboard/automation",
-        data={"action": "enable", "keywords": "python\\nbackend"},
+        data={"action": "enable", "keywords": "python\nbackend"},
         headers={
             "Accept": "application/json",
             "X-Requested-With": "XMLHttpRequest",
