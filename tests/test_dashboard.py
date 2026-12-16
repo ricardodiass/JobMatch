@@ -13,8 +13,11 @@ from jobmatch.models import JobMatchResult, JobPosting, JobSource, Profile
 def test_dashboard_page_renders() -> None:
     with TestClient(app) as client:
         response = client.get("/dashboard")
+        favicon = client.get("/static/favicon.ico")
 
     assert response.status_code == 200
+    assert favicon.status_code == 200
+    assert favicon.content[:4] == b"\x00\x00\x01\x00"
     assert "Encontre o que combina" in response.text
     assert "Oportunidades compatíveis" in response.text
     assert "Pesquisar oportunidades" in response.text
