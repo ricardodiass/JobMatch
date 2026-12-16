@@ -121,7 +121,7 @@
 <section class="search-status-row" aria-label="Disponibilidade da pesquisa">
   <div class="search-status-copy"><span class="status-dot {% if profile_approved and jobicy_source_ready %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span><span><strong>Pesquisa manual</strong><small>{% if profile_approved and jobicy_source_ready %}Disponível na Jobicy{% elif not profile_approved %}Aguardando perfil aprovado{% else %}Aguardando aprovação da fonte{% endif %}</small></span></div>
   <span class="search-status-divider"></span>
-  <div class="search-status-copy"><span class="status-dot status-dot-blue" aria-hidden="true"></span><span><strong>Pesquisa automática</strong><small>Planejada</small></span></div>
+  <div class="search-status-copy"><span class="status-dot {% if automation_settings.enabled %}status-dot-green{% else %}status-dot-blue{% endif %}" aria-hidden="true"></span><span><strong>Pesquisa automática</strong><small>{% if automation_settings.enabled %}Ativa · ciclo horário{% else %}Pausada até ativação{% endif %}</small></span></div>
   <p>A busca manual consulta somente fontes revisadas e habilitadas.</p>
 </section>
 
@@ -187,7 +187,7 @@
         <p class="manual-search-footnote">Para verificar se as vagas continuam abertas, confira também o robots.txt do endpoint de status em <a href="/sources">Fontes</a>.</p>
       {% endif %}
     {% endif %}
-    <div class="automatic-search-note"><span class="status-dot status-dot-blue" aria-hidden="true"></span><strong>Pesquisa automática</strong><span>Planejada para uma próxima etapa; ainda não está ativa.</span></div>
+    <div class="automatic-search-note"><span class="status-dot {% if automation_settings.enabled %}status-dot-green{% else %}status-dot-blue{% endif %}" aria-hidden="true"></span><strong>Pesquisa automática</strong><span>{% if automation_settings.enabled %}Configurada no painel abaixo.{% else %}Configure os termos e ative no painel abaixo.{% endif %}</span></div>
   </article>
 </section>
 
