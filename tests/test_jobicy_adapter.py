@@ -131,14 +131,24 @@ def test_wrong_endpoint_is_rejected() -> None:
         fetch_jobicy_vacancies(source)
 
 
-def test_rate_limit_exposes_retry_after() -> None:
+def test_rate_limit_retries_same_page_and_honors_retry_after() -> None:
+    requests: list[httpx.Request] = []
+    waits: list[float] = []
+
     def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
         return httpx.Response(429, headers={"Retry-After": "60"})
 
     with mock_client(handler) as client:
         with pytest.raises(JobicyAPIError) as error:
-            fetch_jobicy_vacancies(approved_source(), client=client)
+            fetch_jobicy_vacancies(
+                approved_source(),
+                client=client,
+                sleeper=waits.append,
+            )
 
+    assert len(requests) == 3
+    assert waits == [60.0, 60.0]
     assert error.value.status_code == 429
     assert error.value.retry_after == "60"
 
@@ -160,12 +170,40 @@ def test_pagination_limit_is_explicit() -> None:
 @pytest.mark.parametrize(
     ("filters", "message"),
     [
-        ({"level": "internship"}, "nível não suportado"),
-        ({"type": "director"}, "tipo de vaga não suportado"),
+        ({"level": "internship"}, "level contém nível não suportado"),
+        ({"type": "director"}, "type contém tipo de contratação não suportado"),
         ({"order": "salary"}, "ordenação solicitada"),
         ({"order": "match"}, "exige o filtro tag"),
+        ({"employer": "Example Company"}, "employer precisa usar slug"),
     ],
 )
 def test_invalid_jobicy_filters_are_rejected(filters: dict, message: str) -> None:
     with pytest.raises(ValueError, match=message):
         fetch_jobicy_vacancies(approved_source(), filters=filters)
+
+
+def test_supported_jobicy_filters_are_sent_to_api() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.params["tag"] == "python"
+        assert request.url.params["level"] == "junior"
+        assert request.url.params["type"] == "internship"
+        assert request.url.params["order"] == "match"
+        return httpx.Response(
+            200,
+            headers={"content-type": "application/json"},
+            json={"success": True, "jobs": [], "nextCursor": None},
+        )
+
+    with mock_client(handler) as client:
+        jobs = fetch_jobicy_vacancies(
+            approved_source(),
+            filters={
+                "tag": "python",
+                "level": "junior",
+                "type": "internship",
+                "order": "match",
+            },
+            client=client,
+        )
+
+    assert jobs == []
