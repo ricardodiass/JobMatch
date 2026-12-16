@@ -341,6 +341,11 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             "Seu perfil ainda precisa ser revisado e aprovado antes que a busca por "
             "oportunidades possa avançar."
         )
+    elif jobicy_source_ready:
+        readiness_message = (
+            "Seu perfil está aprovado e a fonte Jobicy passou pela revisão local. "
+            "Você já pode iniciar uma busca manual de vagas remotas."
+        )
     elif not collectable_sources:
         readiness_message = (
             "Nenhuma fonte está pronta para consulta. A busca permanece desativada até que "
@@ -348,8 +353,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
         )
     else:
         readiness_message = (
-            "Há fontes aprovadas. A integração de coleta ainda está em desenvolvimento; "
-            "nenhuma consulta de vagas será executada por enquanto."
+            "Há fontes aprovadas, mas a busca manual ainda não está disponível para elas."
         )
 
     return templates.TemplateResponse(
