@@ -545,6 +545,12 @@
       statusLabels.forEach(label => {
         label.textContent = enabled ? "Ativa · ciclo horário" : "Pausada até ativação";
       });
+      const automationNote = $("[data-automation-note]");
+      if (automationNote) {
+        automationNote.textContent = enabled
+          ? "Configurada no painel abaixo."
+          : "Configure os termos e ative no painel abaixo.";
+      }
       const enableButton = $("[data-automation-enable]", automationForm);
       const disableButton = $("[data-automation-disable]", automationForm);
       if (enableButton) {
