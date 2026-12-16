@@ -11,123 +11,164 @@
   {% else %}{% set score_summary.regular = score_summary.regular + 1 %}{% endif %}
 {% endfor %}
 
-{% set profile_saved = profile is not none %}
-{% set profile_approved = profile is not none and profile.review_status == 'approved' %}
-{% set sources_ready = collectable_source_count > 0 %}
-{% set score_summary = namespace(excellent=0, good=0, regular=0) %}
-{% for item in match_rows %}
-  {% if item.result.score >= 85 %}{% set score_summary.excellent = score_summary.excellent + 1 %}
-  {% elif item.result.score >= 65 %}{% set score_summary.good = score_summary.good + 1 %}
-  {% else %}{% set score_summary.regular = score_summary.regular + 1 %}{% endif %}
-{% endfor %}
-{% set source_summary = namespace(enabled=0, pending=0, blocked=0) %}
-{% set profile_steps = namespace(done=0) %}
-{% for source in sources %}
-  {% if source.enabled and source.compliance_status == 'approved' %}{% set source_summary.enabled = source_summary.enabled + 1 %}
-  {% elif source.compliance_status == 'blocked_by_robots' %}{% set source_summary.blocked = source_summary.blocked + 1 %}
-  {% else %}{% set source_summary.pending = source_summary.pending + 1 %}{% endif %}
-{% endfor %}
-{% if profile and profile.resume_original_name %}{% set profile_steps.done = profile_steps.done + 1 %}{% endif %}
-{% if profile and profile.career_goal and profile.desired_level and profile.work_mode %}{% set profile_steps.done = profile_steps.done + 1 %}{% endif %}
-{% if profile and profile.github_url %}{% set profile_steps.done = profile_steps.done + 1 %}{% endif %}
-
-<section class="editorial-heading dashboard-heading">
-  <div class="editorial-copy">
-    <div class="eyebrow"><span class="eyebrow-dot"></span> WORKSPACE <span class="eyebrow-divider">/</span> AMBIENTE LOCAL</div>
-    <h1>Encontre o que combina com sua trajetória.</h1>
-    <p>Compatibilidade profissional baseada em requisitos verificáveis e evidências reais do seu perfil.</p>
+<section class="dashboard-intro">
+  <div class="dashboard-intro-copy">
+    <div class="eyebrow"><span class="eyebrow-dot"></span> SEU PRÓXIMO PASSO PROFISSIONAL</div>
+    <h1>Encontre o que combina<br>com <em>sua trajetória.</em></h1>
+    <p>Um panorama claro das suas compatibilidades e do que falta para conectar seu perfil às oportunidades certas.</p>
   </div>
-  <div class="editorial-actions"><a class="button-secondary" href="/">Editar perfil ↗</a><a class="button-secondary" href="/sources">Auditar fontes ↗</a></div>
+  <div class="intro-actions">
+    <a class="button-secondary" href="/">Editar perfil <span aria-hidden="true">↗</span></a>
+    <a class="button-primary" href="/sources">Ver fontes <span aria-hidden="true">↗</span></a>
+  </div>
 </section>
 
-{% if request.query_params.get('recalculated') %}<div class="notice success" role="status">{{ request.query_params.get('recalculated') }} compatibilidade(s) recalculada(s) com o perfil aprovado.</div>{% endif %}
-{% if request.query_params.get('match_error') %}<div class="notice error" role="alert">{{ request.query_params.get('match_error') }}</div>{% endif %}
+<section class="kpi-grid" aria-label="Indicadores do painel">
+  <article class="kpi-card kpi-card-primary">
+    <div class="kpi-card-top"><span class="kpi-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M4 12h16M10 12v2h4v-2"/></svg></span><span class="kpi-overline">OPORTUNIDADES</span></div>
+    <div class="kpi-value">{{ total_postings }}</div>
+    <div class="kpi-caption"><strong>Vagas armazenadas</strong><span>Registros locais disponíveis</span></div>
+  </article>
+  <article class="kpi-card">
+    <div class="kpi-card-top"><span class="kpi-icon kpi-icon-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18.5V12m5 6.5V5.5m5 13V9m5 9.5V3.5"/></svg></span><span class="kpi-overline">ANÁLISES</span></div>
+    <div class="kpi-value">{{ match_rows|length }}</div>
+    <div class="kpi-caption"><strong>Compatibilidades</strong><span>Calculadas com seu perfil</span></div>
+  </article>
+  <article class="kpi-card">
+    <div class="kpi-card-top"><span class="kpi-icon kpi-icon-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5L12 3Z"/><path d="m19 16 .9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16Z"/></svg></span><span class="kpi-overline">MATCH FORTE</span></div>
+    <div class="kpi-value">{{ score_summary.excellent }}</div>
+    <div class="kpi-caption"><strong>85% ou mais</strong><span>Excelente compatibilidade</span></div>
+  </article>
+  <article class="kpi-card">
+    <div class="kpi-card-top"><span class="kpi-icon kpi-icon-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 20.5 8v8L12 20.5 3.5 16V8L12 3.5Z"/><path d="m3.8 8.2 8.2 4.4 8.2-4.4M12 12.7v7.5"/></svg></span><span class="kpi-overline">FONTES</span></div>
+    <div class="kpi-value">{{ collectable_source_count }}</div>
+    <div class="kpi-caption"><strong>Aptas para consulta</strong><span>Após revisão técnica e manual</span></div>
+  </article>
+</section>
+
+{% if request.query_params.get('recalculated') %}
+  <div class="notice success" role="status">{{ request.query_params.get('recalculated') }} compatibilidade(s) recalculada(s) com o perfil aprovado.</div>
+{% endif %}
+{% if request.query_params.get('match_error') %}
+  <div class="notice error" role="alert">{{ request.query_params.get('match_error') }}</div>
+{% endif %}
+
 {% if search_error %}<div class="notice error" role="alert">{{ search_error }}</div>{% endif %}
 {% if search_run %}
   {% if search_run.status == 'completed' %}
-    <div class="notice success" role="status">Busca concluída: {{ search_run.records_received }} anúncio(s) recebido(s), {{ search_run.postings_created }} registro(s) novo(s), {{ search_run.postings_updated }} atualizado(s) e {{ search_run.duplicates_detected }} duplicado(s) identificado(s). Resultados comparados com seu perfil aprovado.</div>
+    <div class="notice success" role="status">Busca concluída: {{ search_run.records_received }} anúncio(s) recebido(s), {{ search_run.postings_created }} registro(s) novo(s), {{ search_run.postings_updated }} atualizado(s) e {{ search_run.duplicates_detected }} duplicado(s) identificado(s).</div>
   {% else %}
-    <div class="notice error" role="alert">A busca terminou com status {{ search_run.status }}. {{ search_run.error_message or 'Consulte o histórico da execução.' }}</div>
+    <div class="notice error" role="alert">A busca terminou com status {{ search_run.status }}. {{ search_run.error_message or 'Consulte os detalhes da execução.' }}</div>
   {% endif %}
 {% endif %}
 
-<section class="readiness-section" aria-labelledby="readiness-title">
-  <div class="section-heading-inline"><div><span class="mono-label">CALIBRAÇÃO / 01</span><h2 id="readiness-title">Estado de prontidão</h2></div><span class="readiness-caption">Uma visão objetiva do que está pronto e do que ainda depende de revisão.</span></div>
-  <div class="readiness-pipeline">
-    <article class="readiness-stage {% if profile_approved %}stage-complete{% elif profile_saved %}stage-current{% endif %}">
-      <div class="stage-top"><span class="stage-index">01</span><span class="stage-state">{% if profile_approved %}APROVADO{% elif profile_saved %}EM REVISÃO{% else %}EM CONSTRUÇÃO{% endif %}</span></div>
-      <h3>Perfil local</h3><p>{% if profile_approved %}Informações revisadas e aprovadas.{% elif profile_saved %}Rascunho salvo. Falta revisar as evidências.{% else %}Currículo, preferências e GitHub.{% endif %}</p>
-      <div class="stage-foot"><span class="stage-progress">{{ profile_steps.done }}/3 etapas</span><a href="{% if profile_saved and not profile_approved %}/profile/review{% else %}/{% endif %}">{% if profile_approved %}Consultar{% elif profile_saved %}Revisar{% else %}Configurar{% endif %} ↗</a></div>
-    </article>
-    <article class="readiness-stage {% if sources_ready %}stage-complete{% elif source_summary.blocked %}stage-current{% endif %}">
-      <div class="stage-top"><span class="stage-index">02</span><span class="stage-state">{% if sources_ready %}HABILITADAS{% else %}AGUARDANDO{% endif %}</span></div>
-      <h3>Fontes revisadas</h3><p>{{ source_summary.enabled }} habilitada(s) · {{ source_summary.pending }} pendente(s) · {{ source_summary.blocked }} bloqueada(s).</p>
-      <div class="stage-foot"><span class="stage-progress">{{ source_summary.enabled }}/{{ sources|length }} aptas</span><a href="/sources">Revisar fontes ↗</a></div>
-    </article>
-    <article class="readiness-stage {% if jobicy_source_ready and profile_approved %}stage-current{% else %}stage-planned{% endif %}">
-      <div class="stage-top"><span class="stage-index">03</span><span class="stage-state">{% if jobicy_source_ready and profile_approved %}DISPONÍVEL{% else %}CONDICIONAL{% endif %}</span></div>
-      <h3>Pesquisa manual</h3><p>{% if jobicy_source_ready and profile_approved %}Jobicy está apta para busca manual.{% else %}Depende da aprovação do perfil e da fonte Jobicy.{% endif %}</p>
-      <div class="stage-foot"><span class="stage-progress">Até 3 páginas por busca</span><a href="#manual-search-title">Ver pesquisa ↗</a></div>
-    </article>
-    <article class="readiness-stage stage-planned">
-      <div class="stage-top"><span class="stage-index">04</span><span class="stage-state">PLANEJADA</span></div>
-      <h3>Pesquisa automática</h3><p>Agendamento periódico ainda não foi implementado.</p><div class="stage-foot"><span class="stage-progress">Próxima etapa</span><span class="stage-muted">Não ativa</span></div>
-    </article>
-  </div>
-  <div class="telemetry-strip" aria-label="Telemetria do ambiente local"><span class="telemetry-label">TELEMETRIA LOCAL</span><span><strong>{{ total_postings }}</strong> Vagas locais</span><span><strong>{{ match_rows|length }}</strong> Compatibilidades</span><span><strong>{{ score_summary.excellent }}</strong> Match forte (≥ 85%)</span><span><strong>{{ collectable_source_count }}/{{ sources|length }}</strong> Fontes aptas</span></div>
+<section class="overview-bento" aria-label="Estado do JobMatch">
+  <article class="readiness-card">
+    <div class="readiness-card-head">
+      <span class="readiness-icon" aria-hidden="true">✨</span>
+      <span class="status-label">{% if profile_approved and sources_ready %}PERFIL PRONTO{% elif profile_saved %}QUASE LÁ{% else %}PRIMEIRO PASSO{% endif %}</span>
+      <span class="readiness-pulse" aria-hidden="true"></span>
+    </div>
+    <h2>{% if not profile_saved %}Sua próxima oportunidade começa pelo perfil.{% elif not profile_approved %}Revise suas informações para avançar.{% elif not sources_ready %}Estamos preparando suas conexões.{% else %}Sua base está pronta para receber matches.{% endif %}</h2>
+    <p>{{ readiness_message }}</p>
+    <div class="readiness-bottom">
+      {% if not profile_saved %}
+        <a class="button-primary" href="/">Completar meu perfil <span aria-hidden="true">↗</span></a>
+      {% elif not profile_approved %}
+        <a class="button-primary" href="/profile/review">Revisar meu perfil <span aria-hidden="true">↗</span></a>
+      {% elif total_postings > 0 %}
+        <form action="/dashboard/recalculate" method="post"><button class="button-primary" type="submit">Recalcular compatibilidade <span aria-hidden="true">↗</span></button></form>
+      {% endif %}
+      <span class="readiness-note">A busca manual depende da aprovação do perfil e da fonte Jobicy.</span>
+    </div>
+  </article>
+
+  <article class="journey-card">
+    <div class="journey-heading">
+      <div><span class="section-kicker">CHECKLIST</span><h2>Pronto para começar?</h2></div>
+      <span class="journey-count">{{ (1 if profile_saved else 0) + (1 if profile_approved else 0) + (1 if sources_ready else 0) }}<small>/ 3</small></span>
+    </div>
+    <ol class="journey-list">
+      <li class="{% if profile_saved %}is-done{% endif %}">
+        <span class="journey-step-icon">{% if profile_saved %}✓{% else %}1{% endif %}</span>
+        <span class="journey-step-copy"><strong>Perfil salvo</strong><small>{% if profile_saved %}Informações cadastradas{% else %}Adicione currículo e preferências{% endif %}</small></span>
+        {% if not profile_saved %}<a href="/">Adicionar</a>{% else %}<span class="journey-complete">Concluído</span>{% endif %}
+      </li>
+      <li class="{% if profile_approved %}is-done{% endif %}">
+        <span class="journey-step-icon">{% if profile_approved %}✓{% else %}2{% endif %}</span>
+        <span class="journey-step-copy"><strong>Perfil aprovado</strong><small>{% if profile_approved %}Revisão concluída{% else %}Confira os dados importados{% endif %}</small></span>
+        {% if not profile_approved and profile_saved %}<a href="/profile/review">Revisar</a>{% elif not profile_saved %}<span class="journey-waiting">Aguardando</span>{% else %}<span class="journey-complete">Concluído</span>{% endif %}
+      </li>
+      <li class="{% if sources_ready %}is-done{% endif %}">
+        <span class="journey-step-icon">{% if sources_ready %}✓{% else %}3{% endif %}</span>
+        <span class="journey-step-copy"><strong>Fonte habilitada</strong><small>{% if sources_ready %}{{ collectable_source_count }} apta(s) à consulta{% else %}Revisão técnica e dos termos{% endif %}</small></span>
+        {% if not sources_ready %}<a href="/sources">Ver fontes</a>{% else %}<span class="journey-complete">Concluído</span>{% endif %}
+      </li>
+    </ol>
+  </article>
 </section>
 
-<section class="manual-search-panel" aria-labelledby="manual-search-title">
-  <div class="manual-search-heading">
-    <div>
-      <span class="section-kicker">BUSCA REAL · JOBICY</span>
-      <h2 id="manual-search-title">Pesquisar oportunidades</h2>
-      <p>Consulta anúncios remotos recentes pela API pública e compara os requisitos com seu perfil aprovado.</p>
+<section class="search-status-row" aria-label="Disponibilidade da pesquisa">
+  <div class="search-status-copy"><span class="status-dot {% if profile_approved and jobicy_source_ready %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span><span><strong>Pesquisa manual</strong><small>{% if profile_approved and jobicy_source_ready %}Disponível na Jobicy{% elif not profile_approved %}Aguardando perfil aprovado{% else %}Aguardando aprovação da fonte{% endif %}</small></span></div>
+  <span class="search-status-divider"></span>
+  <div class="search-status-copy"><span class="status-dot status-dot-blue" aria-hidden="true"></span><span><strong>Pesquisa automática</strong><small>Planejada</small></span></div>
+  <p>A busca manual consulta somente fontes revisadas e habilitadas.</p>
+</section>
+
+
+<section class="manual-search-section" id="manual-search" aria-labelledby="manual-search-title">
+  <article class="journey-card manual-search-card">
+    <div class="journey-heading">
+      <div>
+        <span class="section-kicker">BUSCA REAL · JOBICY</span>
+        <h2 id="manual-search-title">Pesquisar oportunidades</h2>
+        <p>Consulte vagas remotas recentes e compare os requisitos com o seu perfil aprovado.</p>
+      </div>
+      <span class="manual-search-status"><span class="status-dot {% if jobicy_source_ready %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span>{% if jobicy_source_ready %}Fonte habilitada{% else %}Fonte não habilitada{% endif %}</span>
     </div>
-    <span class="manual-search-status"><span class="status-dot {% if jobicy_source_ready %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span>{% if jobicy_source_ready %}Fonte habilitada{% else %}Fonte não habilitada{% endif %}</span>
-  </div>
-  {% if not profile_approved %}
-    <div class="manual-search-gate">
-      <p>Para pesquisar, primeiro importe e aprove seu currículo e as informações do GitHub.</p>
-      <a class="button-secondary" href="{% if profile_saved %}/profile/review{% else %}/{% endif %}">{% if profile_saved %}Revisar perfil{% else %}Configurar perfil{% endif %} ↗</a>
-    </div>
-  {% elif not jobicy_source_ready %}
-    <div class="manual-search-gate">
-      <p>A coleta permanece bloqueada até que o endpoint da Jobicy passe pela verificação do robots.txt e pela sua revisão manual da documentação e dos Termos de Uso.</p>
-      <a class="button-secondary" href="/sources">Revisar fonte Jobicy ↗</a>
-    </div>
-  {% else %}
-    <form class="manual-search-form" action="/dashboard/search" method="post" data-loading-form>
-      <label class="manual-search-query">
-        <span>Palavra-chave ou tecnologia</span>
-        <input type="search" name="tag" minlength="2" maxlength="140" required placeholder="Ex.: python, devops, linux, backend">
-      </label>
-      <label>
-        <span>Nível</span>
-        <select name="level">
-          <option value="">Todos os níveis</option>
-          <option value="entry-level">Entrada</option>
-          <option value="junior">Júnior</option>
-          <option value="midweight">Pleno</option>
-          <option value="senior">Sênior</option>
-          <option value="director">Direção</option>
-        </select>
-      </label>
-      <label>
-        <span>Contratação</span>
-        <select name="job_type">
-          <option value="">Todos os tipos</option>
-          <option value="internship">Estágio</option>
-          <option value="full-time">Tempo integral</option>
-          <option value="part-time">Meio período</option>
-          <option value="contract">Contrato</option>
-        </select>
-      </label>
-      <button class="button-primary" type="submit" data-loading-label="Pesquisando…">Buscar vagas <span aria-hidden="true">↗</span></button>
-    </form>
-    <p class="manual-search-footnote">A consulta é limitada a até 3 páginas por busca. A API pública da Jobicy apresenta vagas remotas dos últimos 7 dias, com atraso de publicação de até 3 horas. A ausência de uma vaga no feed não significa que ela foi encerrada.</p>
-  {% endif %}
-  <div class="automatic-search-note"><span class="status-dot status-dot-blue" aria-hidden="true"></span><strong>Pesquisa automática</strong><span>Planejada para a próxima etapa; ainda não está ativa.</span></div>
+    {% if not profile_approved %}
+      <div class="manual-search-gate">
+        <p>Para iniciar uma pesquisa, primeiro importe e aprove seu currículo e as informações do GitHub.</p>
+        <a class="button-primary" href="{% if profile_saved %}/profile/review{% else %}/{% endif %}">{% if profile_saved %}Revisar meu perfil{% else %}Configurar meu perfil{% endif %} ↗</a>
+      </div>
+    {% elif not jobicy_source_ready %}
+      <div class="manual-search-gate">
+        <p>A coleta continua bloqueada até a verificação do robots.txt do endpoint e a sua revisão da documentação e dos Termos de Uso da Jobicy.</p>
+        <a class="button-secondary" href="/sources">Revisar fonte Jobicy ↗</a>
+      </div>
+    {% else %}
+      <form class="manual-search-form" action="/dashboard/search" method="post" data-loading-form>
+        <label>
+          <span>Palavra-chave ou tecnologia</span>
+          <input type="search" name="tag" minlength="2" maxlength="140" required placeholder="Ex.: python, devops, linux, backend">
+        </label>
+        <label>
+          <span>Nível</span>
+          <select name="level">
+            <option value="">Todos os níveis</option>
+            <option value="entry-level">Entrada</option>
+            <option value="junior">Júnior</option>
+            <option value="midweight">Pleno</option>
+            <option value="senior">Sênior</option>
+            <option value="director">Direção</option>
+          </select>
+        </label>
+        <label>
+          <span>Contratação</span>
+          <select name="job_type">
+            <option value="">Todos os tipos</option>
+            <option value="internship">Estágio</option>
+            <option value="full-time">Tempo integral</option>
+            <option value="part-time">Meio período</option>
+            <option value="contract">Contrato</option>
+          </select>
+        </label>
+        <button class="button-primary" type="submit" data-loading-label="Pesquisando…">Buscar vagas ↗</button>
+      </form>
+      <p class="manual-search-footnote">Até 3 páginas por busca. A API pública da Jobicy lista vagas remotas recentes; a presença no feed não confirma que uma vaga continua aberta.</p>
+    {% endif %}
+    <div class="automatic-search-note"><span class="status-dot status-dot-blue" aria-hidden="true"></span><strong>Pesquisa automática</strong><span>Planejada para uma próxima etapa; ainda não está ativa.</span></div>
+  </article>
 </section>
 
 <section class="matches-section" id="matches">
@@ -136,7 +177,6 @@
       <span class="section-kicker">🎯 MATCHING</span>
       <h2>Oportunidades compatíveis</h2>
       <p>Compare requisitos, evidências e pontos a desenvolver em uma leitura rápida.</p>
-      <label class="match-search-control" for="match-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input id="match-search" type="search" data-match-search placeholder="Filtrar cargo, empresa ou tecnologia..." autocomplete="off"><kbd>⌘ K</kbd></label>
     </div>
     <span class="matches-total">{{ match_rows|length }} <small>{% if match_rows|length == 1 %}resultado{% else %}resultados{% endif %}</small></span>
   </div>
@@ -186,18 +226,22 @@
                 </span>
               {% endif %}
               {% if item.posting.level %}<span><i aria-hidden="true">💼</i>{{ item.posting.level|title }}</span>{% endif %}
-              {% for job_type in item.posting.raw_payload.get('jobType', []) %}
-                <span><i aria-hidden="true">📄</i>{{ job_type }}</span>
-              {% endfor %}
               {% if item.posting.salary_min is not none or item.posting.salary_max is not none %}
                 <span><i aria-hidden="true">💰</i>
-                  {% if item.posting.salary_min is not none %}{% if item.posting.salary_currency %}{{ item.posting.salary_currency }} {% endif %}{{ "%.0f"|format(item.posting.salary_min) }}{% endif %}
+                  {% if item.posting.salary_min is not none %}{{ item.posting.salary_currency or 'BRL' }} {{ "%.0f"|format(item.posting.salary_min) }}{% endif %}
                   {% if item.posting.salary_min is not none and item.posting.salary_max is not none %}–{% endif %}
-                  {% if item.posting.salary_max is not none %}{% if item.posting.salary_currency %}{{ item.posting.salary_currency }} {% endif %}{{ "%.0f"|format(item.posting.salary_max) }}{% endif %}
-                  {% if item.posting.raw_payload.get('salaryPeriod') %}<small> / {{ item.posting.raw_payload.get('salaryPeriod') }}</small>{% endif %}
+                  {% if item.posting.salary_max is not none %}{{ item.posting.salary_currency or 'BRL' }} {{ "%.0f"|format(item.posting.salary_max) }}{% endif %}
                 </span>
               {% endif %}
               {% if item.posting.published_at %}<span><i aria-hidden="true">◷</i>{{ item.posting.published_at.strftime('%d/%m/%Y') }}</span>{% endif %}
+              {% set job_types = item.posting.raw_payload.get('jobType', []) if item.posting.raw_payload else [] %}
+              {% if job_types %}
+                {% if job_types is string %}
+                  <span><i aria-hidden="true">⌛</i>{{ job_types|replace('-', ' ')|title }}</span>
+                {% else %}
+                  {% for job_type in job_types %}<span><i aria-hidden="true">⌛</i>{{ job_type|replace('-', ' ')|title }}</span>{% endfor %}
+                {% endif %}
+              {% endif %}
             </div>
 
             {% if item.result.requirements_met or item.result.requirements_missing %}
@@ -227,7 +271,7 @@
                   <a class="button-primary button-apply" href="{{ item.posting.application_url }}" target="_blank" rel="noopener noreferrer">Ver candidatura <span aria-hidden="true">↗</span></a>
                   {% if item.posting.job_url != item.posting.application_url %}<a class="button-quiet" href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Anúncio original</a>{% endif %}
                 {% else %}
-                  <a class="button-primary button-apply" href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Ver oportunidade no {{ item.source.name }} <span aria-hidden="true">↗</span></a>
+                  <a class="button-primary button-apply" href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Ver oportunidade <span aria-hidden="true">↗</span></a>
                 {% endif %}
               </div>
             </div>
@@ -255,28 +299,39 @@
       <button type="button" class="button-secondary" data-reset-match-filters>Limpar filtros</button>
     </div>
   {% else %}
-    <div class="empty-blueprint">
-      <div class="blueprint-heading"><span class="mono-label">ANATOMIA DA COMPATIBILIDADE</span><span class="empty-count">0 resultados</span></div>
-      <div class="blueprint-columns">
-        <div class="blueprint-column"><span class="blueprint-number">01</span><strong>Score de compatibilidade</strong><small>Percentual calculado com dados reais</small><span class="blueprint-placeholder">≥ 85% <small>referência de match forte</small></span></div>
-        <div class="blueprint-column"><span class="blueprint-number">02</span><strong>Requisitos × evidências</strong><small>Currículo aprovado e projetos públicos</small><span class="blueprint-placeholder">Aguardando comparação</span></div>
-        <div class="blueprint-column"><span class="blueprint-number">03</span><strong>Pontos a desenvolver</strong><small>Requisitos não demonstrados no perfil</small><span class="blueprint-placeholder">Aguardando comparação</span></div>
+    <div class="empty-match-state">
+      <span class="empty-match-icon" aria-hidden="true">🔎</span>
+      <span class="section-kicker">SEUS MATCHES APARECERÃO AQUI</span>
+      <h3>Ainda não há oportunidades para comparar.</h3>
+      <p>Este espaço será preenchido depois que os conectores autorizados forem implementados e uma busca real for executada. Não há vagas de demonstração neste painel.</p>
+      <div class="empty-next-steps">
+        <span><b>01</b> Salve e aprove seu perfil.</span>
+        <span><b>02</b> Conclua a revisão das fontes.</span>
+        <span><b>03</b> Aguarde a pesquisa real.</span>
       </div>
-      <p class="blueprint-notice"><span aria-hidden="true">i</span><span class="sr-only">Ainda não há oportunidades para comparar. </span> Nenhuma vaga de demonstração é exibida. As comparações reais aparecerão aqui após a aprovação do perfil e a execução de uma busca por fonte autorizada.</p>
-      {% if jobicy_source_ready and profile_approved %}<a class="button-secondary" href="#manual-search-title">Ir para a pesquisa manual ↗</a>
-      {% elif not profile_saved %}<a class="button-secondary" href="/">Configurar perfil ↗</a>
-      {% elif not profile_approved %}<a class="button-secondary" href="/profile/review">Revisar perfil ↗</a>
-      {% else %}<a class="button-secondary" href="/sources">Revisar fontes ↗</a>{% endif %}
+      <a class="button-secondary" href="/sources">Conhecer fontes candidatas <span aria-hidden="true">↗</span></a>
     </div>
   {% endif %}
 </section>
 
-<section class="source-strip" aria-labelledby="source-strip-title">
-  <div class="source-strip-heading"><div><span class="mono-label">REDE / FONTES</span><h2 id="source-strip-title">De onde vêm as oportunidades</h2></div><a href="/sources">Gerenciar todas as fontes ↗</a></div>
-  <div class="source-strip-list">
-    {% for source in sources %}
-      <a class="source-strip-chip" href="/sources#source-{{ source.id }}"><span class="source-strip-dot {% if source.enabled and source.compliance_status == 'approved' %}is-enabled{% elif source.compliance_status == 'blocked_by_robots' %}is-blocked{% else %}is-pending{% endif %}"></span><span>{{ source.name }}</span><small>{% if source.enabled and source.compliance_status == 'approved' %}HABILITADA{% elif source.compliance_status == 'blocked_by_robots' %}BLOQUEADA{% else %}PENDENTE{% endif %}</small></a>
-    {% endfor %}
+<section class="sources-summary-panel">
+  <div class="sources-summary-heading">
+    <div><span class="section-kicker">INTEGRAÇÕES</span><h2>De onde vêm as oportunidades</h2><p>Fontes revisadas antes de qualquer coleta.</p></div>
+    <a class="button-quiet" href="/sources">Gerenciar fontes ↗</a>
+  </div>
+  <div class="source-overview-list">
+    {% if sources %}
+      {% for source in sources %}
+        <div class="source-overview-row">
+          <span class="source-mini-mark">{{ "%02d"|format(loop.index) }}</span>
+          <div class="source-overview-main"><strong>{{ source.name }}</strong><small>{{ source.access_method|upper }} · {% if source.risk_level == 'low' %}Risco baixo{% elif source.risk_level == 'high' %}Risco alto{% else %}Risco moderado{% endif %}</small></div>
+          {% if source.enabled and source.compliance_status == 'approved' %}<span class="source-state source-state-ok">✓ Habilitada</span>
+          {% elif source.compliance_status == 'blocked_by_robots' %}<span class="source-state source-state-stop">⊘ Bloqueada</span>
+          {% elif source.compliance_status == 'robots_check_error' %}<span class="source-state source-state-stop">! Falha na verificação</span>
+          {% else %}<span class="source-state source-state-pending">◷ Pendente</span>{% endif %}
+        </div>
+      {% endfor %}
+    {% else %}<p class="empty-inline">Nenhuma fonte foi cadastrada.</p>{% endif %}
   </div>
 </section>
 {% endblock %}
