@@ -196,6 +196,33 @@ class JobPosting(Base):
     )
 
 
+class AutomationSettings(Base):
+    """Persistent configuration and last-run state for automatic Jobicy searches."""
+
+    __tablename__ = "automation_settings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    keywords: Mapped[list[str]] = mapped_column(
+        JSON,
+        nullable=False,
+        default=lambda: ["python", "backend", "devops", "linux"],
+    )
+    last_run_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    last_run_status: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="never"
+    )
+    last_run_summary: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+
 class SearchRun(Base):
     """Audit record for a manual or scheduled source search."""
 
