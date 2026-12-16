@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#17251f">
-  <meta name="description" content="JobMatch — conecte seu perfil profissional a oportunidades com transparência.">
+  <meta name="theme-color" content="#0b0e14">
+  <meta name="description" content="JobMatch — encontre oportunidades que combinam com sua trajetória.">
   <title>{% block title %}JobMatch{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', path='/css/styles.css') }}">
   <script src="{{ url_for('static', path='/js/app.js') }}" defer></script>
@@ -12,38 +12,105 @@
 <body>
   <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
   {% set current_path = request.url.path %}
-  <div class="site-frame">
-    <header class="site-header">
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar" aria-label="Navegação do JobMatch">
       <a class="brand" href="/" aria-label="JobMatch — início">
-        <span class="brand-mark" aria-hidden="true">J<span>↗</span></span>
+        <span class="brand-mark" aria-hidden="true"><span>J</span><i>↗</i></span>
         <span class="brand-word">jobmatch<span>.</span></span>
       </a>
-      <nav class="main-nav" id="main-nav" aria-label="Navegação principal">
-        <a class="{% if current_path == '/' or current_path.startswith('/profile') %}is-active{% endif %}" href="/" {% if current_path == '/' or current_path.startswith('/profile') %}aria-current="page"{% endif %}><span>01</span> Perfil</a>
-        <a class="{% if current_path == '/dashboard' %}is-active{% endif %}" href="/dashboard" {% if current_path == '/dashboard' %}aria-current="page"{% endif %}><span>02</span> Oportunidades</a>
-        <a class="{% if current_path == '/sources' %}is-active{% endif %}" href="/sources" {% if current_path == '/sources' %}aria-current="page"{% endif %}><span>03</span> Fontes</a>
-      </nav>
-      <div class="header-tools">
-        <div class="header-status"><span class="status-orbit" aria-hidden="true"></span><span>AMBIENTE LOCAL</span></div>
-        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Alternar tema claro ou escuro" aria-pressed="false">
-          <span aria-hidden="true" data-theme-icon>◐</span><span data-theme-label>Tema</span>
-        </button>
-        <button class="menu-toggle" type="button" data-menu-toggle aria-controls="main-nav" aria-expanded="false" aria-label="Abrir navegação"><span aria-hidden="true">☰</span></button>
+
+      <div class="sidebar-workspace">
+        <span class="workspace-avatar" aria-hidden="true">JM</span>
+        <span class="workspace-copy"><strong>Meu espaço</strong><small>Workspace pessoal</small></span>
+        <span class="workspace-chevron" aria-hidden="true">⌄</span>
       </div>
-    </header>
-    <main class="page-content" id="main-content" tabindex="-1">
-      {% block content %}{% endblock %}
-    </main>
-    <footer class="site-footer">
-      <a class="footer-brand" href="/" aria-label="JobMatch — início">JM<span>.</span></a>
-      <p>Compatibilidade, não promessa.</p>
-      <nav class="footer-links" aria-label="Links de apoio">
-        <a href="/#privacidade">Privacidade</a>
-        <a href="/sources">Sobre as fontes</a>
-        <a href="https://github.com/ricardodiass/JobMatch/issues" target="_blank" rel="noopener noreferrer">Feedback ↗</a>
+
+      <nav class="main-nav" id="main-nav" aria-label="Navegação principal">
+        <span class="nav-section-label">WORKSPACE</span>
+        <a class="nav-link {% if current_path == '/dashboard' %}is-active{% endif %}" href="/dashboard" {% if current_path == '/dashboard' %}aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="3.5" width="7" height="4" rx="1.4"/><rect x="13.5" y="10.5" width="7" height="10" rx="1.4"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.4"/></svg>
+          <span>Visão geral</span>
+        </a>
+        <a class="nav-link {% if current_path == '/' or current_path.startswith('/profile') %}is-active{% endif %}" href="/" {% if current_path == '/' or current_path.startswith('/profile') %}aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0M19 5v5M16.5 7.5h5"/></svg>
+          <span>Meu perfil</span>
+          {% if profile is defined and profile and profile.review_status == 'approved' %}<span class="nav-indicator nav-indicator-success" aria-label="Perfil aprovado"></span>{% endif %}
+        </a>
+        <a class="nav-link {% if current_path == '/sources' %}is-active{% endif %}" href="/sources" {% if current_path == '/sources' %}aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 20.5 8v8L12 20.5 3.5 16V8L12 3.5Z"/><path d="m3.8 8.2 8.2 4.4 8.2-4.4M12 12.7v7.5M8 5.7l8.2 4.5"/></svg>
+          <span>Fontes de vagas</span>
+        </a>
+
+        <span class="nav-section-label nav-section-spaced">SUA JORNADA</span>
+        <a class="nav-link nav-link-muted" href="/dashboard#matches">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14.6 9l5.9.8-4.3 4.2 1 5.9L12 17.1l-5.2 2.8 1-5.9-4.3-4.2L9.4 9 12 3.5Z"/></svg>
+          <span>Compatibilidades</span>
+        </a>
       </nav>
-      <span class="footer-note">JOBMATCH / MVP 0.1.0</span>
-    </footer>
+
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-help">
+        <span class="help-icon" aria-hidden="true">?</span>
+        <div><strong>Precisa de ajuda?</strong><a href="https://github.com/ricardodiass/JobMatch/issues" target="_blank" rel="noopener noreferrer">Enviar feedback ↗</a></div>
+      </div>
+      <div class="sidebar-bottom">
+        <span class="local-status-dot" aria-hidden="true"></span>
+        <span>Processamento local</span>
+        <span class="sidebar-version">MVP 0.1.0</span>
+      </div>
+    </aside>
+
+    <button class="sidebar-backdrop" type="button" data-sidebar-overlay aria-label="Fechar menu"></button>
+
+    <div class="app-main">
+      <header class="topbar">
+        <button class="menu-toggle" type="button" data-menu-toggle aria-controls="app-sidebar" aria-expanded="false" aria-label="Abrir menu"><span aria-hidden="true">☰</span></button>
+        <div class="topbar-context">
+          <span class="topbar-eyebrow">JOBMATCH <span>/</span>
+            {% if current_path == '/dashboard' %}WORKSPACE{% elif current_path == '/sources' %}INTEGRAÇÕES{% elif current_path.startswith('/profile') %}PERFIL{% else %}INÍCIO{% endif %}
+          </span>
+          <strong>
+            {% if current_path == '/dashboard' %}Visão geral{% elif current_path == '/sources' %}Fontes de oportunidades{% elif current_path == '/profile/review' %}Revisão do perfil{% elif current_path == '/' %}Meu perfil{% else %}JobMatch{% endif %}
+          </strong>
+        </div>
+
+        {% if current_path == '/dashboard' %}
+        <label class="topbar-search" for="match-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+          <input id="match-search" type="search" placeholder="Buscar cargo, empresa ou tecnologia..." autocomplete="off" data-match-search>
+          <kbd><span>⌘</span> K</kbd>
+        </label>
+        {% endif %}
+
+        <div class="topbar-actions">
+          {% if current_path == '/dashboard' and profile is defined and profile %}
+            {% if profile.review_status == 'approved' %}
+              <span class="profile-state profile-state-approved"><span aria-hidden="true">✓</span> Perfil aprovado</span>
+            {% else %}
+              <span class="profile-state profile-state-pending"><span aria-hidden="true">◷</span> Perfil em revisão</span>
+            {% endif %}
+          {% else %}
+            <span class="environment-state"><span aria-hidden="true">●</span> Local</span>
+          {% endif %}
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="Alternar tema claro ou escuro" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true" data-theme-icon><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.6 8.6 0 1 0 20.2 15.2Z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="page-content" id="main-content" tabindex="-1">
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="site-footer">
+        <span>© JobMatch · Compatibilidade, não promessa.</span>
+        <nav class="footer-links" aria-label="Links de apoio">
+          <a href="/#privacidade">Privacidade</a>
+          <a href="/sources">Sobre as fontes</a>
+          <a href="https://github.com/ricardodiass/JobMatch/issues" target="_blank" rel="noopener noreferrer">Feedback ↗</a>
+        </nav>
+      </footer>
+    </div>
   </div>
   <div class="toast-region" data-toast-region role="status" aria-live="polite" aria-atomic="true"></div>
 </body>
