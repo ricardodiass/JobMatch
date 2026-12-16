@@ -502,16 +502,18 @@ def update_automation_settings(
     profile = _latest_profile(db)
     if profile is None or profile.review_status != "approved":
         db.rollback()
+        message = quote("Aprove seu perfil antes de ativar a pesquisa automática.")
         return RedirectResponse(
-            url=f"/dashboard?automation_error={quote('Aprove seu perfil antes de ativar a pesquisa automática.')}",
+            url=f"/dashboard?automation_error={message}",
             status_code=303,
         )
 
     source = db.scalar(select(JobSource).where(JobSource.name == "Jobicy"))
     if source is None or not _source_is_collectable(source):
         db.rollback()
+        message = quote("A fonte Jobicy precisa estar aprovada e habilitada em Fontes.")
         return RedirectResponse(
-            url=f"/dashboard?automation_error={quote('A fonte Jobicy precisa estar aprovada e habilitada em Fontes.')}",
+            url=f"/dashboard?automation_error={message}",
             status_code=303,
         )
 
@@ -527,8 +529,12 @@ def update_automation_settings(
     automation.keywords = normalized_keywords
     automation.enabled = True
     db.commit()
+    message = quote(
+        "Pesquisa automática ativada. O próximo ciclo será iniciado em até um minuto; "
+        "depois, no máximo uma vez por hora."
+    )
     return RedirectResponse(
-        url=f"/dashboard?automation_message={quote('Pesquisa automática ativada. O próximo ciclo será iniciado em até um minuto; depois, no máximo uma vez por hora.')}",
+        url=f"/dashboard?automation_message={message}",
         status_code=303,
     )
 
