@@ -6,7 +6,7 @@ Aplicação local em Python para importar um perfil profissional, consultar font
 
 ## Status
 
-**MVP em desenvolvimento.** Cadastro, importação local de currículo, consulta de dados públicos do GitHub, revisão/aprovação do YAML e motor de compatibilidade baseado em regras estão implementados. O banco possui modelos para fontes, vagas, execuções e resultados. O painel de oportunidades exibe resultados armazenados e permite recalcular as notas usando somente o perfil aprovado e o banco local. Coletores reais ainda não estão ativados: cada fonte precisa passar pela checagem de documentação, Termos de Uso e robots.txt.
+**MVP em desenvolvimento.** Cadastro e aprovação do perfil, importação local de currículo, consulta de dados públicos do GitHub, motor de compatibilidade e busca manual pela API pública da Jobicy estão implementados. A busca grava as execuções, persiste anúncios, detecta duplicatas e calcula compatibilidade. A coleta continua bloqueada por padrão: cada fonte precisa passar pela checagem de documentação, Termos de Uso e robots.txt e ser habilitada manualmente.
 
 ## Requisitos
 
@@ -55,13 +55,13 @@ Acesse http://127.0.0.1:8000/dashboard para ver o painel de oportunidades. Quand
 
 A ação de recálculo usa apenas o perfil aprovado em `data/private/profile.yaml` e as vagas existentes no SQLite. Ela não executa chamadas externas nem busca novas vagas.
 
-As fontes candidatas são carregadas inicialmente como **desativadas**. A tela `/sources` permite verificar o robots.txt do endpoint exato no seu ambiente e exige confirmação manual da leitura da documentação e dos Termos de Uso antes de habilitar uma fonte. A tela informa quando a busca manual e o agendamento ainda não podem ser executados. Não há vagas fictícias ou resultados simulados.
+As fontes candidatas são carregadas inicialmente como **desativadas**. A tela `/sources` permite verificar o robots.txt do endpoint exato no seu ambiente e exige confirmação manual da leitura da documentação e dos Termos de Uso antes de habilitar uma fonte. Depois de aprovar e habilitar a Jobicy, a seção de busca manual em `/dashboard` permite pesquisar por palavra-chave, nível e tipo de contratação. O agendamento automático ainda não está implementado. Não há vagas fictícias ou resultados simulados.
 
 ## Fontes e conformidade
 
 As fontes candidatas estão documentadas em [docs/SOURCES.md](docs/SOURCES.md) e em `config/sources.yaml`. Nenhum coletor é executado por padrão.
 
-- Jobicy: API pública de vagas remotas, sem chave; exige atribuição e link original, sincronização no máximo horária; aguardando verificação direta do robots.txt.
+- Jobicy: adaptador da API pública implementado, sem chave; suporta cursor e filtros oficiais `tag`, `geo`, `industry`, `level`, `type`, `employer` e `order`. Exige crédito/link original e, para agendamento, no máximo uma sincronização por hora. Continua desativada até a verificação direta do robots.txt e a aprovação manual.
 - Adzuna: candidata à API oficial, aguardando verificação do robots.txt do host da API e credenciais/limites.
 - Greenhouse: API pública por quadro de empresa, aguardando revisão de robots.txt/termos e requerendo os identificadores das empresas.
 - Remotive: rotas de API e feeds desautorizadas no robots.txt consultado; não será coletada por esses caminhos.
