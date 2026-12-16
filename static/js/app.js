@@ -511,7 +511,6 @@
       button.disabled = true;
       button.setAttribute("aria-busy", "true");
     });
-    const previousLabel = submitter?.textContent || "";
     if (submitter) {
       submitter.textContent = action === "disable" ? "Pausando…" : "Salvando…";
     }
