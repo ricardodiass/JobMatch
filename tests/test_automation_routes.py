@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -12,7 +13,8 @@ from jobmatch.models import AutomationSettings, JobSource, Profile
 NOW = datetime.now(UTC)
 
 
-def make_client():
+@pytest.fixture
+def automation_client():
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -26,11 +28,20 @@ def make_client():
             yield session
 
     app.dependency_overrides[get_db] = override_get_db
-    client = TestClient(app)
-    return client, factory, engine
+    try:
+        with TestClient(app) as client:
+            yield client, factory
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        engine.dispose()
 
 
-def add_ready_state(factory, *, enabled: bool = False, approved_profile: bool = True) -> None:
+def add_ready_state(
+    factory,
+    *,
+    enabled: bool = False,
+    approved_profile: bool = True,
+) -> None:
     with factory() as session:
         if approved_profile:
             session.add(
@@ -74,14 +85,13 @@ def add_ready_state(factory, *, enabled: bool = False, approved_profile: bool = 
         session.commit()
 
 
-def test_dashboard_shows_automation_controls_and_default_is_paused() -> None:
-    client, factory, engine = make_client()
+def test_dashboard_shows_automation_controls_and_default_is_paused(
+    automation_client,
+) -> None:
+    client, factory = automation_client
     add_ready_state(factory, enabled=False)
-    try:
-        response = client.get("/dashboard")
-    finally:
-        app.dependency_overrides.pop(get_db, None)
-        engine.dispose()
+
+    response = client.get("/dashboard")
 
     assert response.status_code == 200
     assert "Pesquisa automática" in response.text
@@ -90,68 +100,89 @@ def test_dashboard_shows_automation_controls_and_default_is_paused() -> None:
     assert "Execuções automáticas" in response.text
 
 
-def test_automation_can_be_enabled_and_terms_are_normalized() -> None:
-    client, factory, engine = make_client()
+def test_automation_can_be_enabled_and_terms_are_normalized(
+    automation_client,
+) -> None:
+    client, factory = automation_client
     add_ready_state(factory)
-    try:
-        response = client.post(
-            "/dashboard/automation",
-            data={
-                "action": "enable",
-                "keywords": " Python \nbackend\nDEVOPS\npython\nlinux ",
-            },
-            follow_redirects=False,
-        )
-        with factory() as session:
-            automation = session.get(AutomationSettings, 1)
-            assert automation is not None
-            assert automation.enabled is True
-            assert automation.keywords == ["Python", "backend", "DEVOPS", "linux"]
-    finally:
-        app.dependency_overrides.pop(get_db, None)
-        engine.dispose()
+
+    response = client.post(
+        "/dashboard/automation",
+        data={
+            "action": "enable",
+            "keywords": " Python \nbackend\nDEVOPS\npython\nlinux ",
+        },
+        follow_redirects=False,
+    )
+    with factory() as session:
+        automation = session.get(AutomationSettings, 1)
+        assert automation is not None
+        assert automation.enabled is True
+        assert automation.keywords == ["Python", "backend", "DEVOPS", "linux"]
 
     assert response.status_code == 303
     assert "automation_message=" in response.headers["location"]
 
 
-def test_automation_cannot_be_enabled_without_approved_profile() -> None:
-    client, factory, engine = make_client()
+def test_automation_cannot_be_enabled_without_approved_profile(
+    automation_client,
+) -> None:
+    client, factory = automation_client
     add_ready_state(factory, approved_profile=False)
-    try:
-        response = client.post(
-            "/dashboard/automation",
-            data={"action": "enable", "keywords": "python"},
-            follow_redirects=False,
-        )
-        with factory() as session:
-            automation = session.get(AutomationSettings, 1)
-            assert automation is not None
-            assert automation.enabled is False
-    finally:
-        app.dependency_overrides.pop(get_db, None)
-        engine.dispose()
+
+    response = client.post(
+        "/dashboard/automation",
+        data={"action": "enable", "keywords": "python"},
+        follow_redirects=False,
+    )
+    with factory() as session:
+        automation = session.get(AutomationSettings, 1)
+        assert automation is not None
+        assert automation.enabled is False
 
     assert response.status_code == 303
     assert "automation_error=" in response.headers["location"]
 
 
-def test_automation_can_be_paused_without_resubmitting_keywords() -> None:
-    client, factory, engine = make_client()
+def test_automation_cannot_be_enabled_when_source_is_disabled(
+    automation_client,
+) -> None:
+    client, factory = automation_client
+    add_ready_state(factory)
+    with factory() as session:
+        source = session.query(JobSource).filter_by(name="Jobicy").one()
+        source.enabled = False
+        session.commit()
+
+    response = client.post(
+        "/dashboard/automation",
+        data={"action": "enable", "keywords": "python"},
+        follow_redirects=False,
+    )
+    with factory() as session:
+        automation = session.get(AutomationSettings, 1)
+        assert automation is not None
+        assert automation.enabled is False
+
+    assert response.status_code == 303
+    assert "automation_error=" in response.headers["location"]
+
+
+def test_automation_can_be_paused_without_resubmitting_keywords(
+    automation_client,
+) -> None:
+    client, factory = automation_client
     add_ready_state(factory, enabled=True)
-    try:
-        response = client.post(
-            "/dashboard/automation",
-            data={"action": "disable"},
-            follow_redirects=False,
-        )
-        with factory() as session:
-            automation = session.get(AutomationSettings, 1)
-            assert automation is not None
-            assert automation.enabled is False
-    finally:
-        app.dependency_overrides.pop(get_db, None)
-        engine.dispose()
+
+    response = client.post(
+        "/dashboard/automation",
+        data={"action": "disable"},
+        follow_redirects=False,
+    )
+    with factory() as session:
+        automation = session.get(AutomationSettings, 1)
+        assert automation is not None
+        assert automation.enabled is False
 
     assert response.status_code == 303
     assert "automation_message=" in response.headers["location"]
