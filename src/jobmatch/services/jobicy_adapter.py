@@ -101,6 +101,7 @@ def _normalize_job(job: Mapping[str, Any]) -> dict[str, Any]:
         raise JobicyAPIError("A API Jobicy retornou uma vaga sem ID, título ou URL.")
 
     geo = str(job.get("jobGeo") or "").strip()
+    unrestricted_geo = geo.casefold() in {"anywhere", "worldwide", "world wide", "global"}
     description = str(job.get("jobDescription") or job.get("jobExcerpt") or "")
     plain_description = _extract_description_text(description)
     level = str(job.get("jobLevel") or "").strip()
@@ -118,7 +119,7 @@ def _normalize_job(job: Mapping[str, Any]) -> dict[str, Any]:
         "application_url": None,
         "description": plain_description,
         "location_label": geo or None,
-        "locations": [geo] if geo else [],
+        "locations": [geo] if geo and not unrestricted_geo else [],
         "work_mode": "remote",
         "level": level or None,
         "activities": [str(item) for item in industries if item],
@@ -233,6 +234,8 @@ def fetch_jobicy_vacancies(
 
             next_cursor = payload.get("nextCursor")
             if next_cursor is None:
+                if payload.get("hasMore") is True:
+                    raise JobicyAPIError("A API Jobicy informou mais resultados, mas não forneceu nextCursor.")
                 return results
             if not isinstance(next_cursor, str) or not next_cursor:
                 raise JobicyAPIError("A API Jobicy retornou um cursor inválido.")
