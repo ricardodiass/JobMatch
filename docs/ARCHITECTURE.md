@@ -34,19 +34,19 @@ data/private/profile.yaml
 Perfil aprovado
     |
     v
-Preferências e busca manual/agendada
+Busca manual (palavra-chave, nível e tipo)
     |
     v
 Policy gate da fonte (docs + termos + robots + limites)
     |
     v
-Adaptador específico (API/RSS/HTML autorizado)
+Adaptador Jobicy (API pública /api/jobs)
     |
     v
-Registro bruto e normalização de vaga
+Normalização de vagas + preservação do payload/URL original
     |
     v
-Identidade/deduplicação + verificação de disponibilidade
+Identidade/deduplicação
     |
     v
 Motor de compatibilidade
@@ -96,11 +96,12 @@ SQLite é usado no MVP. Os modelos são separados por domínio para futura migra
 - O catálogo em `config/sources.yaml` registra fontes candidatas e seus links oficiais.
 - Na inicialização, fontes ausentes são inseridas como desativadas; o seeding não sobrescreve a revisão local existente.
 - O painel `/dashboard` mostra resultados persistidos, estado das fontes, disponibilidade e sinais públicos de recrutadores.
-- Busca manual e agendada só serão habilitadas quando houver perfil aprovado, fonte aprovada e adaptador implementado.
+- A busca manual Jobicy exige perfil aprovado, fonte habilitada e revisão de conformidade aprovada.
+- O agendamento automático ainda não está implementado; quando criado, deverá respeitar o limite de uma sincronização por hora da Jobicy.
 
 
 ## Revisão e habilitação de fontes
 
 A interface `/sources` apresenta o catálogo local e executa a verificação do endpoint exato em `robots_target_url`. O serviço `robots_inspector.py` exige HTTPS e mesma origem, não segue redirecionamentos e falha de forma fechada. A aprovação exige uma verificação permitida com até 30 dias e confirmações manuais distintas para documentação e Termos de Uso. O caminho verificado fica registrado no banco e deve continuar igual ao caminho configurado para que a política de coleta aceite a fonte.
 
-A interface de aprovação não inicia uma coleta por si só. Um adaptador de fonte ainda precisa existir antes de qualquer busca manual ou agendada.
+A interface de aprovação não inicia uma coleta por si só. A busca manual chama o adaptador Jobicy somente após passar novamente pelo policy gate. A disponibilidade da vaga permanece `unknown` até que o endpoint de status seja avaliado e aprovado separadamente.
