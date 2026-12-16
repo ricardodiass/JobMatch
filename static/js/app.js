@@ -498,7 +498,7 @@
     const formData = new FormData(automationForm);
     formData.set("action", action);
 
-    const buttons = $("button[type='submit']", automationForm);
+    const buttons = $$("button[type='submit']", automationForm);
     buttons.forEach(button => {
       button.disabled = true;
       button.setAttribute("aria-busy", "true");
