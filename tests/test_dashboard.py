@@ -14,4 +14,6 @@ def test_dashboard_page_renders() -> None:
     assert "Pesquisa automática" in response.text
     assert "Navegação principal" in response.text
     assert "Fontes de oportunidades" in response.text
-    assert "Aplicação local" in response.text
+    assert "AMBIENTE LOCAL" in response.text
+    assert "O próximo passo" in response.text
+    assert "radar está sendo preparado" in response.text

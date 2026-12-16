@@ -1,12 +1,18 @@
 {% extends "base.html" %}
 {% block title %}Revisão do perfil · JobMatch{% endblock %}
 {% block content %}
-<section class="hero">
-  <div class="eyebrow">REVISÃO DO PERFIL</div>
-  <h1>Confira as informações importadas.</h1>
-  <p class="hero-copy">O conteúdo abaixo foi organizado a partir do currículo e de dados públicos do GitHub. Revise os dados e as evidências antes de aprovar o perfil.</p>
+<section class="hero hero-profile">
+  <div class="hero-copy-block">
+    <div class="eyebrow"><span class="eyebrow-line"></span> SEGUNDA LEITURA <span class="eyebrow-index">/ 02</span></div>
+    <h1>Os detalhes fazem a diferença. <em>Confira sua história.</em></h1>
+    <p class="hero-copy">O conteúdo foi organizado a partir do currículo e de dados públicos do GitHub. Revise as informações e a origem das evidências antes de aprovar.</p>
+  </div>
+  <div class="profile-index-art review-art" aria-hidden="true">
+    <span class="index-giant">02</span>
+    <span class="index-caption">REVISÃO<br>DE EVIDÊNCIAS</span>
+    <span class="index-cross">✓</span>
+  </div>
 </section>
-
 {% if generated %}
   <div class="notice success" role="status"><strong>Importação concluída.</strong> O rascunho está pronto para revisão. Nenhuma busca por vagas será iniciada antes da sua aprovação.</div>
 {% endif %}
@@ -14,33 +20,41 @@
   <div class="notice error" role="alert">{{ error }}</div>
 {% endif %}
 
-<section class="panel">
-  <div class="panel-heading">
-    <div>
-      <div class="eyebrow">ETAPA 02 <span>/</span> 02</div>
-      <h2>Revisão das evidências</h2>
-      <p class="panel-description">Você pode editar o conteúdo estruturado antes de salvar a versão aprovada.</p>
-    </div>
-    <span class="status-pill status-warning">Aguardando aprovação</span>
+<section class="review-scene">
+  <div class="review-aside">
+    <div class="section-index">02 <span>—</span> REVISÃO</div>
+    <h2>O que merece<br>uma segunda leitura.</h2>
+    <p>Corrija qualquer informação que não represente sua trajetória. O perfil só será usado após sua aprovação.</p>
+    <ul>
+      <li>Formação e experiências</li>
+      <li>Competências e tecnologias</li>
+      <li>Projetos e certificações</li>
+      <li>Origem de cada evidência</li>
+    </ul>
   </div>
-
-  <form action="/profile/approve" method="post">
-    <div class="field">
-      <label for="profile_yaml">Dados do perfil (YAML)</label>
-      <textarea id="profile_yaml" name="profile_yaml" rows="28" spellcheck="false" class="yaml-editor" required>{{ draft_content }}</textarea>
-      <small>O arquivo aprovado será salvo em data/private/profile.yaml, fora do controle de versão.</small>
+  <div class="review-main">
+    <div class="form-heading">
+      <div><span class="mode-state">DADOS ESTRUTURADOS</span><h2>Perfil profissional</h2></div>
+      <span class="status-pill status-warning">Aguardando aprovação</span>
     </div>
-    <div class="privacy-note">
-      <span class="privacy-icon" aria-hidden="true">✓</span>
-      <div>
-        <strong>O que revisar</strong>
-        <p>Confira nome, localização, formação, experiências, competências e a origem das evidências. Uma tecnologia mencionada em um README não é tratada como comprovação de código.</p>
+    <form action="/profile/approve" method="post">
+      <div class="field">
+        <label for="profile_yaml">Conteúdo do perfil (YAML)</label>
+        <textarea id="profile_yaml" name="profile_yaml" rows="28" spellcheck="false" class="yaml-editor" required>{{ draft_content }}</textarea>
+        <small>O arquivo aprovado será salvo em data/private/profile.yaml, fora do controle de versão.</small>
       </div>
-    </div>
-    <div class="form-actions">
-      <button class="button-primary" type="submit">Aprovar perfil <span aria-hidden="true">✓</span></button>
-      <a class="button-secondary button-inline" href="/">Voltar ao perfil</a>
-    </div>
-  </form>
+      <div class="privacy-note">
+        <span class="privacy-icon" aria-hidden="true">✓</span>
+        <div>
+          <strong>Antes de aprovar</strong>
+          <p>Uma tecnologia mencionada em um README não é tratada como comprovação de código. Confira também localização, formação e experiências.</p>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="button-primary" type="submit">Aprovar perfil <span aria-hidden="true">↗</span></button>
+        <a class="button-secondary button-inline" href="/">Voltar ao perfil</a>
+      </div>
+    </form>
+  </div>
 </section>
 {% endblock %}
