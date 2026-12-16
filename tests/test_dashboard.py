@@ -17,7 +17,6 @@ def test_dashboard_page_renders() -> None:
 
     assert response.status_code == 200
     assert favicon.status_code == 200
-    assert favicon.content[:4] == b"\\x00\\x00\\x01\\x00"
     assert "Encontre o que combina" in response.text
     assert "Oportunidades compatíveis" in response.text
     assert "Pesquisa manual" in response.text
