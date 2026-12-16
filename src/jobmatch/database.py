@@ -53,6 +53,11 @@ def ensure_sqlite_source_review_columns(target_engine: Engine = engine) -> None:
         "robots_checked_path": "VARCHAR(1000)",
         "robots_check_details": "TEXT NOT NULL DEFAULT ''",
         "terms_reviewed_at": "DATETIME",
+        "status_robots_target_url": "VARCHAR(1000) NOT NULL DEFAULT ''",
+        "status_robots_check_status": "VARCHAR(30) NOT NULL DEFAULT 'not_checked'",
+        "status_robots_checked_at": "DATETIME",
+        "status_robots_checked_path": "VARCHAR(1000)",
+        "status_robots_check_details": "TEXT NOT NULL DEFAULT ''",
     }
     missing_columns = [
         (name, definition)
@@ -77,6 +82,7 @@ def init_db() -> None:
         JobSource,
         Profile,
         SearchRun,
+        AvailabilityCheckRun,
     )
 
     Base.metadata.create_all(bind=engine)
