@@ -55,13 +55,13 @@ Acesse http://127.0.0.1:8000/dashboard para ver o painel de oportunidades. Quand
 
 A ação de recálculo usa apenas o perfil aprovado em `data/private/profile.yaml` e as vagas existentes no SQLite. Ela não executa chamadas externas nem busca novas vagas.
 
-As fontes candidatas são carregadas inicialmente como **desativadas**. A tela `/sources` permite verificar o robots.txt do endpoint exato no seu ambiente e exige confirmação manual da leitura da documentação e dos Termos de Uso antes de habilitar uma fonte. Depois de aprovar e habilitar a Jobicy, a seção de busca manual em `/dashboard` permite pesquisar por palavra-chave, nível e tipo de contratação. O agendamento automático ainda não está implementado. Não há vagas fictícias ou resultados simulados.
+As fontes candidatas são carregadas inicialmente como **desativadas**. A tela `/sources` permite verificar o robots.txt do endpoint exato no seu ambiente e exige confirmação manual da leitura da documentação e dos Termos de Uso antes de habilitar uma fonte. Depois de aprovar e habilitar a Jobicy, a seção de busca manual em `/dashboard` permite pesquisar por palavra-chave, nível e tipo de contratação. A verificação manual de disponibilidade usa o endpoint oficial em lote da Jobicy, após uma checagem independente de robots.txt para `/api/jobs/status`. O agendamento automático ainda não está implementado. Não há vagas fictícias ou resultados simulados.
 
 ## Fontes e conformidade
 
 As fontes candidatas estão documentadas em [docs/SOURCES.md](docs/SOURCES.md) e em `config/sources.yaml`. Nenhum coletor é executado por padrão.
 
-- Jobicy: adaptador da API pública implementado, sem chave; suporta cursor e filtros oficiais `tag`, `geo`, `industry`, `level`, `type`, `employer` e `order`. Exige crédito/link original e, para agendamento, no máximo uma sincronização por hora. Continua desativada até a verificação direta do robots.txt e a aprovação manual.
+- Jobicy: adaptador da API pública implementado, sem chave; suporta cursor e filtros oficiais `tag`, `geo`, `industry`, `level`, `type`, `employer` e `order`. A verificação de disponibilidade consulta até 100 IDs por lote em `/api/jobs/status`, após revisão de robots.txt independente para esse endpoint. Exige crédito/link original e, para agendamento, no máximo uma sincronização por hora.
 - Adzuna: candidata à API oficial, aguardando verificação do robots.txt do host da API e credenciais/limites.
 - Greenhouse: API pública por quadro de empresa, aguardando revisão de robots.txt/termos e requerendo os identificadores das empresas.
 - Remotive: rotas de API e feeds desautorizadas no robots.txt consultado; não será coletada por esses caminhos.
