@@ -1,13 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Perfil profissional · JobMatch{% endblock %}
 {% block content %}
-<section class="hero hero-profile">
-  <div class="hero-copy-block">
-    <div class="eyebrow"><span class="eyebrow-line"></span> SEU PONTO DE PARTIDA <span class="eyebrow-index">/ 01</span></div>
-    <h1>Seu talento tem uma história. <em>Vamos conectar os pontos.</em></h1>
-    <p class="hero-copy">Reúna currículo, preferências e evidências públicas. Você revisa as informações importadas antes de aprovar seu perfil.</p>
-  </div>
-  <div class="profile-index-art" aria-hidden="true"><span class="index-giant">01</span><span class="index-caption">PERFIL<br>EM CONSTRUÇÃO</span><span class="index-cross">+</span></div>
+<section class="editorial-heading profile-heading">
+  <div class="editorial-copy"><div class="eyebrow"><span class="eyebrow-dot"></span> PERFIL <span class="eyebrow-divider">/ 02</span></div>
+    <h1>Comece pelo que já existe.</h1><p>Organize currículo, preferências e evidências públicas. Você revisa tudo antes de aprovar.</p></div>
+  <span class="editorial-aside-note">LOCAL FIRST<br><strong>01 — 03</strong></span>
 </section>
 
 {% if request.query_params.get('saved') %}
@@ -20,15 +17,16 @@
 {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
 
 <section class="profile-form-scene">
-  <aside class="form-aside">
-    <div class="section-index">01 <span>—</span> SUA BASE</div>
-    <h2>Comece com<br>o que já existe.</h2>
-    <p>Avance em três etapas. Os dados ficam no seu ambiente local e você decide o que será aprovado.</p>
-    <div class="aside-rule"></div>
-    <div class="aside-note"><span>01</span> CURRÍCULO E PROJETOS</div>
-    <div class="aside-note"><span>02</span> PREFERÊNCIAS PROFISSIONAIS</div>
-    <div class="aside-note"><span>03</span> EVIDÊNCIAS DO GITHUB</div>
-    <div class="aside-progress"><span>FLUXO DO PERFIL</span><strong>03 etapas</strong></div>
+  <aside class="form-aside dossier-panel" aria-labelledby="dossier-title">
+    <div class="dossier-head"><span class="mono-label">LOCAL VAULT / PERFIL</span><span class="dossier-state" data-dossier-status>EM CONSTRUÇÃO</span></div>
+    <h2 id="dossier-title">Dossiê local</h2><p class="dossier-intro">As evidências reunidas para sua análise, atualizadas enquanto você preenche o perfil.</p>
+    <div class="dossier-checklist">
+      <div class="dossier-row" data-dossier-row="resume"><span class="dossier-index">01</span><span><strong>Currículo</strong><small data-dossier-resume data-initial-value="{{ profile.resume_original_name if profile else '' }}" data-empty-label="Aguardando arquivo PDF ou DOCX">{% if profile and profile.resume_original_name %}{{ profile.resume_original_name }}{% else %}Aguardando arquivo PDF ou DOCX{% endif %}</small></span><span class="dossier-indicator" data-dossier-resume-state>{% if profile and profile.resume_original_name %}✓{% else %}—{% endif %}</span></div>
+      <div class="dossier-row" data-dossier-row="preferences"><span class="dossier-index">02</span><span><strong>Preferências</strong><small data-dossier-preferences data-empty-label="Área, nível e modalidade">{% if profile and profile.career_goal %}{{ profile.career_goal }}{% else %}Área, nível e modalidade{% endif %}</small></span><span class="dossier-indicator" data-dossier-preferences-state>{% if profile and profile.career_goal and profile.desired_level and profile.work_mode %}✓{% else %}—{% endif %}</span></div>
+      <div class="dossier-row" data-dossier-row="github"><span class="dossier-index">03</span><span><strong>GitHub</strong><small data-dossier-github data-empty-label="Perfil público ainda não informado">{% if profile and profile.github_url %}{{ profile.github_url }}{% else %}Perfil público ainda não informado{% endif %}</small></span><span class="dossier-indicator" data-dossier-github-state>{% if profile and profile.github_url %}✓{% else %}—{% endif %}</span></div>
+    </div>
+    <div class="dossier-guarantee"><span aria-hidden="true">⌑</span><div><strong>Garantia local</strong><p>Seu currículo não é enviado ao GitHub. Dados públicos só são consultados após sua ação. O matching exige aprovação explícita.</p></div></div>
+    <div class="dossier-progress"><span class="mono-label">ETAPAS PREENCHIDAS</span><strong data-dossier-progress>00<small> / 03</small></strong></div>
   </aside>
 
   <div class="profile-form-main">
@@ -38,9 +36,9 @@
     </div>
 
     <ol class="stepper" aria-label="Etapas para configurar o perfil" data-stepper>
-      <li class="is-current" data-step-indicator="0" aria-current="step"><span class="stepper-index">01</span><span class="stepper-label">Currículo</span></li>
-      <li data-step-indicator="1"><span class="stepper-index">02</span><span class="stepper-label">Preferências</span></li>
-      <li data-step-indicator="2"><span class="stepper-index">03</span><span class="stepper-label">GitHub</span></li>
+      <li class="is-current" data-step-indicator="0" aria-current="step"><button type="button" data-step-jump="0"><span class="stepper-index">01</span><span class="stepper-label">Currículo e projetos</span></button></li>
+      <li data-step-indicator="1"><button type="button" data-step-jump="1"><span class="stepper-index">02</span><span class="stepper-label">Preferências profissionais</span></button></li>
+      <li data-step-indicator="2"><button type="button" data-step-jump="2"><span class="stepper-index">03</span><span class="stepper-label">Evidências do GitHub</span></button></li>
     </ol>
 
     <form action="/profile" method="post" enctype="multipart/form-data" data-profile-form novalidate>
