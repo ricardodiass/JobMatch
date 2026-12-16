@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from fastapi.testclient import TestClient
@@ -87,6 +88,8 @@ def test_dashboard_renders_real_match_card_and_skills() -> None:
             activities=["Desenvolvimento de APIs"],
             education_requirements=[],
             availability_status="active",
+            last_verified_at=datetime(2026, 12, 16, 20, 0, tzinfo=UTC),
+            availability_evidence="Jobicy status API returned active.",
             recruiter_signal_status="unknown",
         )
         session.add(posting)
@@ -126,4 +129,6 @@ def test_dashboard_renders_real_match_card_and_skills() -> None:
     assert "Python" in response.text
     assert "Kubernetes" in response.text
     assert "Ver candidatura" in response.text
+    assert "Status confirmado: ativa" in response.text
+    assert "Verificada em 16/12/2026" in response.text
     assert "https://jobs.example.com/apply/backend-001" in response.text
