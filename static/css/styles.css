@@ -1269,11 +1269,11 @@ input[type="file"]::file-selector-button { min-height: 30px; padding: 0 10px; ma
 .automation-heading h2, .automation-history-card h2 { margin: 5px 0 0; color: var(--text-primary); font-size: 18px; }
 .automation-heading p { max-width: 560px; margin: 7px 0 0; color: var(--text-secondary); font-size: 10px; line-height: 1.6; }
 .automation-state { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 7px; padding: 7px 11px; border: 1px solid var(--border); border-radius: 999px; font-size: 9px; font-weight: 750; }
-.automation-state > span { width: 7px; height: 7px; border-radius: 50%; }
+.automation-state > span:first-child { flex: 0 0 7px; width: 7px; height: 7px; border-radius: 50%; }
 .automation-state-on { color: #c4b5fd; background: rgba(124,58,237,.12); border-color: rgba(139,92,246,.32); }
-.automation-state-on > span { background: #a78bfa; box-shadow: 0 0 0 3px rgba(167,139,250,.13); }
+.automation-state-on > span:first-child { background: #a78bfa; box-shadow: 0 0 0 3px rgba(167,139,250,.13); }
 .automation-state-off { color: var(--text-tertiary); background: var(--surface); }
-.automation-state-off > span { background: #64748b; }
+.automation-state-off > span:first-child { background: #64748b; }
 .automation-config-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; margin: 18px 0 12px; }
 .automation-config { display: flex; min-width: 0; flex-direction: column; gap: 5px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
 .automation-label { color: var(--text-tertiary); font-size: 8px; font-weight: 800; letter-spacing: .08em; }
