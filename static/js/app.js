@@ -30,7 +30,7 @@
         : '<svg viewBox="0 0 24 24" aria-hidden="true" data-theme-icon><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.6 8.6 0 1 0 20.2 15.2Z"/></svg>';
     }
     const meta = $('meta[name="theme-color"]');
-    if (meta) meta.content = theme === "light" ? "#f8fafc" : "#0b0e14";
+    if (meta) meta.content = theme === "light" ? "#FAF9F6" : "#111513";
     if (notify) announce(theme === "light" ? "Tema claro ativado." : "Tema escuro ativado.");
   }
 
@@ -47,41 +47,86 @@
     setTheme(nextTheme, true);
   });
 
-  // Responsive sidebar.
+  // Responsive top navigation.
   const menuButton = $("[data-menu-toggle]");
   const sidebar = $("#app-sidebar");
   const sidebarOverlay = $("[data-sidebar-overlay]");
-
   function closeSidebar() {
     sidebar?.classList.remove("is-open");
     sidebarOverlay?.classList.remove("is-visible");
     menuButton?.setAttribute("aria-expanded", "false");
-    menuButton?.setAttribute("aria-label", "Abrir menu");
+    menuButton?.setAttribute("aria-label", "Abrir navegação");
   }
-
   menuButton?.addEventListener("click", () => {
-    const isOpen = sidebar?.classList.contains("is-open") || false;
-    sidebar?.classList.toggle("is-open", !isOpen);
-    sidebarOverlay?.classList.toggle("is-visible", !isOpen);
-    menuButton.setAttribute("aria-expanded", String(!isOpen));
-    menuButton.setAttribute("aria-label", isOpen ? "Abrir menu" : "Fechar menu");
+    const open = sidebar?.classList.toggle("is-open") || false;
+    menuButton.setAttribute("aria-expanded", String(open));
+    menuButton.setAttribute("aria-label", open ? "Fechar navegação" : "Abrir navegação");
+    sidebarOverlay?.classList.toggle("is-visible", open);
   });
   sidebarOverlay?.addEventListener("click", closeSidebar);
-  $$("#main-nav a").forEach(link => link.addEventListener("click", closeSidebar));
-  document.addEventListener("keydown", event => {
-    if (event.key === "Escape") closeSidebar();
-  });
+  $$("#app-sidebar a").forEach(link => link.addEventListener("click", closeSidebar));
 
-  // Command/Ctrl + K focuses the local search field (no external request).
-  const matchSearch = $("[data-match-search]");
+  // Global command palette; it performs navigation or local UI actions only.
+  const commandDialog = $("[data-command-dialog]");
+  const commandSearch = $("[data-command-search]");
+  const commandItems = $$("[data-command-item]");
+  const commandOpen = $("[data-command-open]");
+  const commandClose = $("[data-command-close]");
+  let commandFocusIndex = 0;
+  function visibleCommandItems() { return commandItems.filter(item => !item.hidden); }
+  function openCommandPalette() {
+    closeSidebar();
+    if (!commandDialog) return;
+    if (!commandDialog.open) commandDialog.showModal();
+    if (commandSearch) {
+      commandSearch.value = "";
+      commandSearch.dispatchEvent(new Event("input"));
+      commandSearch.focus();
+    }
+  }
+  function closeCommandPalette() {
+    if (commandDialog?.open) commandDialog.close();
+    commandOpen?.focus();
+  }
+  commandOpen?.addEventListener("click", openCommandPalette);
+  commandClose?.addEventListener("click", closeCommandPalette);
+  commandDialog?.addEventListener("click", event => {
+    if (event.target === commandDialog) closeCommandPalette();
+  });
+  commandSearch?.addEventListener("input", () => {
+    const query = commandSearch.value.trim().toLocaleLowerCase("pt-BR");
+    commandItems.forEach(item => {
+      const searchable = (item.dataset.commandLabel || item.textContent || "").toLocaleLowerCase("pt-BR");
+      item.hidden = Boolean(query) && !searchable.includes(query);
+    });
+    commandFocusIndex = 0;
+  });
+  commandItems.forEach(item => item.addEventListener("click", () => {
+    const action = item.dataset.commandAction;
+    if (action === "focus-matches") {
+      closeCommandPalette();
+      $("[data-match-search]")?.focus();
+    } else if (action === "filter-sources-pending") {
+      closeCommandPalette();
+      const pending = $("[data-source-status-choice='pending']");
+      if (pending) pending.click();
+      else window.location.href = "/sources?status=pending";
+    }
+  }));
   document.addEventListener("keydown", event => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-      if (matchSearch) {
-        event.preventDefault();
-        matchSearch.focus();
-        matchSearch.select();
-      }
+      event.preventDefault();
+      openCommandPalette();
+      return;
     }
+    if (commandDialog?.open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+      const visible = visibleCommandItems();
+      if (!visible.length) return;
+      event.preventDefault();
+      commandFocusIndex = (commandFocusIndex + (event.key === "ArrowDown" ? 1 : -1) + visible.length) % visible.length;
+      visible[commandFocusIndex].focus();
+    }
+    if (event.key === "Escape") closeSidebar();
   });
 
   // Existing match rows are searched and filtered entirely in the browser.
@@ -183,7 +228,7 @@
     if (filePanel) filePanel.hidden = false;
   }
 
-  resumeInput?.addEventListener("change", () => showSelectedFile(resumeInput.files?.[0]));
+  resumeInput?.addEventListener("change", () => { showSelectedFile(resumeInput.files?.[0]); updateDossier(); });
   $("[data-clear-file]")?.addEventListener("click", () => {
     if (resumeInput) resumeInput.value = "";
     showSelectedFile(null);
@@ -209,6 +254,7 @@
         transfer.items.add(file);
         resumeInput.files = transfer.files;
         showSelectedFile(file);
+        updateDossier();
       } catch {
         setResumeError("Não foi possível anexar o arquivo arrastado. Use o botão para selecioná-lo.");
       }
@@ -330,7 +376,22 @@
   $$("[data-step-next]").forEach(button => button.addEventListener("click", () => {
     if (validatePanel(stepPanels[currentStep])) goToStep(currentStep + 1);
   }));
-  $$("[data-step-prev]").forEach(button => button.addEventListener("click", () => goToStep(currentStep - 1)));
+  $("[data-step-prev]").forEach(button => button.addEventListener("click", () => goToStep(currentStep - 1)));
+  $("[data-step-jump]").forEach(button => button.addEventListener("click", () => {
+    const target = Number(button.dataset.stepJump);
+    if (!Number.isInteger(target) || target < 0 || target >= stepPanels.length) return;
+    if (target > currentStep) {
+      for (let index = currentStep; index < target; index += 1) {
+        if (!validatePanel(stepPanels[index])) {
+          goToStep(index, false);
+          const invalid = controlsInPanel(stepPanels[index]).find(control => !validateProfileControl(control));
+          invalid?.focus();
+          return;
+        }
+      }
+    }
+    goToStep(target);
+  }));
 
   profileForm?.addEventListener("submit", event => {
     for (let index = 0; index < stepPanels.length; index += 1) {
@@ -427,12 +488,43 @@
     }
   }
 
+  function updateDossier() {
+    if (!profileForm) return;
+    const selectedResume = resumeInput?.files?.[0];
+    const initialResume = $("[data-dossier-resume]")?.dataset.initialValue || "";
+    const resumeName = selectedResume?.name || initialResume;
+    const goal = $("#career_goal")?.value.trim() || "";
+    const level = $("#desired_level")?.selectedOptions?.[0]?.textContent.trim() || "";
+    const mode = $("#work_mode")?.selectedOptions?.[0]?.textContent.trim() || "";
+    const github = $("#github_url")?.value.trim() || "";
+    const items = [
+      { key:"resume", value:selectedResume ? "Selecionado · " + resumeName : resumeName, empty:"Aguardando arquivo PDF ou DOCX", complete:Boolean(resumeName) },
+      { key:"preferences", value:[goal,level,mode].filter(Boolean).join(" · "), empty:"Área, nível e modalidade", complete:Boolean(goal && level && mode) },
+      { key:"github", value:github, empty:"Perfil público ainda não informado", complete:Boolean(github) }
+    ];
+    items.forEach(item => {
+      const display = $("[data-dossier-" + item.key + "]");
+      const indicator = $("[data-dossier-" + item.key + "-state]");
+      const row = $("[data-dossier-row='" + item.key + "']");
+      if (display) display.textContent = item.value || item.empty;
+      if (indicator) indicator.textContent = item.complete ? "✓" : "—";
+      row?.classList.toggle("is-complete", item.complete);
+    });
+    const completed = items.filter(item => item.complete).length;
+    const progress = $("[data-dossier-progress]");
+    if (progress) progress.innerHTML = String(completed).padStart(2,"0") + "<small> / 03</small>";
+    const status = $("[data-dossier-status]");
+    if (status) status.textContent = completed === 3 ? "PRONTO PARA REVISÃO" : completed > 0 ? "EM CONSTRUÇÃO" : "AGUARDANDO DADOS";
+  }
+  updateDossier();
+
   ["input", "change"].forEach(type => profileForm?.addEventListener(type, event => {
     const control = event.target;
     if (control.matches("input, select, textarea")) {
       if (control.getAttribute("aria-invalid") === "true") validateProfileControl(control);
       saveDraft();
       updateCounter();
+      updateDossier();
     }
   }));
 
@@ -450,21 +542,24 @@
     try { localStorage.removeItem(draftKey); } catch { /* Storage is optional. */ }
   }
 
-  // Existing source filters.
-  const sourceStatusFilter = $("[data-source-status-filter]");
-  const sourceRiskFilter = $("[data-source-risk-filter]");
+  // Source ledger filters: status, risk and name are processed in this browser.
+  const sourceStatusButtons = $$("[data-source-status-choice]");
+  const sourceRiskButtons = $$("[data-source-risk-choice]");
+  const sourceSearch = $("[data-source-search]");
   const sourceCards = $$("[data-source-card]");
   const sourceCount = $("[data-source-count]");
   const sourceEmpty = $("[data-source-empty]");
+  let activeSourceStatus = "all";
+  let activeSourceRisk = "all";
 
   function filterSources() {
-    const status = sourceStatusFilter?.value || "all";
-    const risk = sourceRiskFilter?.value || "all";
+    const query = (sourceSearch?.value || "").trim().toLocaleLowerCase("pt-BR");
     let visible = 0;
     sourceCards.forEach(card => {
-      const statusMatches = status === "all" || card.dataset.sourceStatus === status;
-      const riskMatches = risk === "all" || card.dataset.sourceRisk === risk;
-      const show = statusMatches && riskMatches;
+      const statusMatches = activeSourceStatus === "all" || card.dataset.sourceStatus === activeSourceStatus;
+      const riskMatches = activeSourceRisk === "all" || card.dataset.sourceRisk === activeSourceRisk;
+      const nameMatches = !query || (card.dataset.sourceName || card.textContent || "").toLocaleLowerCase("pt-BR").includes(query);
+      const show = statusMatches && riskMatches && nameMatches;
       card.hidden = !show;
       if (!show) card.open = false;
       if (show) visible += 1;
@@ -472,8 +567,51 @@
     if (sourceCount) sourceCount.textContent = visible + (visible === 1 ? " fonte" : " fontes");
     if (sourceEmpty) sourceEmpty.hidden = visible !== 0;
   }
-  sourceStatusFilter?.addEventListener("change", filterSources);
-  sourceRiskFilter?.addEventListener("change", filterSources);
+  sourceStatusButtons.forEach(button => button.addEventListener("click", () => {
+    activeSourceStatus = button.dataset.sourceStatusChoice || "all";
+    sourceStatusButtons.forEach(item => {
+      const selected = item === button;
+      item.classList.toggle("is-active", selected);
+      item.setAttribute("aria-pressed", String(selected));
+    });
+    filterSources();
+  }));
+  sourceRiskButtons.forEach(button => button.addEventListener("click", () => {
+    activeSourceRisk = button.dataset.sourceRiskChoice || "all";
+    sourceRiskButtons.forEach(item => {
+      const selected = item === button;
+      item.classList.toggle("is-active", selected);
+      item.setAttribute("aria-pressed", String(selected));
+    });
+    filterSources();
+  }));
+  sourceSearch?.addEventListener("input", filterSources);
+  const initialSourceStatus = new URLSearchParams(window.location.search).get("status");
+  const initialSourceButton = initialSourceStatus ? $("[data-source-status-choice='" + initialSourceStatus + "']") : null;
+  if (initialSourceButton) initialSourceButton.click();
+  else filterSources();
+
+  // Native details preserve keyboard operation; the body is presented as a slide-over.
+  function closeSourceDrawer(details) {
+    if (!details) return;
+    details.open = false;
+    $("summary", details)?.focus();
+  }
+  $$("[data-source-close]").forEach(button => button.addEventListener("click", () => {
+    closeSourceDrawer(button.closest("details.source-card"));
+  }));
+  sourceCards.forEach(card => card.addEventListener("toggle", () => {
+    if (card.open) {
+      sourceCards.forEach(other => { if (other !== card) other.open = false; });
+      $("[data-source-close]:not(.source-drawer-backdrop)", card)?.focus();
+    }
+  }));
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      const openDrawer = sourceCards.find(card => card.open);
+      if (openDrawer) closeSourceDrawer(openDrawer);
+    }
+  });
 
   // Copy exact endpoint shown in the source catalog.
   $$("[data-copy-target]").forEach(button => button.addEventListener("click", async () => {
