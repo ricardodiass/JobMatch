@@ -1191,3 +1191,25 @@ input[type="file"]::file-selector-button { min-height: 30px; padding: 0 10px; ma
     transition-duration: .01ms !important;
   }
 }
+
+/* Light-mode semantic text contrast refinements. */
+:root[data-theme="light"] .source-state-ok,
+:root[data-theme="light"] .journey-complete,
+:root[data-theme="light"] .availability-active,
+:root[data-theme="light"] .risk-low { color: #047857; }
+:root[data-theme="light"] .source-state-stop,
+:root[data-theme="light"] .availability-closed,
+:root[data-theme="light"] .risk-high { color: #be123c; }
+:root[data-theme="light"] .source-state-pending,
+:root[data-theme="light"] .risk-medium { color: #92400e; }
+:root[data-theme="light"] .source-links a,
+:root[data-theme="light"] .text-link,
+:root[data-theme="light"] .job-link,
+:root[data-theme="light"] .journey-list li > a,
+:root[data-theme="light"] .filter-pill.is-active { color: #4338ca; }
+:root[data-theme="light"] .filter-pill.is-active span { color: #3730a3; }
+:root[data-theme="light"] .profile-state-approved { color: #047857; }
+:root[data-theme="light"] .profile-state-pending { color: #92400e; }
+:root[data-theme="light"] .match-explanation-body .recruiter-signal { color: #92400e; }
+:root[data-theme="light"] .source-blocked-reason { color: #be123c; }
+:root[data-theme="light"] .source-pending-reason { color: #92400e; }

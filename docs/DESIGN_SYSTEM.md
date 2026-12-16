@@ -1,79 +1,88 @@
-# Sistema visual do JobMatch
+# Design system — JobMatch
 
-## Direção
+## Direção do produto
 
-Interface editorial e objetiva. O percurso é Perfil → Revisão e aprovação → Fontes → Oportunidades. Estados de funcionalidades não implementadas permanecem informativos, sem simular ações.
+**Modern high-craft SaaS** com uma composição em Bento Grid, sidebar enxuta, header contextual e cards de leitura rápida. A interface prioriza a informação sem criar ações fictícias: compatibilidade é calculada somente a partir dos dados armazenados, e a pesquisa segue explicitamente em desenvolvimento enquanto os conectores não existem.
 
-Implementação com HTML semântico, Jinja2, CSS moderno e JavaScript leve, sem fontes remotas, bibliotecas pesadas, imagens de terceiros, analytics ou rastreadores.
+A implementação utiliza Jinja2, HTML semântico, CSS e JavaScript nativo. Não adiciona frameworks, fontes remotas, analytics ou rastreadores.
 
-## Tokens
+## Tokens de tema
 
-| Token | Claro | Escuro | Uso |
+| Token | Dark | Light | Uso |
 |---|---|---|---|
-| Fundo | #F7F7F2 | #111B16 | Fundo geral |
-| Superfície | #FFFFFF | #1B2922 | Formulários e painéis |
-| Texto primário | #17251F | #F2F4ED | Títulos e conteúdo |
-| Texto secundário | #526157 | #C0CBC1 | Ajuda e descrições |
-| Texto terciário | #59685D | #AAB8AC | Rótulos |
-| Borda | #C5CEC5 | #405047 | Divisores e controles |
-| Azul | #2946B8 | #AAB9FF | Ações e links |
-| Verde-oliva | #536A16 | #D9FF43 | Acento editorial |
-| Sucesso | #17643A | #8BD4A5 | Aprovação |
-| Aviso | #805000 | #F3CB79 | Pendências |
-| Erro | #963B32 | #FF9D87 | Erros |
-| Informação | #244D85 | #A6C9FF | Orientações |
-| Bloqueado | #8B2F2A | #FF9D87 | Fonte desautorizada |
+| Fundo | #0B0E14 | #F8FAFC | Fundo principal |
+| Superfície | #121722 | #FFFFFF | Cards, sidebar e controles |
+| Superfície elevada | #161C2A → #121722 | #FFFFFF → #FBFCFF | Cards e painéis |
+| Hover | #1A2233 | #F4F6FF | Superfície interativa |
+| Texto primário | #F8FAFC | #111827 | Títulos e conteúdo |
+| Texto secundário | #94A3B8 | #475569 | Descrições e labels |
+| Texto terciário | #64748B | #64748B | Metadados |
+| Borda | rgba(255,255,255,.08) | #E2E8F0 | Hairline padrão |
+| Borda hover | rgba(129,140,248,.35) | #C7D2FE | Realce |
+| Indigo | #6366F1 | #6366F1 | Identidade e estados ativos |
+| Violeta | #8B5CF6 | #8B5CF6 | Acento |
+| Excelente (85%+) | #10B981 | #047857 em texto | Match alto |
+| Bom (65–84%) | #3B82F6 | #1D4ED8 em texto | Match intermediário |
+| Regular (<65%) | #F59E0B | #92400E em texto | Match abaixo do ideal |
+| Skill faltante | #F43F5E suave | #BE123C em texto | Alertas de requisito |
 
-### Contraste de texto sobre branco
-
-Razões de contraste calculadas para os tokens do tema claro, arredondadas a duas casas. Todos os pares abaixo passam o mínimo WCAG AA de 4,5:1 para texto normal.
-
-| Primeiro plano | Contraste |
-|---|---:|
-| Texto primário #17251F | 15,90:1 |
-| Texto secundário #526157 | 6,55:1 |
-| Texto terciário #59685D | 5,89:1 |
-| Azul #2946B8 | 7,89:1 |
-| Sucesso #17643A | 7,19:1 |
-| Aviso #805000 | 6,85:1 |
-| Erro #963B32 | 7,07:1 |
-| Informação #244D85 | 8,48:1 |
-| Bloqueado #8B2F2A | 8,27:1 |
-
-Estados usam rótulos e símbolos além da cor. Contrastes de componentes e todos os pares do tema escuro ainda precisam de auditoria completa em navegador.
+A CTA combina indigo e violeta com tons ajustados para manter legibilidade do texto branco. A semântica do match usa cores, percentuais e rótulos — não somente cor.
 
 ## Tipografia
 
-- Corpo: Inter, com fallbacks Avenir Next, Avenir, Segoe UI e sans-serif.
-- Destaques: Georgia / Times New Roman em itálico.
-- Endpoints e detalhes técnicos: fonte monoespaçada do sistema.
-- Escala fluida via clamp(), títulos com text-wrap: balance e parágrafos com text-wrap: pretty.
-- Letter-spacing de títulos limitado a -0.02em.
+- Interface e títulos: Inter, com fallback Avenir Next, Avenir e Segoe UI.
+- Acentos editoriais: Georgia em itálico, usada pontualmente.
+- Porcentagens, contadores e números: font-variant-numeric: tabular-nums.
+- Títulos com letter-spacing: -0.02em e pesos entre 600 e 750.
+- Endpoints e dados técnicos: pilha monoespaçada do sistema.
 
-## Espaçamento e layout
+## Escala e superfícies
 
-- Unidade base de 4 px; passos recorrentes de 8 px.
-- Container principal máximo de 1240 px.
-- Breakpoints: 1024 px, 760 px e 420 px, com composição fluida para 360, 390, 768, 1024 e 1440 px.
-- Alvos de botões com altura mínima de 44 px; foco visível e estado desabilitado perceptível.
+- Espaçamento em múltiplos de 4 px, com passos recorrentes de 8 px.
+- Cards principais com raio de 16 px; controles com 12 px; tags e badges em pill.
+- Gaps de 14–24 px em grids e espaçamento interno de 16–24 px.
+- Bordas hairline e sombras de baixa intensidade no tema claro.
+- No tema escuro, superfícies elevadas usam gradientes discretos e linha interna sutil; o preto puro não é utilizado.
+- Transições de 200 ms com curva cubic-bezier(0.16, 1, 0.3, 1); hover eleva cards interativos em 2 px.
+- Breakpoints: 1240 px, 1020 px, 820 px, 640 px e 390 px.
 
-## Acessibilidade implementada
+## Componentes
 
-- Link para pular ao conteúdo, landmarks header/nav/main/footer e aria-current na navegação.
-- Menu móvel com aria-expanded; alternância de tema com nome acessível.
-- Stepper visual, etapas anunciadas pelo foco na legenda e validação inline.
-- Erros com role=alert; estado de mensagens/toasts com aria-live.
-- Upload associado a label, acessível por teclado e por arrastar/soltar.
-- Filtros e accordions nativos de teclado; retorno anunciado ao copiar endpoint.
-- Foco visível, informação de status com texto e símbolo, tema do sistema e alternância manual.
-- Respeito a prefers-reduced-motion.
+### Shell
+- Sidebar fixa no desktop com estado ativo em fundo suave e indicador lateral.
+- No mobile, sidebar recolhível com backdrop.
+- Header contextual com estado de perfil, tema e pesquisa local de matches.
+- Atalho ⌘K / Ctrl+K direciona o foco ao campo de pesquisa.
 
-## Limites e pendências do MVP
+### Métricas
+- Quatro KPIs: vagas armazenadas, compatibilidades calculadas, matches de 85%+ e fontes aptas.
+- Não exibe variações percentuais, porque ainda não existe uma série temporal comparável.
 
-- O rascunho usa localStorage para campos textuais; o arquivo de currículo nunca entra nesse armazenamento.
-- O formulário continua enviando todos os campos em uma requisição para manter o contrato do backend.
-- Pesquisa manual e automática continuam sem conectores de coleta implementados.
-- A fonte só pode ser aprovada com robots.txt permitido no endpoint exato e confirmações manuais existentes no backend.
-- O MVP salva uma confirmação conjunta de documentação e Termos; não registra provas independentes por subitem.
-- Não há formulário de credenciais no catálogo. Segredos não devem ser armazenados em campos improvisados.
-- Auditoria com leitores de tela, Lighthouse e testes reais em dispositivos continua pendente; não declarar conformidade integral WCAG 2.2 AA antes desses testes.
+### Match cards
+- Anel SVG com score real persistido.
+- Excelente: 85% ou mais; bom: 65% a 84%; regular: abaixo de 65%.
+- Exibe requisitos identificados e pontos a desenvolver vindos do resultado salvo.
+- Metadados só aparecem quando há valor no registro.
+- A ação principal usa o link de candidatura existente; não há botão de favorito porque o modelo ainda não possui persistência para isso.
+- Busca e filtros por faixa atuam somente no conjunto já carregado no navegador; não fazem chamadas de API.
+
+### Catálogo de fontes
+- Acordeões nativos, filtros existentes, links oficiais, estado do robots.txt e ações de revisão.
+- Nenhuma fonte é ativada pelo redesign. Regras de conformidade continuam no backend.
+
+## Estados e acessibilidade
+
+- Link para pular ao conteúdo, landmarks semânticos, aria-current, botões rotulados e foco visível.
+- Menu móvel com aria-expanded; tema com nome acessível.
+- Filtros com aria-pressed; resultados vazios e feedback anunciados por aria-live.
+- Preferência prefers-reduced-motion respeitada.
+- Estados de compatibilidade sempre possuem número e rótulo textual.
+- O backend é server-rendered e não possui carregamento assíncrono das vagas; por isso, não há skeleton falso. Formulários com ações POST exibem feedback de submissão.
+
+## Contratos preservados
+
+O redesign não altera Python, modelos, banco, rotas, requisições, parâmetros de formulário, chamadas à API, critérios de matching ou decisões de conformidade. Não adiciona endpoints, favoritos persistidos, candidaturas ou coleta. Os filtros de matches são puramente client-side.
+
+## Auditoria pendente
+
+Os tokens e os pares de texto principais foram escolhidos para contraste acessível, mas uma declaração formal de WCAG 2.2 AA exige auditoria em navegador, validação de todos os estados e testes com leitores de tela e dispositivos reais. Esses testes ainda precisam ser executados.

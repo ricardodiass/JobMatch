@@ -67,12 +67,8 @@
         <a class="button-primary" href="/">Completar meu perfil <span aria-hidden="true">↗</span></a>
       {% elif not profile_approved %}
         <a class="button-primary" href="/profile/review">Revisar meu perfil <span aria-hidden="true">↗</span></a>
-      {% elif not sources_ready %}
-        <a class="button-primary" href="/sources">Revisar fontes <span aria-hidden="true">↗</span></a>
       {% elif total_postings > 0 %}
         <form action="/dashboard/recalculate" method="post"><button class="button-primary" type="submit">Recalcular compatibilidade <span aria-hidden="true">↗</span></button></form>
-      {% else %}
-        <a class="button-primary" href="/sources">Ver fontes habilitadas <span aria-hidden="true">↗</span></a>
       {% endif %}
       <span class="readiness-note">A coleta real ainda está em desenvolvimento.</span>
     </div>
