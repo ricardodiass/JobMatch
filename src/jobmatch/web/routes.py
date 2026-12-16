@@ -563,7 +563,7 @@ def inspect_source(source_id: int, db: Session = Depends(get_db)) -> RedirectRes
 
 @router.post("/sources/{source_id}/inspect-status")
 def inspect_source_status(source_id: int, db: Session = Depends(get_db)) -> RedirectResponse:
-    """Inspect robots.txt for the exact Jobicy batch-status endpoint without changing feed approval."""
+    """Inspect the Jobicy status endpoint without changing feed approval."""
     source = db.get(JobSource, source_id)
     if source is None:
         return RedirectResponse(url="/sources?error=Fonte%20não%20encontrada", status_code=303)
@@ -585,11 +585,20 @@ def inspect_source_status(source_id: int, db: Session = Depends(get_db)) -> Redi
     db.commit()
 
     if result.allowed:
-        message = "robots.txt permitiu o endpoint de status. A verificação de disponibilidade ficará disponível após a aprovação da fonte."
+        message = (
+            "robots.txt permitiu o endpoint de status. A verificação de disponibilidade "
+            "ficará disponível após a aprovação da fonte."
+        )
     elif result.status == "blocked":
-        message = "O endpoint de status foi bloqueado pelo robots.txt. A busca normal continua independente desta verificação."
+        message = (
+            "O endpoint de status foi bloqueado pelo robots.txt. A busca normal continua "
+            "independente desta verificação."
+        )
     else:
-        message = "Não foi possível validar robots.txt para o endpoint de status. A verificação de disponibilidade permanece desativada."
+        message = (
+            "Não foi possível validar robots.txt para o endpoint de status. A verificação "
+            "de disponibilidade permanece desativada."
+        )
     return RedirectResponse(url=f"/sources?message={quote(message)}", status_code=303)
 
 
