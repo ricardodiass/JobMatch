@@ -180,7 +180,8 @@ def test_automation_ajax_pause_returns_json_without_redirect(
 def test_automation_ajax_validation_error_returns_json(
     automation_client,
 ) -> None:
-    client, _factory = automation_client
+    client, factory = automation_client
+    add_ready_state(factory)
     response = client.post(
         "/dashboard/automation",
         data={"action": "enable", "keywords": ""},
