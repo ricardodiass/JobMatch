@@ -86,6 +86,21 @@ class JobSource(Base):
     terms_reviewed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    status_robots_target_url: Mapped[str] = mapped_column(
+        String(1000), nullable=False, default=""
+    )
+    status_robots_check_status: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="not_checked"
+    )
+    status_robots_checked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    status_robots_checked_path: Mapped[str | None] = mapped_column(
+        String(1000), nullable=True
+    )
+    status_robots_check_details: Mapped[str] = mapped_column(
+        Text, nullable=False, default=""
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -198,6 +213,31 @@ class SearchRun(Base):
     postings_created: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     postings_updated: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     duplicates_detected: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class AvailabilityCheckRun(Base):
+    """Audit record for a manual or scheduled availability refresh."""
+
+    __tablename__ = "availability_check_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    source_id: Mapped[int] = mapped_column(
+        ForeignKey("job_sources.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="queued")
+    requested_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    checked_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    active_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    closed_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    unknown_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    skipped_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
