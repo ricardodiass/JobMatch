@@ -14,7 +14,7 @@
 <section class="dashboard-intro editorial-hero">
   <div class="dashboard-intro-copy">
     <div class="eyebrow"><span class="eyebrow-dot"></span> JOBMATCH <span class="eyebrow-divider">/</span> WORKSPACE</div>
-    <h1>Seu próximo passo<br><em>começa aqui.</em></h1>
+    <h1>Encontre o que combina<br><em>com sua trajetória.</em></h1>
     <p>Conecte sua trajetória às oportunidades certas com análises transparentes e compatibilidade baseada em evidências.</p>
     <div class="hero-actions">
       <a class="button-primary" href="{% if profile_saved and not profile_approved %}/profile/review{% elif not profile_saved %}/{% else %}#manual-search-title{% endif %}">{% if not profile_saved %}Montar meu perfil{% elif not profile_approved %}Revisar meu perfil{% elif jobicy_source_ready %}Buscar oportunidades{% else %}Revisar fontes{% endif %} <span aria-hidden="true">↗</span></a>
