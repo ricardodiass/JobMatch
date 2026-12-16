@@ -25,6 +25,7 @@ from jobmatch.services.profile_input import (
 )
 from jobmatch.services.profile_matcher import recalculate_profile_matches
 from jobmatch.services.resume_parser import extract_resume_text
+from jobmatch.services.robots_inspector import inspect_robots_policy
 from jobmatch.services.source_policy import (
     CollectionBlockedError,
     ensure_source_collection_allowed,
