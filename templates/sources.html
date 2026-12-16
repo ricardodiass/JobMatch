@@ -32,10 +32,13 @@
     'Os Termos não permitem scraping HTML. Nenhum contorno será tentado.'
   ]
 } %}
-<section class="editorial-heading sources-heading">
-  <div class="editorial-copy"><div class="eyebrow"><span class="eyebrow-dot"></span> REDE DE INTEGRAÇÕES <span class="eyebrow-divider">/ 03</span></div>
-    <h1>Boas oportunidades começam com boas fontes.</h1><p>Cada integração passa por revisão técnica e de uso antes de qualquer consulta. Transparência também faz parte da compatibilidade.</p></div>
-  <span class="editorial-aside-note">CATÁLOGO<br><strong>{{ "%02d"|format(sources|length) }}</strong></span>
+<section class="hero hero-sources">
+  <div class="hero-copy-block">
+    <div class="eyebrow"><span class="eyebrow-line"></span> REDE DE INTEGRAÇÕES <span class="eyebrow-index">/ 03</span></div>
+    <h1>Boas oportunidades começam com <em>boas fontes.</em></h1>
+    <p class="hero-copy">Cada integração passa por revisão técnica e de uso antes de qualquer consulta. Transparência também faz parte do match.</p>
+  </div>
+  <div class="source-count-art" aria-hidden="true"><span>{{ sources|length }}</span><small>FONTES<br>NO CATÁLOGO</small></div>
 </section>
 
 {% if message %}<div class="notice success" role="status">{{ message }}</div>{% endif %}
@@ -60,22 +63,13 @@
     <span class="directory-total">{{ sources|length }} <small>CATÁLOGO</small></span>
   </div>
 
-  <div class="source-toolbar" aria-label="Filtros do catálogo de fontes">
-    <div class="source-filter-group" role="group" aria-label="Filtrar fontes por situação">
-      <span class="filter-label">SITUAÇÃO</span>
-      <button type="button" class="segmented-filter is-active" data-source-status-choice="all" aria-pressed="true">Todas</button>
-      <button type="button" class="segmented-filter" data-source-status-choice="enabled" aria-pressed="false">Habilitadas</button>
-      <button type="button" class="segmented-filter" data-source-status-choice="pending" aria-pressed="false">Pendentes</button>
-      <button type="button" class="segmented-filter" data-source-status-choice="blocked" aria-pressed="false">Bloqueadas</button>
-    </div>
-    <div class="source-filter-group" role="group" aria-label="Filtrar fontes por risco">
-      <span class="filter-label">RISCO</span>
-      <button type="button" class="segmented-filter is-active" data-source-risk-choice="all" aria-pressed="true">Todos</button>
-      <button type="button" class="segmented-filter" data-source-risk-choice="low" aria-pressed="false">Baixo</button>
-      <button type="button" class="segmented-filter" data-source-risk-choice="medium" aria-pressed="false">Moderado</button>
-      <button type="button" class="segmented-filter" data-source-risk-choice="high" aria-pressed="false">Alto</button>
-    </div>
-    <label class="source-search-control" for="source-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input id="source-search" type="search" data-source-search placeholder="Buscar fonte no catálogo..." autocomplete="off"></label>
+  <div class="source-filters" aria-label="Filtros de fontes">
+    <label for="source-status-filter">Situação
+      <select id="source-status-filter" data-source-status-filter><option value="all">Todas</option><option value="pending">Pendentes</option><option value="enabled">Habilitadas</option><option value="blocked">Bloqueadas</option></select>
+    </label>
+    <label for="source-risk-filter">Risco
+      <select id="source-risk-filter" data-source-risk-filter><option value="all">Todos os níveis</option><option value="low">Baixo</option><option value="medium">Moderado</option><option value="high">Alto</option></select>
+    </label>
     <span class="filter-result" data-source-count aria-live="polite">{{ sources|length }} fontes</span>
   </div>
 
@@ -83,7 +77,7 @@
     <div class="source-list" data-source-list>
       {% for source in sources %}
         {% set card_status = 'enabled' if source.enabled and source.compliance_status == 'approved' else 'blocked' if source.compliance_status == 'blocked_by_robots' else 'pending' %}
-        <details class="source-card" id="source-{{ source.id }}" data-source-card data-source-name="{{ source.name|lower }}" data-source-status="{{ card_status }}" data-source-risk="{{ source.risk_level }}">
+        <details class="source-card" data-source-card data-source-status="{{ card_status }}" data-source-risk="{{ source.risk_level }}">
           <summary class="source-summary">
             <span class="source-ordinal">{{ "%02d"|format(loop.index) }}</span>
             <span class="source-identity"><strong>{{ source.name }}</strong><small>{{ source.access_method|upper }} · {% if source.risk_level == 'low' %}RISCO BAIXO{% elif source.risk_level == 'high' %}RISCO ALTO{% else %}RISCO MODERADO{% endif %}</small></span>
@@ -94,9 +88,7 @@
             <span class="source-risk risk-{{ source.risk_level }}">{% if source.risk_level == 'low' %}Risco baixo{% elif source.risk_level == 'high' %}Risco alto{% else %}Risco moderado{% endif %}</span>
             <span class="source-expand" aria-hidden="true">+</span>
           </summary>
-          <button type="button" class="source-drawer-backdrop" data-source-close aria-label="Fechar auditoria da fonte {{ source.name }}"></button>
-          <div class="source-card-body" role="dialog" aria-modal="true" aria-label="Auditoria de {{ source.name }}">
-            <div class="source-drawer-header"><div><span class="mono-label">AUDITORIA / {{ "%02d"|format(loop.index) }}</span><h2>{{ source.name }}</h2><p>{{ source.access_method|upper }} · {% if source.risk_level == 'low' %}Risco baixo{% elif source.risk_level == 'high' %}Risco alto{% else %}Risco moderado{% endif %}</p></div><button type="button" class="icon-button" data-source-close aria-label="Fechar auditoria">×</button></div>
+          <div class="source-card-body">
             {% if source.compliance_status == 'blocked_by_robots' %}
               <div class="source-blocked-reason" role="note"><strong>Fonte bloqueada — não habilitar.</strong><p>O robots.txt desautoriza o endpoint configurado. O JobMatch não fará coleta por esse caminho nem tentará contornar a restrição.</p></div>
             {% elif source.compliance_status == 'robots_check_error' %}
