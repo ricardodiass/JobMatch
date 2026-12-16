@@ -62,6 +62,8 @@
   {% endif %}
 {% endif %}
 {% if availability_error %}<div class="notice error" role="alert">{{ availability_error }}</div>{% endif %}
+{% if automation_error %}<div class="notice error" role="alert">{{ automation_error }}</div>{% endif %}
+{% if automation_message %}<div class="notice success" role="status">{{ automation_message }}</div>{% endif %}
 {% if availability_run %}
   {% if availability_run.status == 'completed' %}
     <div class="notice success" role="status">Verificação concluída: {{ availability_run.checked_count }} vaga(s) conferida(s), {{ availability_run.active_count }} ativa(s), {{ availability_run.closed_count }} encerrada(s), {{ availability_run.unknown_count }} sem confirmação e {{ availability_run.skipped_count }} ID(s) ignorado(s).</div>
@@ -186,6 +188,94 @@
       {% endif %}
     {% endif %}
     <div class="automatic-search-note"><span class="status-dot status-dot-blue" aria-hidden="true"></span><strong>Pesquisa automática</strong><span>Planejada para uma próxima etapa; ainda não está ativa.</span></div>
+  </article>
+</section>
+
+<section class="automation-section" id="automation" aria-labelledby="automation-title">
+  <article class="journey-card automation-card">
+    <div class="journey-heading automation-heading">
+      <div>
+        <span class="section-kicker">MONITORAMENTO</span>
+        <h2 id="automation-title">Pesquisa automática</h2>
+        <p>O JobMatch consulta as palavras-chave abaixo em um único ciclo, respeitando o intervalo mínimo de uma hora.</p>
+      </div>
+      {% if automation_settings.enabled %}
+        <span class="automation-state automation-state-on"><span></span> Ativa</span>
+      {% else %}
+        <span class="automation-state automation-state-off"><span></span> Pausada</span>
+      {% endif %}
+    </div>
+
+    <div class="automation-config-grid">
+      <div class="automation-config">
+        <span class="automation-label">FREQUÊNCIA</span>
+        <strong>Uma vez por hora, no máximo</strong>
+        <small>Primeira execução em até um minuto após ativar.</small>
+      </div>
+      <div class="automation-config">
+        <span class="automation-label">ESCOPO</span>
+        <strong>Até 6 palavras-chave</strong>
+        <small>Até 2 páginas da Jobicy por palavra-chave.</small>
+      </div>
+      <div class="automation-config">
+        <span class="automation-label">ÚLTIMO CICLO</span>
+        <strong>{% if automation_settings.last_run_at %}{{ automation_settings.last_run_at.strftime('%d/%m/%Y às %H:%M') }} UTC{% else %}Ainda não executado{% endif %}</strong>
+        <small>{% if automation_settings.last_run_status == 'running' %}Em execução{% elif automation_settings.last_run_status == 'completed' %}Concluído{% elif automation_settings.last_run_status == 'partial' %}Concluído com falhas{% elif automation_settings.last_run_status == 'failed' %}Falhou{% elif automation_settings.last_run_status == 'blocked' %}Bloqueado por pré-requisito{% else %}Aguardando ativação{% endif %}</small>
+      </div>
+    </div>
+
+    {% if automation_settings.last_run_summary %}
+      <p class="automation-summary">{{ automation_settings.last_run_summary }}</p>
+    {% endif %}
+
+    {% if not profile_approved %}
+      <div class="automation-gate">Aprove seu perfil profissional para habilitar a pesquisa automática.</div>
+    {% elif not jobicy_source_ready %}
+      <div class="automation-gate">Aprove e habilite a fonte Jobicy na tela <a href="/sources">Fontes</a> antes de ativar a automação.</div>
+    {% endif %}
+
+    {% if automation_settings.enabled %}
+      <form class="automation-form" action="/dashboard/automation" method="post">
+        <label for="automation-keywords">Palavras-chave, uma por linha</label>
+        <textarea id="automation-keywords" name="keywords" rows="4" maxlength="500" required>{{ automation_settings.keywords|join('\n') }}</textarea>
+        <div class="automation-actions">
+          <button class="button-primary" type="submit" name="action" value="enable">Salvar termos e manter ativa</button>
+          <button class="button-secondary" type="submit" name="action" value="disable" formnovalidate>Pausar automação</button>
+        </div>
+      </form>
+    {% else %}
+      <form class="automation-form" action="/dashboard/automation" method="post">
+        <label for="automation-keywords">Palavras-chave, uma por linha</label>
+        <textarea id="automation-keywords" name="keywords" rows="4" maxlength="500" required>{{ automation_settings.keywords|join('\n') }}</textarea>
+        <button class="button-primary" type="submit" name="action" value="enable" {% if not profile_approved or not jobicy_source_ready %}disabled{% endif %}>Ativar pesquisa automática ↗</button>
+      </form>
+    {% endif %}
+    <p class="automation-footnote">A automação roda enquanto o JobMatch estiver aberto. Ela não executa pesquisas se o perfil ou a fonte perderem aprovação. A primeira coleta automática não substitui a busca manual de teste.</p>
+  </article>
+
+  <article class="journey-card automation-history-card">
+    <div class="journey-heading">
+      <div><span class="section-kicker">HISTÓRICO</span><h2>Execuções automáticas</h2></div>
+      <span class="journey-count">{{ scheduled_runs|length }}<small>/ 8</small></span>
+    </div>
+    {% if scheduled_runs %}
+      <div class="automation-history-list">
+        {% for run in scheduled_runs %}
+          <div class="automation-history-row">
+            <div>
+              <strong>{{ run.query_parameters.get('tag', 'Consulta automática') }}</strong>
+              <small>{% if run.created_at %}{{ run.created_at.strftime('%d/%m/%Y às %H:%M') }}{% endif %}</small>
+            </div>
+            <div class="automation-history-result">
+              <span class="automation-run-state automation-run-{{ run.status }}">{{ run.status|title }}</span>
+              <small>{{ run.records_received }} anúncio(s) · {{ run.postings_created }} novo(s)</small>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="automation-history-empty">Nenhum ciclo automático foi executado. As buscas manuais continuam aparecendo normalmente no painel de resultados.</p>
+    {% endif %}
   </article>
 </section>
 
