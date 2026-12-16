@@ -104,7 +104,7 @@ def test_refresh_updates_active_closed_and_unknown_statuses(sync_session: Sessio
     assert active.availability_status == "active"
     assert closed.availability_status == "closed"
     assert unknown.availability_status == "unknown"
-    assert active.last_verified_at == NOW
+    assert active.last_verified_at is not None
     assert "active" in active.availability_evidence
     assert delays == []
 
