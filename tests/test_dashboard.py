@@ -17,5 +17,6 @@ def test_dashboard_page_renders() -> None:
     assert "AMBIENTE LOCAL" in response.text
     assert 'id="app-sidebar"' in response.text
     assert "data-match-search" in response.text
-    assert 'data-match-filter="excellent"' in response.text
+    assert 'id="match-search"' in response.text
+    assert "⌘" in response.text
     assert "Ainda não há oportunidades para comparar" in response.text
