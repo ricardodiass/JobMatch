@@ -1,0 +1,257 @@
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from jobmatch.database import Base
+from jobmatch.models import AutomationSettings, JobSource, Profile
+from jobmatch.services.scheduled_search import (
+    ensure_automation_settings,
+    normalize_automation_keywords,
+    run_scheduled_search_cycle,
+)
+
+NOW = datetime.now(UTC)
+
+
+@pytest.fixture
+def automation_session_factory():
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    try:
+        yield factory
+    finally:
+        engine.dispose()
+
+
+def seed_ready_automation(session: Session, *, enabled: bool = True) -> None:
+    session.add(
+        Profile(
+            github_url="https://github.com/example",
+            career_goal="Python e infraestrutura",
+            desired_level="junior",
+            work_mode="remoto",
+            locations="Brasil",
+            priorities="Python Linux DevOps",
+            resume_original_name="cv.pdf",
+            resume_stored_name="cv.pdf",
+            review_status="approved",
+        )
+    )
+    session.add(
+        JobSource(
+            name="Jobicy",
+            access_method="api",
+            base_url="https://jobicy.com/api/jobs",
+            documentation_url="https://jobicy.com/jobs-rss-feed",
+            terms_url="https://jobicy.com/jobs-rss-feed#fair-use",
+            robots_url="https://jobicy.com/robots.txt",
+            robots_target_url="https://jobicy.com/api/jobs",
+            compliance_status="approved",
+            enabled=True,
+            last_compliance_check_at=NOW,
+            robots_check_status="allowed",
+            robots_checked_at=NOW,
+            robots_checked_path="https://jobicy.com/api/jobs",
+            terms_reviewed_at=NOW,
+        )
+    )
+    session.add(
+        AutomationSettings(
+            id=1,
+            enabled=enabled,
+            keywords=["python", "devops"],
+        )
+    )
+    session.commit()
+
+
+def test_automation_settings_are_created_disabled_by_default(
+    automation_session_factory,
+) -> None:
+    with automation_session_factory() as session:
+        automation = ensure_automation_settings(session)
+        session.commit()
+
+        assert automation.enabled is False
+        assert automation.keywords == ["python", "backend", "devops", "linux"]
+        assert automation.last_run_status == "never"
+
+
+def test_keyword_normalization_deduplicates_and_limits_terms() -> None:
+    assert normalize_automation_keywords(
+        [" Python ", "python", "DevOps", "", "Linux"]
+    ) == ["Python", "DevOps", "Linux"]
+
+    with pytest.raises(ValueError, match="entre 1 e 6"):
+        normalize_automation_keywords([])
+
+    with pytest.raises(ValueError, match="entre 1 e 6"):
+        normalize_automation_keywords(
+            ["python", "backend", "devops", "linux", "cloud", "security", "network"]
+        )
+
+
+def test_scheduled_cycle_runs_terms_and_respects_one_hour_interval(
+    automation_session_factory,
+    tmp_path: Path,
+) -> None:
+    with automation_session_factory() as session:
+        seed_ready_automation(session)
+
+    profile_path = tmp_path / "profile.yaml"
+    profile_path.write_text("profile_status: approved\n", encoding="utf-8")
+    calls = []
+    delays = []
+
+    def fake_runner(session, *, profile_path, filters, max_pages, now, triggered_by):
+        calls.append((filters["tag"], max_pages, triggered_by))
+        return SimpleNamespace(
+            records_received=3,
+            postings_created=2,
+            postings_updated=1,
+        )
+
+    result = run_scheduled_search_cycle(
+        session_factory=automation_session_factory,
+        profile_path=profile_path,
+        now=NOW,
+        search_runner=fake_runner,
+        sleeper=delays.append,
+    )
+
+    assert result == "completed"
+    assert calls == [
+        ("python", 2, "scheduled"),
+        ("devops", 2, "scheduled"),
+    ]
+    assert delays == [1.0]
+
+    with automation_session_factory() as session:
+        automation = session.get(AutomationSettings, 1)
+        assert automation is not None
+        assert automation.last_run_status == "completed"
+        assert automation.last_run_at is not None
+        assert automation.last_run_summary == (
+            "2/2 consultas concluídas; 6 anúncios recebidos; "
+            "4 novos; 2 atualizados; 0 falha(s)."
+        )
+
+    result = run_scheduled_search_cycle(
+        session_factory=automation_session_factory,
+        profile_path=profile_path,
+        now=NOW + timedelta(minutes=59),
+        search_runner=fake_runner,
+        sleeper=lambda _delay: None,
+    )
+    assert result == "not_due"
+    assert len(calls) == 2
+
+    result = run_scheduled_search_cycle(
+        session_factory=automation_session_factory,
+        profile_path=profile_path,
+        now=NOW + timedelta(hours=1, minutes=1),
+        search_runner=fake_runner,
+        sleeper=lambda _delay: None,
+    )
+    assert result == "completed"
+    assert len(calls) == 4
+
+
+def test_automatic_search_does_nothing_when_disabled(
+    automation_session_factory,
+    tmp_path: Path,
+) -> None:
+    with automation_session_factory() as session:
+        seed_ready_automation(session, enabled=False)
+
+    def unexpected_runner(*_args, **_kwargs):
+        pytest.fail("A automação desativada não deve consultar fontes externas.")
+
+    result = run_scheduled_search_cycle(
+        session_factory=automation_session_factory,
+        profile_path=tmp_path / "profile.yaml",
+        now=NOW,
+        search_runner=unexpected_runner,
+        sleeper=lambda _delay: None,
+    )
+
+    assert result == "disabled"
+
+
+def test_automatic_search_is_blocked_when_source_is_not_approved(
+    automation_session_factory,
+    tmp_path: Path,
+) -> None:
+    with automation_session_factory() as session:
+        seed_ready_automation(session)
+        source = session.scalar(select(JobSource).where(JobSource.name == "Jobicy"))
+        assert source is not None
+        source.enabled = False
+        session.commit()
+
+    def unexpected_runner(*_args, **_kwargs):
+        pytest.fail("A fonte desabilitada não deve provocar consulta.")
+
+    result = run_scheduled_search_cycle(
+        session_factory=automation_session_factory,
+        profile_path=tmp_path / "profile.yaml",
+        now=NOW,
+        search_runner=unexpected_runner,
+        sleeper=lambda _delay: None,
+    )
+
+    assert result == "blocked"
+    with automation_session_factory() as session:
+        automation = session.get(AutomationSettings, 1)
+        assert automation is not None
+        assert automation.last_run_at is None
+        assert automation.last_run_status == "blocked"
+
+
+def test_automatic_search_records_partial_failures(
+    automation_session_factory,
+    tmp_path: Path,
+) -> None:
+    with automation_session_factory() as session:
+        seed_ready_automation(session)
+
+    profile_path = tmp_path / "profile.yaml"
+    profile_path.write_text("profile_status: approved\n", encoding="utf-8")
+    calls = []
+
+    def fake_runner(session, *, filters, **_kwargs):
+        calls.append(filters["tag"])
+        if filters["tag"] == "devops":
+            raise RuntimeError("API temporariamente indisponível")
+        return SimpleNamespace(
+            records_received=1,
+            postings_created=1,
+            postings_updated=0,
+        )
+
+    result = run_scheduled_search_cycle(
+        session_factory=automation_session_factory,
+        profile_path=profile_path,
+        now=NOW,
+        search_runner=fake_runner,
+        sleeper=lambda _delay: None,
+    )
+
+    assert result == "partial"
+    assert calls == ["python", "devops"]
+    with automation_session_factory() as session:
+        automation = session.get(AutomationSettings, 1)
+        assert automation is not None
+        assert automation.last_run_status == "partial"
+        assert "1 falha(s)" in automation.last_run_summary
+        assert "API temporariamente indisponível" in automation.last_run_summary
