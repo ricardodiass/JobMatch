@@ -82,6 +82,7 @@ def test_dashboard_renders_real_match_card_and_skills() -> None:
             education_requirements=[],
             availability_status="active",
             recruiter_signal_status="unknown",
+            raw_payload={"jobType": ["Internship"]},
         )
         session.add(posting)
         session.flush()
@@ -119,5 +120,6 @@ def test_dashboard_renders_real_match_card_and_skills() -> None:
     assert "Desenvolvedor Backend Júnior" in response.text
     assert "Python" in response.text
     assert "Kubernetes" in response.text
+    assert "Internship" in response.text
     assert "Ver candidatura" in response.text
     assert "https://jobs.example.com/apply/backend-001" in response.text
