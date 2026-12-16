@@ -61,6 +61,14 @@
     <div class="notice error" role="alert">A busca terminou com status {{ search_run.status }}. {{ search_run.error_message or 'Consulte os detalhes da execução.' }}</div>
   {% endif %}
 {% endif %}
+{% if availability_error %}<div class="notice error" role="alert">{{ availability_error }}</div>{% endif %}
+{% if availability_run %}
+  {% if availability_run.status == 'completed' %}
+    <div class="notice success" role="status">Verificação concluída: {{ availability_run.checked_count }} vaga(s) conferida(s), {{ availability_run.active_count }} ativa(s), {{ availability_run.closed_count }} encerrada(s), {{ availability_run.unknown_count }} sem confirmação e {{ availability_run.skipped_count }} ID(s) ignorado(s).</div>
+  {% else %}
+    <div class="notice error" role="alert">A verificação terminou com status {{ availability_run.status }}. {{ availability_run.error_message or 'Consulte os detalhes da execução.' }}</div>
+  {% endif %}
+{% endif %}
 
 <section class="overview-bento" aria-label="Estado do JobMatch">
   <article class="readiness-card">
@@ -166,6 +174,16 @@
         <button class="button-primary" type="submit" data-loading-label="Pesquisando…">Buscar vagas ↗</button>
       </form>
       <p class="manual-search-footnote">Até 3 páginas por busca. A API pública da Jobicy lista vagas remotas recentes; a presença no feed não confirma que uma vaga continua aberta.</p>
+    {% endif %}
+    {% if total_postings > 0 %}
+      {% if status_check_ready %}
+        <form class="availability-check-action" action="/dashboard/verify-statuses" method="post" data-loading-form>
+          <span>As vagas salvas podem ter mudado de status desde a última busca.</span>
+          <button class="button-secondary" type="submit" data-loading-label="Verificando vagas…">Verificar disponibilidade das vagas ↻</button>
+        </form>
+      {% else %}
+        <p class="manual-search-footnote">Para verificar se as vagas continuam abertas, confira também o robots.txt do endpoint de status em <a href="/sources">Fontes</a>.</p>
+      {% endif %}
     {% endif %}
     <div class="automatic-search-note"><span class="status-dot status-dot-blue" aria-hidden="true"></span><strong>Pesquisa automática</strong><span>Planejada para uma próxima etapa; ainda não está ativa.</span></div>
   </article>
