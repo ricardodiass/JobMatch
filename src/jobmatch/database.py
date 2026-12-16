@@ -77,12 +77,12 @@ def ensure_sqlite_source_review_columns(target_engine: Engine = engine) -> None:
 def init_db() -> None:
     """Create current tables and apply additive SQLite compatibility updates."""
     from jobmatch.models import (  # noqa: F401
+        AvailabilityCheckRun,
         JobMatchResult,
         JobPosting,
         JobSource,
         Profile,
         SearchRun,
-        AvailabilityCheckRun,
     )
 
     Base.metadata.create_all(bind=engine)
