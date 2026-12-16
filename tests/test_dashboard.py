@@ -27,7 +27,10 @@ def test_dashboard_page_renders() -> None:
     assert "data-match-search" in response.text
     assert 'id="match-search"' in response.text
     assert "⌘" in response.text
-    assert "Ainda não há oportunidades para comparar" in response.text
+    assert "Nenhuma vaga de demonstração é exibida" in response.text
+    assert "readiness-pipeline" in response.text
+    assert "TELEMETRIA LOCAL" in response.text
+    assert "overview-bento" not in response.text
 
 
 def test_dashboard_renders_real_match_card_and_skills() -> None:
