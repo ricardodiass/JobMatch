@@ -56,6 +56,8 @@
 - [ ] Plano de evolução profissional
 - [ ] Sugestões de ajustes de currículo por vaga
 - [x] Alembic com migração de adoção para bancos SQLite existentes
-- [ ] PostgreSQL e Docker completo
+- [x] Imagem Docker não-root e Compose local com PostgreSQL, volumes e healthchecks
+- [x] Override de produção com autenticação obrigatória e cookie CSRF Secure
+- [ ] Migração assistida de dados locais SQLite/arquivos privados para PostgreSQL/volumes
 - [x] Proteção CSRF em rotas de alteração e HTTP Basic Auth obrigatório em APP_ENV=production
 - [ ] Preparação para deploy seguro (HTTPS, proxy confiável, backups e monitoramento)
