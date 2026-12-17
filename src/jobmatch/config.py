@@ -20,10 +20,6 @@ class Settings(BaseSettings):
     max_resume_size_mb: int = 10
     github_api_base_url: str = "https://api.github.com"
     user_agent: str = "JobMatch/0.1.0 (local personal job matching application)"
-    adzuna_app_id: str = ""
-    adzuna_app_key: str = ""
-    adzuna_country: str = "br"
-    greenhouse_board_tokens: str = ""
 
     @property
     def max_resume_size_bytes(self) -> int:
