@@ -101,6 +101,9 @@ def run_manual_search(
         )
     ensure_source_collection_allowed(_source_policy_data(source), now=current_time)
 
+    if source_name in {"Adzuna", "Greenhouse Job Board API"}:
+        max_pages = 1
+
     selected_fetcher = fetcher or SOURCE_FETCHERS[source_name]
     query_parameters = {
         **filters,
