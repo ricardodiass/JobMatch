@@ -67,7 +67,6 @@ def test_greenhouse_fetches_and_normalizes_public_board_jobs(
             filters={"tag": "python", "level": "junior"},
             max_pages=1,
             client=client,
-            sleeper=lambda _: None,
         )
 
     assert len(requests) == 1
