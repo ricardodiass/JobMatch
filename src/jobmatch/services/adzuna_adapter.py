@@ -202,7 +202,7 @@ def fetch_adzuna_vacancies(
     source: Mapping[str, Any],
     *,
     filters: Mapping[str, str] | None = None,
-    max_pages: int = 3,
+    max_pages: int = 1,
     client: httpx.Client | None = None,
     sleeper=sleep_seconds,
 ) -> list[dict[str, Any]]:
