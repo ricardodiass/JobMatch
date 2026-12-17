@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Minhas candidaturas · JobMatch{% endblock %}
+{% block content %}
+<section class="dashboard-intro">
+  <div class="dashboard-intro-copy">
+    <div class="eyebrow"><span class="eyebrow-dot"></span> SUA JORNADA PROFISSIONAL</div>
+    <h1>Acompanhe cada<br><em>oportunidade.</em></h1>
+    <p>Guarde vagas, registre candidaturas e mantenha o histórico dos processos seletivos em um só lugar.</p>
+  </div>
+  <div class="intro-actions">
+    <a class="button-secondary" href="/dashboard#matches">Voltar às oportunidades <span aria-hidden="true">↗</span></a>
+  </div>
+</section>
+
+{% if message %}<div class="notice success" role="status">{{ message }}</div>{% endif %}
+{% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+
+{% if profile is none or profile.review_status != 'approved' %}
+  <section class="empty-editorial">
+    <div class="empty-symbol" aria-hidden="true">◎</div>
+    <div><h3>Aprove seu perfil para acompanhar oportunidades.</h3><p>Depois da aprovação, você poderá salvar vagas e registrar o andamento das candidaturas.</p><a class="button-primary" href="/">Revisar meu perfil ↗</a></div>
+  </section>
+{% elif not application_rows %}
+  <section class="empty-match-state">
+    <span class="empty-match-icon" aria-hidden="true">▤</span>
+    <span class="section-kicker">SUA JORNADA COMEÇA AQUI</span>
+    <h3>Nenhuma oportunidade salva ainda.</h3>
+    <p>Na visão geral, use “Salvar na minha jornada” para guardar uma vaga e acompanhar as próximas etapas.</p>
+    <a class="button-primary" href="/dashboard#matches">Explorar oportunidades <span aria-hidden="true">↗</span></a>
+  </section>
+{% else %}
+  <section class="application-summary-grid" aria-label="Resumo das candidaturas">
+    {% for status, label in application_statuses.items() %}
+      <article class="kpi-card application-summary-card">
+        <span class="kpi-overline">{{ label|upper }}</span>
+        <div class="kpi-value">{{ application_counts.get(status, 0) }}</div>
+      </article>
+    {% endfor %}
+  </section>
+
+  <section class="application-list-section" aria-label="Oportunidades acompanhadas">
+    <div class="sources-summary-heading">
+      <div><span class="section-kicker">HISTÓRICO PESSOAL</span><h2>{{ application_rows|length }} oportunidade(s) acompanhada(s)</h2><p>As observações são privadas e ficam armazenadas localmente.</p></div>
+    </div>
+    <div class="application-list">
+      {% for item in application_rows %}
+        <article class="journey-card application-card">
+          <div class="application-card-heading">
+            <div class="company-avatar" aria-hidden="true">{{ item.posting.company_name[:1]|upper }}</div>
+            <div class="application-title">
+              <h3>{{ item.posting.title }}</h3>
+              <p>{{ item.posting.company_name }}{% if item.posting.location_label %} · {{ item.posting.location_label }}{% endif %}</p>
+              <small>{{ item.source.name }} · Atualizado em {{ item.application.updated_at.strftime('%d/%m/%Y às %H:%M') if item.application.updated_at else 'data indisponível' }}</small>
+            </div>
+            <span class="application-status-pill application-status-{{ item.application.status }}">{{ application_statuses[item.application.status] }}</span>
+          </div>
+
+          <div class="application-card-links">
+            <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Abrir anúncio original ↗</a>
+            {% if item.posting.application_url and item.posting.application_url != item.posting.job_url %}
+              <a href="{{ item.posting.application_url }}" target="_blank" rel="noopener noreferrer">Abrir candidatura ↗</a>
+            {% endif %}
+            {% if item.application.applied_at %}
+              <span>Candidatura registrada em {{ item.application.applied_at.strftime('%d/%m/%Y') }}</span>
+            {% else %}
+              <span>Ainda não marcada como candidatado</span>
+            {% endif %}
+          </div>
+
+          <form action="/applications/{{ item.application.id }}/update" method="post" class="application-edit-form">
+            <label>
+              <span>Etapa atual</span>
+              <select name="status" required>
+                {% for status, label in application_statuses.items() %}
+                  <option value="{{ status }}" {% if item.application.status == status %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label class="application-notes-field">
+              <span>Observações privadas</span>
+              <textarea name="notes" rows="3" maxlength="5000" placeholder="Ex.: requisitos para revisar, contato, etapa do processo, retorno esperado...">{{ item.application.notes }}</textarea>
+            </label>
+            <div class="application-form-footer">
+              <span>Até 5.000 caracteres. Os dados não são enviados à plataforma de vagas.</span>
+              <button class="button-primary" type="submit">Salvar alterações</button>
+            </div>
+          </form>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}
+{% endblock %}
