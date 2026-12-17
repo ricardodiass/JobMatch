@@ -1,6 +1,8 @@
 """Same-origin CSRF protection and optional production HTTP Basic authentication."""
 
 import base64
+import hashlib
+import hmac
 import secrets
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -21,9 +23,16 @@ def validate_security_settings(settings: Settings) -> None:
     """Fail startup when production authentication is not configured."""
     if settings.app_env.casefold() != "production":
         return
-    if not settings.auth_username.strip() or not settings.auth_password.get_secret_value():
+    missing = []
+    if not settings.auth_username.strip():
+        missing.append("AUTH_USERNAME")
+    if not settings.auth_password.get_secret_value():
+        missing.append("AUTH_PASSWORD")
+    if not settings.csrf_secret_key.get_secret_value():
+        missing.append("CSRF_SECRET_KEY")
+    if missing:
         raise RuntimeError(
-            "APP_ENV=production exige AUTH_USERNAME e AUTH_PASSWORD definidos."
+            "APP_ENV=production exige as variáveis: " + ", ".join(missing) + "."
         )
 
 
@@ -40,6 +49,9 @@ class SecurityMiddleware:
         self.production = settings.app_env.casefold() == "production"
         self.username = settings.auth_username
         self.password = settings.auth_password.get_secret_value()
+        self.csrf_secret = (
+            settings.csrf_secret_key.get_secret_value() or secrets.token_urlsafe(48)
+        )
         self.cookie_secure = settings.csrf_cookie_secure
         validate_security_settings(settings)
 
@@ -62,7 +74,7 @@ class SecurityMiddleware:
                 return
 
         cookie_token = request.cookies.get(CSRF_COOKIE_NAME, "")
-        csrf_token = cookie_token or secrets.token_urlsafe(32)
+        csrf_token = cookie_token or self._new_csrf_token()
         scope.setdefault("state", {})["csrf_token"] = csrf_token
         set_cookie = not cookie_token
 
@@ -132,8 +144,10 @@ class SecurityMiddleware:
             else:
                 form_token = request.headers.get("x-csrf-token", "")
 
-            if not cookie_token or not form_token or not secrets.compare_digest(
-                cookie_token, form_token
+            if (
+                not self._valid_csrf_token(cookie_token)
+                or not form_token
+                or not secrets.compare_digest(cookie_token, form_token)
             ):
                 await PlainTextResponse(
                     "Token CSRF ausente ou inválido. Atualize a página e tente novamente.",
@@ -154,6 +168,26 @@ class SecurityMiddleware:
             await send(message)
 
         await self.app(scope, replay_receive, send_with_cookie)
+
+    def _new_csrf_token(self) -> str:
+        nonce = secrets.token_urlsafe(32)
+        signature = hmac.new(
+            self.csrf_secret.encode("utf-8"),
+            nonce.encode("utf-8"),
+            hashlib.sha256,
+        ).hexdigest()
+        return f"{nonce}.{signature}"
+
+    def _valid_csrf_token(self, token: str) -> bool:
+        nonce, separator, signature = token.partition(".")
+        if not separator or not nonce or not signature:
+            return False
+        expected = hmac.new(
+            self.csrf_secret.encode("utf-8"),
+            nonce.encode("utf-8"),
+            hashlib.sha256,
+        ).hexdigest()
+        return secrets.compare_digest(signature, expected)
 
     def _valid_basic_auth(self, request: Request) -> bool:
         authorization = request.headers.get("authorization", "")
