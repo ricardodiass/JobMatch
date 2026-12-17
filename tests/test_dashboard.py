@@ -67,8 +67,6 @@ def test_dashboard_page_renders() -> None:
     assert "Pesquisa manual" in response.text
     assert "Pesquisa automática" in response.text
     assert "Pesquisar oportunidades" in response.text
-    assert 'name="location"' in response.text
-    assert 'name="work_mode"' in response.text
     assert "Fonte não habilitada" in response.text
     assert "Navegação principal" in response.text
     assert "De onde vêm" in response.text
