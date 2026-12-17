@@ -54,7 +54,15 @@ from jobmatch.services.source_policy import (
 
 router = APIRouter()
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
-templates = Jinja2Templates(directory=str(PROJECT_ROOT / "templates"))
+def _csrf_context(request: Request) -> dict[str, str]:
+    """Expose the per-request CSRF token to every server-rendered form."""
+    return {"csrf_token": getattr(request.state, "csrf_token", "")}
+
+
+templates = Jinja2Templates(
+    directory=str(PROJECT_ROOT / "templates"),
+    context_processors=[_csrf_context],
+)
 
 
 def _latest_profile(db: Session) -> Profile | None:
