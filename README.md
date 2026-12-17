@@ -12,6 +12,7 @@ Aplicação local em Python para importar um perfil profissional, consultar font
 
 - Python 3.12
 - Git
+- Alembic (instalado pelas dependências do projeto)
 
 ## Executar localmente
 
@@ -74,6 +75,8 @@ As quatro fontes com adaptadores permanecem desativadas até a aprovação local
 ## Sinais de recrutamento
 
 O sistema separa disponibilidade da vaga e evidência pública ligada a recrutadores. Um anúncio recente não prova que alguém está acompanhando as candidaturas. O sistema não chamará um recrutador de "ativo" sem sinal público recente com evidência, URL e data de verificação. Mesmo esse estado é exibido como **sinal público recente**, não como confirmação de resposta.
+
+O esquema do banco é versionado pelo Alembic. Na inicialização, o JobMatch aplica automaticamente as migrações pendentes antes de inserir fontes padrão. Bancos SQLite existentes são adotados sem apagar seus dados; não remova `data/jobmatch.db` durante a atualização.
 
 ## Testes e qualidade
 

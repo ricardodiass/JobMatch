@@ -53,5 +53,6 @@
 - [ ] Camada semântica modular (embeddings/LLM)
 - [ ] Plano de evolução profissional
 - [ ] Sugestões de ajustes de currículo por vaga
-- [ ] PostgreSQL, Alembic e Docker completo
+- [x] Alembic com migração de adoção para bancos SQLite existentes
+- [ ] PostgreSQL e Docker completo
 - [ ] Preparação para deploy seguro
