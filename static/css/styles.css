@@ -1223,7 +1223,7 @@ input[type="file"]::file-selector-button { min-height: 30px; padding: 0 10px; ma
 .manual-search-card .journey-heading h2 { margin: 5px 0 0; color: var(--text-primary); font-size: 18px; }
 .manual-search-card .journey-heading p { margin: 6px 0 0; color: var(--text-secondary); font-size: 10px; line-height: 1.6; }
 .manual-search-status { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 7px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--text-secondary); font-size: 9px; font-weight: 700; }
-.manual-search-form { display: grid; grid-template-columns: minmax(220px,1.5fr) minmax(140px,.8fr) minmax(150px,.9fr) auto; align-items: end; gap: 12px; margin-top: 14px; }
+.manual-search-form { display: grid; grid-template-columns: minmax(190px,1.1fr) minmax(190px,1.3fr) minmax(145px,.9fr) minmax(150px,.9fr); align-items: end; gap: 12px; margin-top: 14px; }
 .manual-search-form label { display: grid; min-width: 0; gap: 6px; margin: 0; color: var(--text-secondary); font-size: 9px; font-weight: 700; }
 .manual-search-form input, .manual-search-form select { min-width: 0; min-height: 42px; padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--radius-control); color: var(--text-primary); background: var(--surface); font: inherit; font-size: 11px; }
 .manual-search-form input:focus, .manual-search-form select:focus { border-color: var(--accent-indigo); box-shadow: 0 0 0 3px var(--accent-soft); outline: 0; }
