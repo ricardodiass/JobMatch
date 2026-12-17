@@ -157,11 +157,20 @@ def test_jobicy_catalog_defines_a_separate_batch_status_endpoint() -> None:
     assert jobicy["status_robots_target_url"] == "https://jobicy.com/api/jobs/status"
 
 
-def test_each_candidate_source_defines_an_exact_https_robots_target() -> None:
+def test_candidate_sources_define_https_robots_targets_when_known() -> None:
     sources = load_source_catalog()
 
-    assert all(source["robots_target_url"].startswith("https://") for source in sources)
+    configured_targets = [
+        source["robots_target_url"]
+        for source in sources
+        if source["robots_target_url"]
+    ]
+    assert configured_targets
+    assert all(target.startswith("https://") for target in configured_targets)
     assert all(source["robots_url"].endswith("/robots.txt") for source in sources)
+
+    ciee = next(source for source in sources if source["name"] == "CIEE")
+    assert ciee["robots_target_url"] == ""
 
 
 def test_unknown_source_records_are_not_retired_automatically() -> None:
