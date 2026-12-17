@@ -88,7 +88,7 @@ def test_inspection_disables_source_when_robots_blocks(
         )
 
     monkeypatch.setattr("jobmatch.web.routes.inspect_robots_policy", fake_inspect)
-    response = post_with_csrf(client, path="/sources", f"/sources/{source_id}/inspect", follow_redirects=False)
+    response = post_with_csrf(client, f"/sources/{source_id}/inspect", follow_redirects=False)
     assert response.status_code == 303
 
     with session_factory() as session:
@@ -110,7 +110,6 @@ def test_source_requires_both_manual_attestations(source_client) -> None:
         session.commit()
 
     response = post_with_csrf(client,
-        path="/sources",
         f"/sources/{source_id}/approve",
         data={"documentation_reviewed": "true"},
         follow_redirects=False,
@@ -134,8 +133,7 @@ def test_source_approval_requires_same_checked_target(source_client) -> None:
         source.robots_checked_path = "https://jobs.example.com/api/not-the-configured-path"
         session.commit()
 
-    response = client.post(
-        f"/sources/{source_id}/approve",
+    response = post_with_csrf(client,        f"/sources/{source_id}/approve",
         data={"documentation_reviewed": "true", "terms_reviewed": "true"},
         follow_redirects=False,
     )
