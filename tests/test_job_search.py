@@ -227,7 +227,7 @@ def test_manual_search_selects_adzuna_source(
     search_session: Session,
     tmp_path: Path,
 ) -> None:
-    profile = make_approved_profile(search_session)
+    make_approved_profile(search_session)
     source = JobSource(
         name="Adzuna",
         access_method="api",
