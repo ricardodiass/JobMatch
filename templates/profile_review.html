@@ -30,6 +30,7 @@
   <div class="review-main">
     <div class="form-heading"><div><span class="mode-state">DADOS ESTRUTURADOS</span><h2>Perfil profissional</h2></div><span class="status-pill status-warning">Aguardando aprovação</span></div>
     <form action="/profile/approve" method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <div class="field">
         <label for="profile_yaml">Conteúdo do perfil (YAML) <span class="required-label">obrigatório</span></label>
         <textarea id="profile_yaml" name="profile_yaml" rows="28" spellcheck="false" class="yaml-editor" required aria-describedby="yaml-help">{{ draft_content }}</textarea>
