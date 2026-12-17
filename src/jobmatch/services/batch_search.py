@@ -3,7 +3,6 @@
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 from sqlalchemy.orm import Session
 
@@ -27,7 +26,9 @@ def run_multi_source_search(
     successful run IDs and bounded failure messages so a source outage does not
     discard opportunities imported successfully by the other sources.
     """
-    normalized_names = list(dict.fromkeys(name.strip() for name in source_names if name.strip()))
+    normalized_names = list(
+        dict.fromkeys(name.strip() for name in source_names if name.strip())
+    )
     if not normalized_names:
         raise ValueError("Selecione ao menos uma fonte para a busca.")
     unknown = set(normalized_names) - set(SOURCE_FETCHERS)
