@@ -1,10 +1,11 @@
-"""SQLAlchemy engine, session and declarative base."""
+"""SQLAlchemy engine, session and Alembic-managed database initialization."""
 
 from collections.abc import Generator
 from pathlib import Path
 
-from sqlalchemy import create_engine, inspect, text
-from sqlalchemy.engine import Engine
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from jobmatch.config import settings
@@ -34,65 +35,21 @@ def get_db() -> Generator[Session, None, None]:
         db.close()
 
 
-def ensure_sqlite_source_review_columns(target_engine: Engine = engine) -> None:
-    """Add source-review columns to SQLite databases created by earlier MVP versions."""
-    if target_engine.dialect.name != "sqlite":
-        return
-
-    table_names = set(inspect(target_engine).get_table_names())
-    if "job_sources" not in table_names:
-        return
-
-    existing_columns = {
-        column["name"] for column in inspect(target_engine).get_columns("job_sources")
-    }
-    additions = {
-        "robots_target_url": "VARCHAR(1000) NOT NULL DEFAULT ''",
-        "robots_check_status": "VARCHAR(30) NOT NULL DEFAULT 'not_checked'",
-        "robots_checked_at": "DATETIME",
-        "robots_checked_path": "VARCHAR(1000)",
-        "robots_check_details": "TEXT NOT NULL DEFAULT ''",
-        "terms_reviewed_at": "DATETIME",
-        "status_robots_target_url": "VARCHAR(1000) NOT NULL DEFAULT ''",
-        "status_robots_check_status": "VARCHAR(30) NOT NULL DEFAULT 'not_checked'",
-        "status_robots_checked_at": "DATETIME",
-        "status_robots_checked_path": "VARCHAR(1000)",
-        "status_robots_check_details": "TEXT NOT NULL DEFAULT ''",
-    }
-    missing_columns = [
-        (name, definition)
-        for name, definition in additions.items()
-        if name not in existing_columns
-    ]
-    if not missing_columns:
-        return
-
-    with target_engine.begin() as connection:
-        for name, definition in missing_columns:
-            connection.execute(
-                text(f'ALTER TABLE job_sources ADD COLUMN "{name}" {definition}')
-            )
-
-
 def init_db() -> None:
-    """Create current tables and apply additive SQLite compatibility updates."""
-    from jobmatch.models import (  # noqa: F401
-        AutomationSettings,
-        AvailabilityCheckRun,
-        JobMatchResult,
-        JobPosting,
-        JobSource,
-        Profile,
-        SearchRun,
-    )
-
-    Base.metadata.create_all(bind=engine)
-    ensure_sqlite_source_review_columns(engine)
-
+    """Apply versioned migrations and seed local defaults without replacing user settings."""
+    from jobmatch import models  # noqa: F401
     from jobmatch.services.source_catalog import seed_candidate_sources
+
+    project_root = Path(__file__).resolve().parents[2]
+    alembic_config = Config(str(project_root / "alembic.ini"))
+    alembic_config.set_main_option(
+        "sqlalchemy.url",
+        settings.database_url.replace("%", "%%"),
+    )
+    command.upgrade(alembic_config, "head")
 
     with SessionLocal() as session:
         seed_candidate_sources(session)
-        if session.get(AutomationSettings, 1) is None:
-            session.add(AutomationSettings(id=1, enabled=False))
+        if session.get(models.AutomationSettings, 1) is None:
+            session.add(models.AutomationSettings(id=1, enabled=False))
         session.commit()
