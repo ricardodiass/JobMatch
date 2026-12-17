@@ -4,9 +4,9 @@ Esta matriz separa disponibilidade técnica de autorização de coleta. Nenhuma 
 
 | Fonte | Método | Avaliação atual | Risco |
 |---|---|---|---|
-| Jobicy | API REST oficial | Adaptador e busca manual implementados. API pública sem chave; exige atribuição, link Jobicy, cache e no máximo uma sincronização automática por hora. `robots.txt` ainda requer verificação no ambiente do usuário. | Médio |
-| Adzuna | API REST oficial | Uso para busca pessoal aparece como permitido nos termos; exige chave, plano/limites e atribuição. robots.txt do host da API ainda não verificado. | Médio |
-| Greenhouse | API pública por empresa | GET público de vagas documentado, mas precisa de token/slug de cada quadro. robots.txt do host e termos aplicáveis ainda precisam de revisão manual. | Médio |
+| Jobicy | API REST oficial | Adaptador, busca manual e pesquisa automática implementados. API pública sem chave; exige atribuição, link Jobicy, cache e no máximo uma sincronização automática por hora. `robots.txt` ainda requer verificação no ambiente do usuário. | Médio |
+| Adzuna | API REST oficial | Adaptador e busca manual implementados. Busca pessoal aparece como uso permitido; exige `app_id`, `app_key`, respeito ao plano/limites e atribuição visível. `robots.txt` do endpoint brasileiro ainda precisa ser revisado no ambiente do usuário. | Médio |
+| Greenhouse | API pública por empresa | Adaptador e busca manual implementados. Consulta somente quadros públicos informados por token; não é uma busca global. `robots.txt` do endpoint e os termos aplicáveis ainda precisam de revisão manual. | Médio |
 | Remotive | API/RSS | O robots.txt atual desautoriza rotas de API e feeds. Não coletar nessas rotas, mesmo que a documentação da API descreva uso por desenvolvedores. | Alto |
 
 ## Jobicy
@@ -21,6 +21,29 @@ Esta matriz separa disponibilidade técnica de autorização de coleta. Nenhuma 
 - A documentação também oferece endpoints de consulta de disponibilidade (por lote de IDs) e taxonomias. Eles não fazem parte da coleta implementada nem da URL atualmente aprovada no `robots_target_url`.
 - Decisão: adaptador e busca manual prontos, mas a fonte continua desativada até verificar diretamente o `robots.txt` de `jobicy.com` e registrar a revisão.
 
+## Implementação das integrações
+
+Os adaptadores de Adzuna e Greenhouse estão disponíveis para **busca manual**. A fonte só aparece no seletor da busca depois de passar pela revisão de `robots.txt` e pela confirmação manual dos Termos de Uso na tela `/sources`. A existência do adaptador não habilita a coleta.
+
+A pesquisa automática continua restrita à Jobicy. Não foram adicionadas buscas agendadas para Adzuna ou Greenhouse.
+
+### Configuração local
+
+Adicione ao arquivo `.env` (não compartilhe as chaves no chat nem as versione):
+
+```dotenv
+ADZUNA_APP_ID=
+ADZUNA_APP_KEY=
+ADZUNA_COUNTRY=br
+GREENHOUSE_BOARD_TOKENS=
+```
+
+`ADZUNA_APP_ID` e `ADZUNA_APP_KEY` são credenciais emitidas pela Adzuna. O padrão de mercado é `br`; `ADZUNA_COUNTRY` permite selecionar outro código de país suportado pela conta/API. A busca usa Brasil como localidade padrão e mantém o link de anúncio da Adzuna.
+
+`GREENHOUSE_BOARD_TOKENS` recebe os tokens dos quadros públicos, separados por vírgula (por exemplo, `empresa-a,empresa-b`). É possível configurar até dez tokens; cada busca manual consulta no máximo três quadros. O token normalmente é o identificador usado na URL pública de carreiras da empresa. Greenhouse não fornece uma pesquisa global de vagas por meio desse endpoint.
+
+As integrações mantêm a disponibilidade da vaga como `unknown` até existir evidência própria; a data `updated_at` do Greenhouse não é tratada como data de publicação.
+
 ## Adzuna
 
 - Documentação: https://developer.adzuna.com/overview
@@ -28,7 +51,8 @@ Esta matriz separa disponibilidade técnica de autorização de coleta. Nenhuma 
 - Método: API REST, JSON, autenticação por `app_id` e `app_key`.
 - Os termos publicados incluem busca pessoal de emprego como uso permitido. O nível gratuito é descrito como avaliação; limites e planos são os exibidos na conta.
 - Anúncios apresentados precisam de atribuição visual proeminente à Adzuna, com link para o domínio local apropriado.
-- Decisão: candidata, desativada até verificar o `robots.txt` do host `api.adzuna.com`, obter credenciais e validar os limites do plano.
+- Implementação: o adaptador usa `GET /v1/api/jobs/{country}/search/{page}`, com paginação sequencial limitada, credenciais somente no servidor, normalização dos campos e links HTTPS do domínio oficial.
+- Decisão: adaptador pronto, mas a fonte permanece desativada até verificar o `robots.txt` do endpoint brasileiro `/v1/api/jobs/br/search/1`, revisar os termos e configurar credenciais válidas. A ativação exige a aprovação local em `/sources`.
 
 ## Greenhouse Job Board API
 
@@ -36,7 +60,8 @@ Esta matriz separa disponibilidade técnica de autorização de coleta. Nenhuma 
 - Método: API REST pública, GET JSON.
 - Endpoint documentado: `GET /v1/boards/{board_token}/jobs`; pode retornar o conteúdo completo da vaga quando solicitado.
 - Limitação: requer o identificador do quadro de cada empresa; não é um mecanismo global de descoberta.
-- Decisão: candidata para uma fase posterior, após revisar `robots.txt` e os termos aplicáveis ao host da API.
+- Implementação: o adaptador usa somente `GET /v1/boards/{board_token}/jobs?content=true`, consulta os tokens configurados sequencialmente, filtra localmente e preserva o link HTTPS publicado pelo quadro.
+- Decisão: adaptador pronto para busca manual, mas a fonte permanece desativada até revisar o `robots.txt` do endpoint `/v1/boards/example/jobs` e os termos aplicáveis. Configure os tokens no `.env` e conclua a aprovação local em `/sources`.
 
 ## Remotive
 
