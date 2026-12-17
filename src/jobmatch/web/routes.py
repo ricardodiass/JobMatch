@@ -9,7 +9,7 @@ import httpx
 import yaml
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 from starlette.templating import Jinja2Templates
 
@@ -21,8 +21,10 @@ from jobmatch.models import (
     JobPosting,
     JobSource,
     Profile,
+    SearchBatch,
     SearchRun,
 )
+from jobmatch.services.batch_search import run_multi_source_search
 from jobmatch.services.github_importer import import_public_github_profile
 from jobmatch.services.job_search import SOURCE_FETCHERS, run_manual_search
 from jobmatch.services.jobicy_status_sync import refresh_jobicy_availability
