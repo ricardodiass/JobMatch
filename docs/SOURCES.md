@@ -51,7 +51,7 @@ As integrações mantêm a disponibilidade da vaga como `unknown` até existir e
 - Método: API REST, JSON, autenticação por `app_id` e `app_key`.
 - Os termos publicados incluem busca pessoal de emprego como uso permitido. O nível gratuito é descrito como avaliação; limites e planos são os exibidos na conta.
 - Anúncios apresentados precisam de atribuição visual proeminente à Adzuna, com link para o domínio local apropriado.
-- Implementação: o adaptador usa `GET /v1/api/jobs/{country}/search/{page}`, com paginação sequencial limitada, credenciais somente no servidor, normalização dos campos e links HTTPS do domínio oficial.
+- Implementação: o adaptador usa `GET /v1/api/jobs/{country}/search/1`, consulta uma página do endpoint revisado, mantém credenciais somente no servidor, normaliza os campos e preserva links HTTPS do domínio oficial.
 - Decisão: adaptador pronto, mas a fonte permanece desativada até verificar o `robots.txt` do endpoint brasileiro `/v1/api/jobs/br/search/1`, revisar os termos e configurar credenciais válidas. A ativação exige a aprovação local em `/sources`.
 
 ## Greenhouse Job Board API
@@ -60,7 +60,7 @@ As integrações mantêm a disponibilidade da vaga como `unknown` até existir e
 - Método: API REST pública, GET JSON.
 - Endpoint documentado: `GET /v1/boards/{board_token}/jobs`; pode retornar o conteúdo completo da vaga quando solicitado.
 - Limitação: requer o identificador do quadro de cada empresa; não é um mecanismo global de descoberta.
-- Implementação: o adaptador usa somente `GET /v1/boards/{board_token}/jobs?content=true`, consulta os tokens configurados sequencialmente, filtra localmente e preserva o link HTTPS publicado pelo quadro.
+- Implementação: o adaptador usa somente `GET /v1/boards/{board_token}/jobs?content=true`, consulta um único quadro público por busca, filtra localmente e preserva o link HTTPS publicado pelo quadro.
 - Decisão: adaptador pronto para busca manual, mas a fonte permanece desativada até revisar o `robots.txt` do endpoint `/v1/boards/example/jobs` e os termos aplicáveis. Configure os tokens no `.env` e conclua a aprovação local em `/sources`.
 
 ## Remotive
