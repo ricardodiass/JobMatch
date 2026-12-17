@@ -69,6 +69,7 @@ def applications_page(
     """Show the private application pipeline for the currently approved profile."""
     profile = _latest_profile(db)
     rows = []
+    application_counts = {status: 0 for status in APPLICATION_STATUSES}
     if profile is not None:
         rows = db.execute(
             select(JobApplication, JobPosting, JobSource)
@@ -77,6 +78,9 @@ def applications_page(
             .where(JobApplication.profile_id == profile.id)
             .order_by(JobApplication.updated_at.desc(), JobApplication.id.desc())
         ).all()
+        for application, _, _ in rows:
+            if application.status in application_counts:
+                application_counts[application.status] += 1
 
     return templates.TemplateResponse(
         request=request,
@@ -88,6 +92,7 @@ def applications_page(
                 for application, posting, source in rows
             ],
             "application_statuses": APPLICATION_STATUSES,
+            "application_counts": application_counts,
             "message": request.query_params.get("message"),
             "error": request.query_params.get("error"),
         },
