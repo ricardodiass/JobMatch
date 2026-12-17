@@ -63,6 +63,20 @@
     <div class="notice error" role="alert">A busca terminou com status {{ search_run.status }}. {{ search_run.error_message or 'Consulte os detalhes da execução.' }}</div>
   {% endif %}
 {% endif %}
+{% if search_batch %}
+  {% if search_batch.status == 'completed' %}
+    <div class="notice success" role="status">Busca unificada concluída: {{ search_batch.successful_source_names|length }}/{{ search_batch.source_names|length }} fontes, {{ search_batch.records_received }} anúncio(s), {{ search_batch.postings_created }} novo(s), {{ search_batch.postings_updated }} atualizado(s) e {{ search_batch.duplicates_detected }} duplicado(s).</div>
+  {% elif search_batch.status == 'partial' %}
+    <div class="notice" role="status">Busca concluída parcialmente: {{ search_batch.successful_source_names|length }}/{{ search_batch.source_names|length }} fontes responderam. {{ search_batch.records_received }} anúncio(s) recebido(s). As fontes com falha não cancelaram os demais resultados.</div>
+  {% else %}
+    <div class="notice error" role="alert">Nenhuma fonte concluiu a busca. Revise as mensagens abaixo e o estado das integrações.</div>
+  {% endif %}
+  {% if search_batch.failures %}
+    <ul class="source-notes">
+      {% for failure in search_batch.failures %}<li>{{ failure.source }}: {{ failure.message }}</li>{% endfor %}
+    </ul>
+  {% endif %}
+{% endif %}
 {% if availability_error %}<div class="notice error" role="alert">{{ availability_error }}</div>{% endif %}
 {% if automation_error %}<div class="notice error" role="alert">{{ automation_error }}</div>{% endif %}
 {% if automation_message %}<div class="notice success" role="status">{{ automation_message }}</div>{% endif %}
@@ -72,6 +86,29 @@
   {% else %}
     <div class="notice error" role="alert">A verificação terminou com status {{ availability_run.status }}. {{ availability_run.error_message or 'Consulte os detalhes da execução.' }}</div>
   {% endif %}
+{% endif %}
+
+{% if recent_search_batches %}
+  <article class="journey-card automation-history-card batch-search-history">
+    <div class="journey-heading">
+      <div><span class="section-kicker">BUSCA UNIFICADA</span><h2>Pesquisas recentes em todas as fontes</h2></div>
+      <span class="journey-count">{{ recent_search_batches|length }}<small>/ 6</small></span>
+    </div>
+    <div class="automation-history-list">
+      {% for batch in recent_search_batches %}
+        <a class="automation-history-row" href="/dashboard?search_batch_id={{ batch.id }}#matches">
+          <div>
+            <strong>{{ batch.query_parameters.get('tag', 'Consulta unificada') }}</strong>
+            <small>{% if batch.created_at %}{{ batch.created_at.strftime('%d/%m/%Y às %H:%M') }}{% endif %} · {{ batch.source_names|join(', ') }}</small>
+          </div>
+          <div class="automation-history-result">
+            <span class="automation-run-state automation-run-{{ batch.status }}">{{ batch.status|title }}</span>
+            <small>{{ batch.successful_source_names|length }}/{{ batch.source_names|length }} fontes · {{ batch.records_received }} anúncios</small>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </article>
 {% endif %}
 
 <section class="overview-bento" aria-label="Estado do JobMatch">
@@ -153,6 +190,9 @@
         <label>
           <span>Plataforma</span>
           <select name="source_name" required>
+            {% if searchable_sources|length > 1 %}
+              <option value="__all__" {% if selected_search_filters.get('source_name') == '__all__' %}selected{% endif %}>Todas as fontes aprovadas</option>
+            {% endif %}
             {% for source in searchable_sources %}
               <option value="{{ source.name }}" {% if selected_search_filters.get('source_name', 'Jobicy') == source.name %}selected{% endif %}>{{ source.name }}</option>
             {% endfor %}

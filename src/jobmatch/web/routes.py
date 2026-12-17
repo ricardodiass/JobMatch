@@ -9,7 +9,7 @@ import httpx
 import yaml
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 from starlette.templating import Jinja2Templates
 
@@ -21,8 +21,10 @@ from jobmatch.models import (
     JobPosting,
     JobSource,
     Profile,
+    SearchBatch,
     SearchRun,
 )
+from jobmatch.services.batch_search import run_multi_source_search
 from jobmatch.services.github_importer import import_public_github_profile
 from jobmatch.services.job_search import SOURCE_FETCHERS, run_manual_search
 from jobmatch.services.jobicy_status_sync import refresh_jobicy_availability
@@ -349,6 +351,9 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
         .order_by(SearchRun.created_at.desc())
         .limit(8)
     ).all()
+    recent_search_batches = db.scalars(
+        select(SearchBatch).order_by(SearchBatch.created_at.desc()).limit(6)
+    ).all()
     sources = [
         source
         for source in db.scalars(select(JobSource).order_by(JobSource.name)).all()
@@ -364,7 +369,15 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     search_run_id = request.query_params.get("search_run_id", "")
     if search_run_id.isdigit():
         search_run = db.get(SearchRun, int(search_run_id))
-
+    search_batch = None
+    search_batch_id = request.query_params.get("search_batch_id", "")
+    if search_batch_id.isdigit():
+        search_batch = db.get(SearchBatch, int(search_batch_id))
+    batch_runs = []
+    if search_batch is not None and search_batch.search_run_ids:
+        batch_runs = db.scalars(
+            select(SearchRun).where(SearchRun.id.in_(search_batch.search_run_ids))
+        ).all()
 
     match_rows = []
     if profile is not None and profile.review_status == "approved":
@@ -374,7 +387,24 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             .join(JobSource, JobPosting.source_id == JobSource.id)
             .where(JobMatchResult.profile_id == profile.id)
         )
-        if search_run is not None and search_run.status == "completed":
+        if search_batch is not None:
+            batch_windows = [
+                and_(
+                    JobPosting.source_id == run.source_id,
+                    JobPosting.last_seen_at >= run.started_at,
+                    JobPosting.last_seen_at <= run.finished_at,
+                )
+                for run in batch_runs
+                if run.status == "completed"
+                and run.source_id is not None
+                and run.started_at is not None
+                and run.finished_at is not None
+            ]
+            if batch_windows:
+                match_query = match_query.where(or_(*batch_windows))
+            else:
+                match_query = match_query.where(JobPosting.id == -1)
+        elif search_run is not None and search_run.status == "completed":
             match_query = match_query.where(
                 JobPosting.source_id == search_run.source_id,
                 JobPosting.last_seen_at >= search_run.started_at,
@@ -436,8 +466,13 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             "match_rows": match_rows,
             "latest_run": latest_run,
             "search_run": search_run,
+            "search_batch": search_batch,
             "selected_search_filters": (
-                search_run.query_parameters if search_run is not None else {}
+                search_batch.query_parameters
+                if search_batch is not None
+                else search_run.query_parameters
+                if search_run is not None
+                else {}
             ),
             "search_error": request.query_params.get("search_error"),
             "jobicy_source_ready": jobicy_source_ready,
@@ -447,6 +482,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             "availability_error": request.query_params.get("availability_error"),
             "automation_settings": automation_settings,
             "scheduled_runs": scheduled_runs,
+            "recent_search_batches": recent_search_batches,
             "automation_message": request.query_params.get("automation_message"),
             "automation_error": request.query_params.get("automation_error"),
             "readiness_message": readiness_message,
@@ -468,7 +504,8 @@ def search_jobs_manually(
 ) -> RedirectResponse:
     """Run a bounded, user-triggered search against an approved source adapter."""
     clean_tag = tag.strip()
-    if source_name not in SOURCE_FETCHERS:
+    search_all_sources = source_name == "__all__"
+    if not search_all_sources and source_name not in SOURCE_FETCHERS:
         message = quote("Selecione uma plataforma de busca válida.")
         return RedirectResponse(url=f"/dashboard?search_error={message}", status_code=303)
     if not 2 <= len(clean_tag) <= 140:
@@ -501,6 +538,26 @@ def search_jobs_manually(
         filters["type"] = job_type
 
     try:
+        if search_all_sources:
+            eligible_sources = [
+                source.name
+                for source in db.scalars(
+                    select(JobSource).order_by(JobSource.name)
+                ).all()
+                if source.name in SOURCE_FETCHERS and _source_is_collectable(source)
+            ]
+            batch = run_multi_source_search(
+                db,
+                profile_path=settings.storage_dir / "profile.yaml",
+                source_names=eligible_sources,
+                filters=filters,
+                max_pages=3,
+            )
+            return RedirectResponse(
+                url=f"/dashboard?search_batch_id={batch.id}#matches",
+                status_code=303,
+            )
+
         run = run_manual_search(
             db,
             profile_path=settings.storage_dir / "profile.yaml",

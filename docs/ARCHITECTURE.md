@@ -63,6 +63,12 @@ SQLite: vagas + execuções + resultados
 Painel ordenado por compatibilidade
 ```
 
+## Busca unificada por lote
+
+Uma busca unificada cria um registro `SearchBatch` e executa, sequencialmente, uma busca individual por cada fonte que esteja habilitada, aprovada e com revisão de conformidade válida. Cada fonte mantém seu próprio `SearchRun`. O lote agrega fontes tentadas, fontes concluídas, identificadores das execuções, falhas e contagens.
+
+Uma falha de provedor não cancela resultados bem-sucedidos das demais fontes. O status do lote é `completed`, `partial` ou `failed`. Ao abrir o lote, o dashboard restringe as oportunidades às janelas e fontes de suas execuções concluídas; resultados antigos não são apresentados como pertencentes a uma busca que falhou.
+
 ## Recálculo local
 
 A ação `POST /dashboard/recalculate` usa apenas:
