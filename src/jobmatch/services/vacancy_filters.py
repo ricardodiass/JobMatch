@@ -2,7 +2,6 @@
 
 import unicodedata
 
-
 _ALLOWED_WORK_MODES = {"remoto", "hibrido", "presencial"}
 _LOCATION_KEYS = (
     "city",
