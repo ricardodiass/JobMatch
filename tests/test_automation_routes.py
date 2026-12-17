@@ -204,7 +204,7 @@ def test_automation_cannot_be_enabled_without_approved_profile(
     client, factory = automation_client
     add_ready_state(factory, approved_profile=False)
 
-    response = client.post(
+    response = post_with_csrf(client, 
         "/dashboard/automation",
         data={"action": "enable", "keywords": "python"},
         follow_redirects=False,
@@ -229,7 +229,7 @@ def test_automation_cannot_be_enabled_when_source_is_disabled(
         source.enabled = False
         session.commit()
 
-    response = client.post(
+    response = post_with_csrf(client, 
         "/dashboard/automation",
         data={"action": "enable", "keywords": "python"},
         follow_redirects=False,
@@ -249,7 +249,7 @@ def test_automation_can_be_paused_without_resubmitting_keywords(
     client, factory = automation_client
     add_ready_state(factory, enabled=True)
 
-    response = client.post(
+    response = post_with_csrf(client, 
         "/dashboard/automation",
         data={"action": "disable"},
         follow_redirects=False,
