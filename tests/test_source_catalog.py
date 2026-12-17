@@ -13,11 +13,17 @@ def test_candidate_catalog_contains_only_supported_sources() -> None:
     names = {source["name"] for source in sources}
 
     assert names == {
+        "CIEE",
         "Empregando Brasil",
         "Jobicy",
         "Remote OK",
         "We Work Remotely",
     }
+    ciee = next(source for source in sources if source["name"] == "CIEE")
+    assert ciee["access_method"] == "api"
+    assert ciee["robots_target_url"] == ""
+    assert ciee["compliance_status"] == "pending_institutional_access"
+
     empregando = next(source for source in sources if source["name"] == "Empregando Brasil")
     assert empregando["access_method"] == "xml"
     assert empregando["robots_target_url"] == (
@@ -35,8 +41,8 @@ def test_seed_candidates_keeps_all_sources_disabled() -> None:
 
         sources = session.scalars(select(JobSource).order_by(JobSource.name)).all()
 
-        assert inserted == 4
-        assert len(sources) == 4
+        assert inserted == 5
+        assert len(sources) == 5
         assert all(source.enabled is False for source in sources)
         assert all(source.last_compliance_check_at is None for source in sources)
 
@@ -67,7 +73,7 @@ def test_seeding_does_not_overwrite_an_existing_review() -> None:
 
         stored = session.scalar(select(JobSource).where(JobSource.name == "Jobicy"))
 
-        assert inserted == 3
+        assert inserted == 4
         assert stored is not None
         assert stored.compliance_notes == "Revisado pelo usuário; aguardando decisão."
         assert stored.compliance_status == "pending_robots_review"
