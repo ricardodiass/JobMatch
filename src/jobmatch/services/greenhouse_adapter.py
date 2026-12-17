@@ -88,7 +88,13 @@ def _validate_source(source: Mapping[str, Any]) -> list[tuple[str, str]]:
         raise GreenhouseAPIError(
             "A URL configurada para Greenhouse não é o endpoint oficial."
         )
-    expected_target = f"{base_url}/boards/example/jobs"
+    configured = settings.greenhouse_board_tokens.split(",")[0].strip()
+    token = configured.partition(":")[0].strip()
+    if not re.fullmatch(r"[A-Za-z0-9._-]{1,80}", token):
+        raise GreenhouseAPIError(
+            "Configure GREENHOUSE_BOARD_TOKENS com o token de um quadro público."
+        )
+    expected_target = f"{base_url}/boards/{token}/jobs"
     if source.get("robots_target_url") != expected_target:
         raise GreenhouseAPIError(
             "O endpoint aprovado no robots.txt não corresponde à API pública de vagas."
@@ -114,9 +120,10 @@ def _validate_source(source: Mapping[str, Any]) -> list[tuple[str, str]]:
             "Configure GREENHOUSE_BOARD_TOKENS com os identificadores dos quadros "
             "de empresas separados por vírgula."
         )
-    if len(boards) > _MAX_BOARDS:
+    if len(boards) > 1:
         raise GreenhouseAPIError(
-            f"Informe até {_MAX_BOARDS} identificadores Greenhouse válidos."
+            "Configure um único quadro Greenhouse por enquanto; cada quadro "
+            "precisa de sua própria revisão exata do robots.txt."
         )
     return boards
 
@@ -198,7 +205,7 @@ def fetch_greenhouse_vacancies(
     client: httpx.Client | None = None,
     sleeper=sleep_seconds,
 ) -> list[dict[str, Any]]:
-    """Fetch public vacancies from up to ten explicitly configured company boards."""
+    """Fetch public vacancies from one explicitly configured and reviewed company board."""
     if not 1 <= max_pages <= _MAX_BOARDS:
         raise ValueError(f"max_pages deve estar entre 1 e {_MAX_BOARDS}.")
     board_list = _validate_source(source)
