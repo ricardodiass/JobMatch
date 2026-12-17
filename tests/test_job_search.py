@@ -223,13 +223,7 @@ def test_manual_search_requires_approved_profile(
         )
 
 
-def test_manual_search_selects_adzuna_source(
-    search_session: Session,
-    tmp_path: Path,
-) -> None:
-    make_approved_profile(search_session)
-    source = JobSource(
-        name="Adzuna",
+zuna",
         access_method="api",
         base_url="https://api.adzuna.com/v1/api",
         documentation_url="https://developer.adzuna.com/overview",
@@ -394,5 +388,63 @@ def test_manual_search_selects_weworkremotely_and_limits_to_one_request(
     assert run.query_parameters["max_pages"] == 1
     assert captured["source"]["name"] == "We Work Remotely"
     assert captured["filters"] == {"tag": "python"}
+    assert captured["max_pages"] == 1
+    assert search_session.scalar(select(JobPosting)).source_id == source.id
+
+
+def test_manual_search_selects_empregando_brasil_and_limits_to_one_request(
+    search_session: Session,
+    tmp_path: Path,
+) -> None:
+    make_approved_profile(search_session)
+    endpoint = "https://empregandobrasil.com.br/feeds/partners/jobs.xml"
+    source = JobSource(
+        name="Empregando Brasil",
+        access_method="xml",
+        base_url="https://empregandobrasil.com.br",
+        documentation_url="https://empregandobrasil.com.br/parceiros/",
+        terms_url="https://empregandobrasil.com.br/termos/",
+        robots_url="https://empregandobrasil.com.br/robots.txt",
+        robots_target_url=endpoint,
+        risk_level="medium",
+        compliance_status="approved",
+        enabled=True,
+        last_compliance_check_at=NOW,
+        robots_check_status="allowed",
+        robots_checked_at=NOW,
+        robots_checked_path=endpoint,
+        terms_reviewed_at=NOW,
+        attribution_text="Empregando Brasil",
+    )
+    search_session.add(source)
+    search_session.flush()
+    profile_path = tmp_path / "profile.yaml"
+    write_profile(profile_path)
+    captured = {}
+
+    def fake_fetcher(source_data, *, filters, max_pages):
+        captured["source"] = source_data
+        captured["filters"] = filters
+        captured["max_pages"] = max_pages
+        vacancy = sample_vacancy()
+        vacancy["external_id"] = "empregando-br-100"
+        vacancy["job_url"] = "https://empregandobrasil.com.br/vagas/100"
+        return [vacancy]
+
+    run = run_manual_search(
+        search_session,
+        profile_path=profile_path,
+        filters={"tag": "python", "level": "junior"},
+        source_name="Empregando Brasil",
+        max_pages=3,
+        now=NOW,
+        fetcher=fake_fetcher,
+    )
+
+    assert run.status == "completed"
+    assert run.source_id == source.id
+    assert run.query_parameters["max_pages"] == 1
+    assert captured["source"]["name"] == "Empregando Brasil"
+    assert captured["filters"] == {"tag": "python", "level": "junior"}
     assert captured["max_pages"] == 1
     assert search_session.scalar(select(JobPosting)).source_id == source.id
