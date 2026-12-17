@@ -200,7 +200,7 @@ def fetch_greenhouse_vacancies(
     source: Mapping[str, Any],
     *,
     filters: Mapping[str, str] | None = None,
-    max_pages: int = 3,
+    max_pages: int = 1,
     client: httpx.Client | None = None,
 ) -> list[dict[str, Any]]:
     """Fetch public vacancies from one explicitly configured and reviewed company board."""
