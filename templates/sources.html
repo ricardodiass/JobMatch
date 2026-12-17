@@ -8,16 +8,12 @@
   {% else %}{% set summary.pending = summary.pending + 1 %}{% endif %}
 {% endfor %}
 {% set notes_by_name = {
-  'Adzuna': [
-    'A API oficial documenta a busca pessoal por vagas como um uso permitido.',
-    'Exige app_id e app_key; o plano gratuito é destinado à avaliação.',
-    'Os anúncios exibidos exigem atribuição destacada ao Adzuna e link para a vaga.',
-    'O robots.txt do host da API ainda precisa de confirmação nesta revisão.'
-  ],
-  'Greenhouse Job Board API': [
-    'Endpoints públicos GET disponibilizam vagas de um quadro específico de empresa.',
-    'Não é uma busca global; são necessários os identificadores dos quadros das empresas.',
-    'O robots.txt e os Termos de Uso aplicáveis ainda precisam de revisão manual.'
+  'Empregando Brasil': [
+    'Disponibiliza um feed XML oficial para integração por coletores.',
+    'O feed é atualizado a cada 12 horas e reúne vagas ativas dos últimos 30 dias.',
+    'Os campos incluem cargo, empresa, cidade, UF, data e link original da vaga.',
+    'O JobMatch consulta somente o XML, sem rastrear páginas HTML nem coletar dados de candidatos.',
+    'A fonte depende da revisão local do robots.txt e dos Termos de Serviço.'
   ],
   'Jobicy': [
     'A API pública JSON permite integração sem chave de API.',
@@ -31,11 +27,6 @@
     'A API exige crédito visível e link para o anúncio original em cada vaga.',
     'O robots.txt desautoriza alguns endpoints com query string; o JobMatch consulta somente /api.',
     'A coleta permanece desativada até a revisão exata do robots.txt e dos Termos de Uso.'
-  ],
-  'Remotive': [
-    'Os Termos de Uso exigem link para a Remotive e crédito à fonte.',
-    'O robots.txt desautoriza /api/* e feeds; esses caminhos não serão usados.',
-    'Os Termos não permitem scraping HTML. Nenhum contorno será tentado.'
   ],
   'We Work Remotely': [
     'A documentação oficial disponibiliza feeds RSS públicos para uso por aplicações.',
