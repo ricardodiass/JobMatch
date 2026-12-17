@@ -500,7 +500,8 @@ def search_jobs_manually(
 ) -> RedirectResponse:
     """Run a bounded, user-triggered search against an approved source adapter."""
     clean_tag = tag.strip()
-    if source_name not in SOURCE_FETCHERS:
+    search_all_sources = source_name == "__all__"
+    if not search_all_sources and source_name not in SOURCE_FETCHERS:
         message = quote("Selecione uma plataforma de busca válida.")
         return RedirectResponse(url=f"/dashboard?search_error={message}", status_code=303)
     if not 2 <= len(clean_tag) <= 140:
@@ -533,6 +534,26 @@ def search_jobs_manually(
         filters["type"] = job_type
 
     try:
+        if search_all_sources:
+            eligible_sources = [
+                source.name
+                for source in db.scalars(
+                    select(JobSource).order_by(JobSource.name)
+                ).all()
+                if source.name in SOURCE_FETCHERS and _source_is_collectable(source)
+            ]
+            batch = run_multi_source_search(
+                db,
+                profile_path=settings.storage_dir / "profile.yaml",
+                source_names=eligible_sources,
+                filters=filters,
+                max_pages=3,
+            )
+            return RedirectResponse(
+                url=f"/dashboard?search_batch_id={batch.id}#matches",
+                status_code=303,
+            )
+
         run = run_manual_search(
             db,
             profile_path=settings.storage_dir / "profile.yaml",
