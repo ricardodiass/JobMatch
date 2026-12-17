@@ -6,7 +6,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 from jobmatch.database import Base
-from jobmatch.models import SearchBatch, SearchRun
+from jobmatch.models import SearchRun
 from jobmatch.services.batch_search import run_multi_source_search
 
 NOW = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)
