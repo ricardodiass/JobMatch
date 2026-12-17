@@ -20,6 +20,7 @@ from jobmatch.services.source_policy import (
     ensure_source_collection_allowed,
 )
 from jobmatch.services.vacancy_repository import upsert_match_result, upsert_vacancy
+from jobmatch.services.weworkremotely_adapter import fetch_weworkremotely_vacancies
 
 # Static allowlist: no adapter can be selected from arbitrary user input.
 SOURCE_FETCHERS: dict[str, Callable[..., list[dict[str, Any]]]] = {
@@ -27,6 +28,7 @@ SOURCE_FETCHERS: dict[str, Callable[..., list[dict[str, Any]]]] = {
     "Adzuna": fetch_adzuna_vacancies,
     "Greenhouse Job Board API": fetch_greenhouse_vacancies,
     "Remote OK": fetch_remoteok_vacancies,
+    "We Work Remotely": fetch_weworkremotely_vacancies,
 }
 
 
@@ -103,7 +105,12 @@ def run_manual_search(
         )
     ensure_source_collection_allowed(_source_policy_data(source), now=current_time)
 
-    if source_name in {"Adzuna", "Greenhouse Job Board API", "Remote OK"}:
+    if source_name in {
+        "Adzuna",
+        "Greenhouse Job Board API",
+        "Remote OK",
+        "We Work Remotely",
+    }:
         max_pages = 1
 
     selected_fetcher = fetcher or SOURCE_FETCHERS[source_name]

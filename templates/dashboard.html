@@ -433,6 +433,8 @@
                   <span class="source-chip">Fonte: Greenhouse · quadro da empresa</span>
                 {% elif item.source.name == 'Remote OK' %}
                   <span class="source-chip">Fonte: <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Remote OK · anúncio original</a></span>
+                {% elif item.source.name == 'We Work Remotely' %}
+                  <span class="source-chip">Fonte: <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">We Work Remotely · anúncio original</a></span>
                 {% else %}
                   <span class="source-chip">Fonte: {{ item.source.name }}</span>
                 {% endif %}

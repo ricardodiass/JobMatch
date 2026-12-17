@@ -94,14 +94,17 @@ def test_dashboard_renders_real_match_card_and_skills() -> None:
             review_status="approved",
         )
         source = JobSource(
-            name="Example Jobs",
-            access_method="api",
-            base_url="https://jobs.example.com/api",
-            documentation_url="https://jobs.example.com/docs",
-            terms_url="https://jobs.example.com/terms",
-            robots_url="https://jobs.example.com/robots.txt",
-            robots_target_url="https://jobs.example.com/api/jobs",
+            name="We Work Remotely",
+            access_method="rss",
+            base_url="https://weworkremotely.com",
+            documentation_url="https://weworkremotely.com/remote-job-rss-feed",
+            terms_url="https://weworkremotely.com/terms-and-conditions",
+            robots_url="https://weworkremotely.com/robots.txt",
+            robots_target_url=(
+                "https://weworkremotely.com/categories/remote-devops-sysadmin-jobs.rss"
+            ),
             compliance_status="pending_robots_review",
+            attribution_text="We Work Remotely",
             enabled=False,
         )
         session.add_all([profile, source])
@@ -114,8 +117,8 @@ def test_dashboard_renders_real_match_card_and_skills() -> None:
             title="Desenvolvedor Backend Júnior",
             company_name="Example Tech",
             description="Vaga de backend.",
-            job_url="https://jobs.example.com/jobs/backend-001",
-            application_url="https://jobs.example.com/apply/backend-001",
+            job_url="https://weworkremotely.com/remote-jobs/backend-001",
+            application_url="https://weworkremotely.com/remote-jobs/backend-001",
             location_label="Brasília - DF",
             work_mode="remoto",
             level="junior",
@@ -178,6 +181,8 @@ def test_dashboard_renders_real_match_card_and_skills() -> None:
     assert "Ver candidatura" in response.text
     assert "Status confirmado: ativa" in response.text
     assert "Verificada em 16/12/2026" in response.text
-    assert "https://jobs.example.com/apply/backend-001" in response.text
+    assert "https://weworkremotely.com/remote-jobs/backend-001" in response.text
+    assert "We Work Remotely · anúncio original" in response.text
+    assert "Crédito: We Work Remotely" in response.text
     assert 'data-match-load-more hidden' in response.text
     assert "Ver mais vagas" in response.text
