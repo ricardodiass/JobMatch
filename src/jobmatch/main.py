@@ -9,7 +9,9 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.requests import Request
 
+from jobmatch.config import settings
 from jobmatch.database import init_db
+from jobmatch.security import SecurityMiddleware, validate_security_settings
 from jobmatch.services.automation_scheduler import create_automation_scheduler
 from jobmatch.web.routes import router
 
@@ -17,6 +19,7 @@ from jobmatch.web.routes import router
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Initialize local storage and database on startup."""
+    validate_security_settings(settings)
     Path("data").mkdir(parents=True, exist_ok=True)
     init_db()
     scheduler = create_automation_scheduler()
@@ -38,6 +41,8 @@ app = FastAPI(
 project_root = Path(__file__).resolve().parents[2]
 app.mount("/static", StaticFiles(directory=str(project_root / "static")), name="static")
 app.include_router(router)
+
+app.add_middleware(SecurityMiddleware, settings=settings)
 
 
 @app.get("/health", response_class=JSONResponse)
