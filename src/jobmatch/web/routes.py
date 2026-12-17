@@ -1,6 +1,5 @@
 """Profile intake, import and review routes for the local web interface."""
 
-import re
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -350,7 +349,11 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
         .order_by(SearchRun.created_at.desc())
         .limit(8)
     ).all()
-    sources = db.scalars(select(JobSource).order_by(JobSource.name)).all()
+    sources = [
+        source
+        for source in db.scalars(select(JobSource).order_by(JobSource.name)).all()
+        if source.compliance_status != "retired"
+    ]
     total_postings = db.scalar(select(func.count(JobPosting.id))) or 0
     collectable_sources = [source for source in sources if _source_is_collectable(source)]
     searchable_sources = [
@@ -493,10 +496,9 @@ def search_jobs_manually(
             max_pages=(
                 1
                 if source_name in {
-                    "Adzuna",
-                    "Greenhouse Job Board API",
                     "Remote OK",
                     "We Work Remotely",
+                    "Empregando Brasil",
                 }
                 else 3
             ),
@@ -663,7 +665,11 @@ def _render_sources(
     status_code: int = 200,
 ) -> HTMLResponse:
     """Render the candidate-source catalog and its compliance review state."""
-    sources = db.scalars(select(JobSource).order_by(JobSource.name)).all()
+    sources = [
+        source
+        for source in db.scalars(select(JobSource).order_by(JobSource.name)).all()
+        if source.compliance_status != "retired"
+    ]
     return templates.TemplateResponse(
         request=request,
         name="sources.html",
@@ -689,26 +695,11 @@ def inspect_source(source_id: int, db: Session = Depends(get_db)) -> RedirectRes
     source = db.get(JobSource, source_id)
     if source is None:
         return RedirectResponse(url="/sources?error=Fonte%20n%C3%A3o%20encontrada", status_code=303)
-
-    if source.name == "Greenhouse Job Board API":
-        configured = settings.greenhouse_board_tokens.split(",")[0].strip()
-        token = configured.partition(":")[0].strip()
-        if not re.fullmatch(r"[A-Za-z0-9._-]{1,80}", token):
-            message = quote(
-                "Configure um token de quadro público Greenhouse no .env e reinicie o JobMatch."
-            )
-            return RedirectResponse(url=f"/sources?error={message}", status_code=303)
-        expected_target = (
-            f"{source.base_url.rstrip('/')}/boards/{token}/jobs"
+    if source.compliance_status == "retired":
+        return RedirectResponse(
+            url=f"/sources?error={quote('Esta fonte foi retirada do catálogo.')}",
+            status_code=303,
         )
-        if source.robots_target_url != expected_target:
-            source.enabled = False
-            source.robots_target_url = expected_target
-            source.robots_check_status = "not_checked"
-            source.robots_checked_at = None
-            source.robots_checked_path = None
-            source.last_compliance_check_at = None
-            source.terms_reviewed_at = None
 
     source.enabled = False
     source.last_compliance_check_at = None
@@ -790,6 +781,11 @@ def approve_source(
     source = db.get(JobSource, source_id)
     if source is None:
         return RedirectResponse(url="/sources?error=Fonte%20n%C3%A3o%20encontrada", status_code=303)
+    if source.compliance_status == "retired":
+        return RedirectResponse(
+            url=f"/sources?error={quote('Esta fonte foi retirada do catálogo.')}",
+            status_code=303,
+        )
 
     now = datetime.now(UTC)
     source.enabled = False

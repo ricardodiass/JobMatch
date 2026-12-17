@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
-ALLOWED_ACCESS_METHODS = {"api", "rss", "html"}
+ALLOWED_ACCESS_METHODS = {"api", "rss", "xml", "html"}
 DEFAULT_REVIEW_MAX_AGE_DAYS = 30
 
 

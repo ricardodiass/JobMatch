@@ -243,3 +243,29 @@ def test_status_endpoint_robots_review_does_not_disable_feed_source(
         assert source.robots_checked_path == "https://jobicy.com/api/jobs"
         assert source.status_robots_check_status == "allowed"
         assert source.status_robots_checked_path == status_url
+
+
+def test_retired_source_cannot_be_approved(source_client) -> None:
+    client, session_factory, source_id = source_client
+    with session_factory() as session:
+        source = session.get(JobSource, source_id)
+        assert source is not None
+        source.enabled = False
+        source.compliance_status = "retired"
+        source.robots_check_status = "allowed"
+        source.robots_checked_at = datetime.now(UTC)
+        source.robots_checked_path = source.robots_target_url
+        session.commit()
+
+    response = client.post(
+        f"/sources/{source_id}/approve",
+        data={"documentation_reviewed": "true", "terms_reviewed": "true"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+
+    with session_factory() as session:
+        source = session.get(JobSource, source_id)
+        assert source is not None
+        assert source.enabled is False
+        assert source.compliance_status == "retired"

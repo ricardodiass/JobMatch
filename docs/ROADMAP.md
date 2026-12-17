@@ -15,11 +15,12 @@
 - [x] Recálculo local de notas a partir do perfil aprovado
 - [x] Normalização de identidade de vaga e sinais documentados de recrutador
 - [x] Modelos para fontes, vagas, execuções de busca e resultados de compatibilidade
-- [x] Matriz de conformidade e bloqueio fail-closed de fontes
+- [x] Matriz de conformidade, retirada de fontes sem uso e bloqueio fail-closed de coleta
 - [x] Catálogo inicial de fontes desativadas e painel de oportunidades
 - [x] Tela de revisão de fontes, inspeção do robots.txt por endpoint e aprovação manual
 - [x] Adaptador da API pública Jobicy com filtros, paginação e tratamento de limites
-- [x] Adaptadores manuais para Adzuna, Greenhouse, Remote OK e We Work Remotely (RSS)
+- [x] Adaptadores manuais para Remote OK e We Work Remotely (RSS)
+- [x] Adaptador XML nacional do Empregando Brasil, com crédito e link original
 - [x] Busca manual, persistência de execução, deduplicação e cálculo de compatibilidade
 - [ ] Verificação final de conformidade e habilitação manual da Jobicy
 - [ ] Primeira coleta real após aprovação da fonte
