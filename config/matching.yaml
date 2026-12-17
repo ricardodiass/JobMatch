@@ -6,9 +6,9 @@ weights:
   education: 10
 
 technology_evidence:
-  github_verified: 1.0
-  project_reference: 0.85
-  resume_declared: 0.65
+  github_verified: 0.90
+  project_reference: 0.75
+  resume_declared: 0.55
 
 activity_synonyms:
   monitoramento: observability
