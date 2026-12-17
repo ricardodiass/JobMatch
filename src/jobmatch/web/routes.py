@@ -490,7 +490,7 @@ def search_jobs_manually(
             profile_path=settings.storage_dir / "profile.yaml",
             filters=filters,
             source_name=source_name,
-            max_pages=1 if source_name in {"Adzuna", "Greenhouse Job Board API"} else 3,
+            max_pages=1 if source_name in {"Adzuna", "Greenhouse Job Board API", "Remote OK", "We Work Remotely"} else 3,
         )
         return RedirectResponse(
             url=f"/dashboard?search_run_id={run.id}#matches",
