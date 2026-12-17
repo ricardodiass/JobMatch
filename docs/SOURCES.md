@@ -40,7 +40,7 @@ GREENHOUSE_BOARD_TOKENS=
 
 `ADZUNA_APP_ID` e `ADZUNA_APP_KEY` são credenciais emitidas pela Adzuna. O padrão de mercado é `br`; `ADZUNA_COUNTRY` permite selecionar outro código de país suportado pela conta/API. A busca usa Brasil como localidade padrão e mantém o link de anúncio da Adzuna.
 
-`GREENHOUSE_BOARD_TOKENS` recebe os tokens dos quadros públicos, separados por vírgula (por exemplo, `gitlab:GitLab,empresa-b:Empresa B`). É possível configurar até dez tokens; cada busca manual consulta no máximo três quadros. O token normalmente é o identificador usado na URL pública de carreiras da empresa. Use `token:Nome da empresa` para exibir um nome legível; sem o rótulo, o painel exibirá o próprio token. Greenhouse não fornece uma pesquisa global de vagas por meio desse endpoint.
+`GREENHOUSE_BOARD_TOKENS` recebe os tokens dos quadros públicos, separados por vírgula (por exemplo, `gitlab:GitLab`). Configure um único quadro por vez; cada busca manual consulta esse quadro. O token normalmente é o identificador usado na URL pública de carreiras da empresa. O endpoint verificado em `/sources` é ajustado ao token configurado após a reinicialização da aplicação. Use `token:Nome da empresa` para exibir um nome legível; sem o rótulo, o painel exibirá o próprio token. Greenhouse não fornece uma pesquisa global de vagas por meio desse endpoint.
 
 As integrações mantêm a disponibilidade da vaga como `unknown` até existir evidência própria; a data `updated_at` do Greenhouse não é tratada como data de publicação.
 
