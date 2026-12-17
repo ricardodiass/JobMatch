@@ -63,6 +63,20 @@
     <div class="notice error" role="alert">A busca terminou com status {{ search_run.status }}. {{ search_run.error_message or 'Consulte os detalhes da execução.' }}</div>
   {% endif %}
 {% endif %}
+{% if search_batch %}
+  {% if search_batch.status == 'completed' %}
+    <div class="notice success" role="status">Busca unificada concluída: {{ search_batch.successful_source_names|length }}/{{ search_batch.source_names|length }} fontes, {{ search_batch.records_received }} anúncio(s), {{ search_batch.postings_created }} novo(s), {{ search_batch.postings_updated }} atualizado(s) e {{ search_batch.duplicates_detected }} duplicado(s).</div>
+  {% elif search_batch.status == 'partial' %}
+    <div class="notice" role="status">Busca concluída parcialmente: {{ search_batch.successful_source_names|length }}/{{ search_batch.source_names|length }} fontes responderam. {{ search_batch.records_received }} anúncio(s) recebido(s). As fontes com falha não cancelaram os demais resultados.</div>
+  {% else %}
+    <div class="notice error" role="alert">Nenhuma fonte concluiu a busca. Revise as mensagens abaixo e o estado das integrações.</div>
+  {% endif %}
+  {% if search_batch.failures %}
+    <ul class="source-notes">
+      {% for failure in search_batch.failures %}<li>{{ failure.source }}: {{ failure.message }}</li>{% endfor %}
+    </ul>
+  {% endif %}
+{% endif %}
 {% if availability_error %}<div class="notice error" role="alert">{{ availability_error }}</div>{% endif %}
 {% if automation_error %}<div class="notice error" role="alert">{{ automation_error }}</div>{% endif %}
 {% if automation_message %}<div class="notice success" role="status">{{ automation_message }}</div>{% endif %}
@@ -153,6 +167,9 @@
         <label>
           <span>Plataforma</span>
           <select name="source_name" required>
+            {% if searchable_sources|length > 1 %}
+              <option value="__all__" {% if selected_search_filters.get('source_name') == '__all__' %}selected{% endif %}>Todas as fontes aprovadas</option>
+            {% endif %}
             {% for source in searchable_sources %}
               <option value="{{ source.name }}" {% if selected_search_filters.get('source_name', 'Jobicy') == source.name %}selected{% endif %}>{{ source.name }}</option>
             {% endfor %}
