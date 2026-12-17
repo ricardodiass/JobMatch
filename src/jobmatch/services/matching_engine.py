@@ -132,7 +132,7 @@ def _profile_skills(
 
         if classification == "comprovada" or classification.startswith("comprovada"):
             strength = float(evidence_scores["github_verified"])
-            label = "comprovada em repositório"
+            label = "linguagem principal identificada em repositório"
         elif classification == "referenciada_em_projeto":
             strength = float(evidence_scores["project_reference"])
             label = "referenciada em projeto"
@@ -190,8 +190,7 @@ def _profile_activity_text(profile: dict) -> list[str]:
     activities.extend(_items(profile.get("experience")))
     activities.extend(_items(profile.get("activities")))
     preferences = profile.get("preferences") or {}
-    activities.extend(_items(preferences.get("career_goal")))
-    activities.extend(_items(preferences.get("priorities")))
+    # Career goals and priorities describe interests, not demonstrated experience.
     github = profile.get("github") or {}
     for repository in github.get("repositories", []):
         if isinstance(repository, dict):
@@ -339,7 +338,12 @@ def score_job(
     *,
     config: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Score a vacancy from 0 to 100 and explain criterion scores and skill gaps."""
+    """Score compatibility using only vacancy criteria with available information.
+
+    The score is normalized across applicable criteria. Data coverage reports
+    how much of the configured criterion weight could actually be evaluated.
+    Missing vacancy fields never earn an automatic 100 points.
+    """
     settings = config or load_matching_config()
     weights = settings["weights"]
     evidence_scores = settings["technology_evidence"]
@@ -347,6 +351,14 @@ def score_job(
         _plain_text(key): _plain_text(value)
         for key, value in settings.get("activity_synonyms", {}).items()
     }
+
+    required_technologies = _items(job.get("technologies"))
+    required_activities = _items(job.get("activities"))
+    has_level = bool(str(job.get("level") or "").strip())
+    has_location_or_mode = bool(
+        _items(job.get("locations")) or str(job.get("work_mode") or "").strip()
+    )
+    has_education = bool(_items(job.get("education_requirements")))
 
     technology_score, requirements_met, requirements_missing = _skill_score(
         profile,
@@ -362,30 +374,65 @@ def score_job(
     location_mode_score = _location_mode_score(profile, job)
     education_score = _education_score(profile, job)
 
-    scores = {
-        "technologies": round(technology_score, 2),
-        "activities": round(activity_score, 2),
-        "experience_level": round(level_score, 2),
-        "location_and_work_mode": round(location_mode_score, 2),
-        "education": round(education_score, 2),
+    evaluated_scores = {
+        "technologies": (technology_score, bool(required_technologies)),
+        "activities": (activity_score, bool(required_activities)),
+        "experience_level": (level_score, has_level),
+        "location_and_work_mode": (location_mode_score, has_location_or_mode),
+        "education": (education_score, has_education),
     }
-    final_score = sum(scores[key] * weights[key] for key in scores) / 100
+    criterion_scores: dict[str, dict[str, Any]] = {}
+    applicable_weight = 0.0
+    weighted_total = 0.0
+
+    for key, (criterion_score, available) in evaluated_scores.items():
+        weight = float(weights[key])
+        criterion_scores[key] = {
+            "score": round(criterion_score, 2) if available else None,
+            "weight": weight,
+            "available": available,
+        }
+        if available:
+            applicable_weight += weight
+            weighted_total += criterion_score * weight
+
+    data_coverage = round(applicable_weight, 2)
+    final_score = (
+        round(weighted_total / applicable_weight, 2)
+        if applicable_weight
+        else 0.0
+    )
+    criterion_scores["metadata"] = {
+        "data_coverage": data_coverage,
+        "available_weight": round(applicable_weight, 2),
+        "total_weight": 100.0,
+        "version": 2,
+    }
+
     met_count = len(requirements_met)
     missing_count = len(requirements_missing)
-    explanation = (
-        f"Compatibilidade de {final_score:.1f}%. "
-        f"{met_count} requisito(s) técnico(s) atendido(s) e {missing_count} pendente(s)."
-    )
+    if applicable_weight:
+        explanation = (
+            f"Compatibilidade de {final_score:.1f}% com cobertura de informações "
+            f"de {data_coverage:.0f}%. "
+            f"{met_count} requisito(s) técnico(s) atendido(s) e "
+            f"{missing_count} pendente(s)."
+        )
+    else:
+        explanation = (
+            "Dados insuficientes para calcular a compatibilidade: a vaga não informa "
+            "requisitos estruturados nos critérios avaliados."
+        )
+
     return {
-        "score": round(final_score, 2),
-        "criterion_scores": {
-            key: {"score": scores[key], "weight": weights[key]}
-            for key in scores
-        },
+        "score": final_score,
+        "data_coverage": data_coverage,
+        "criterion_scores": criterion_scores,
         "requirements_met": requirements_met,
         "requirements_missing": requirements_missing,
         "activity_keywords_matched": activity_matched,
         "activity_keywords_missing": activity_missing,
         "explanation": explanation,
+        "matching_version": 2,
         "score_is_compatibility_not_hiring_probability": True,
     }
