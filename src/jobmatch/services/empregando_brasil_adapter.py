@@ -136,9 +136,8 @@ def _extract_technologies(text: str) -> list[str]:
 def _matches_filter(text: str, value: str, terms: tuple[str, ...]) -> bool:
     normalized_text = _fold(text)
     normalized_value = _fold(value)
-    candidates = tuple(_fold(term) for term in terms)
-    return normalized_value in candidates or any(
-        term in normalized_text for term in candidates
+    return bool(normalized_value) and any(
+        _fold(term) in normalized_text for term in terms
     )
 
 
