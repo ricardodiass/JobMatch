@@ -237,3 +237,75 @@ def test_empregando_brasil_rejects_unreviewed_endpoint_and_invalid_filters() -> 
             BASE_SOURCE,
             filters={"unknown": "value"},
         )
+
+
+def test_empregando_brasil_accepts_feed_larger_than_five_megabytes() -> None:
+    padding = "x" * (6 * 1024 * 1024)
+    large_feed = FEED.replace("<jobs>", f"<jobs><!--{padding}-->")
+    assert len(large_feed.encode("utf-8")) > 5 * 1024 * 1024
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={"content-type": "application/xml; charset=utf-8"},
+            text=large_feed,
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        vacancies = fetch_empregando_brasil_vacancies(
+            BASE_SOURCE,
+            filters={"tag": "python"},
+            client=client,
+        )
+
+    assert len(vacancies) == 1
+    assert vacancies[0]["external_id"] == "BR-2026-001"
+
+
+def test_empregando_brasil_stops_when_stream_exceeds_configured_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("jobmatch.services.empregando_brasil_adapter._MAX_RESPONSE_BYTES", 128)
+
+    class OversizedStream(httpx.SyncByteStream):
+        def __iter__(self):
+            yield b"<jobs>"
+            yield b" " * (64 * 1024)
+            pytest.fail("O adaptador deveria interromper a leitura ao exceder o limite.")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={"content-type": "application/xml"},
+            stream=OversizedStream(),
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        with pytest.raises(EmpregandoBrasilFeedError, match="limite de 128 MiB"):
+            fetch_empregando_brasil_vacancies(
+                BASE_SOURCE,
+                filters={"tag": "python"},
+                client=client,
+            )
+
+
+def test_empregando_brasil_rejects_xml_entity_declarations() -> None:
+    malicious_feed = """<?xml version="1.0"?>
+<!DOCTYPE jobs [<!ENTITY injected "unexpected">]>
+<jobs />
+"""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={"content-type": "application/xml"},
+            text=malicious_feed,
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        with pytest.raises(EmpregandoBrasilFeedError, match="DTD/ENTITY"):
+            fetch_empregando_brasil_vacancies(
+                BASE_SOURCE,
+                filters={"tag": "python"},
+                client=client,
+            )

@@ -19,7 +19,8 @@ EMPREGANDO_BRASIL_FEED_URL = (
     "https://empregandobrasil.com.br/feeds/partners/jobs.xml"
 )
 _DESCRIPTION_LIMIT = 500
-_MAX_RESPONSE_BYTES = 5 * 1024 * 1024
+_MAX_RESPONSE_BYTES = 128 * 1024 * 1024
+_STREAM_CHUNK_BYTES = 64 * 1024
 _ALLOWED_FILTERS = {"tag", "level", "type"}
 _LEVEL_TERMS = {
     "entry-level": ("estágio", "estagio", "aprendiz", "trainee", "entry level"),
@@ -277,7 +278,7 @@ def fetch_empregando_brasil_vacancies(
     max_pages: int = 1,
     client: httpx.Client | None = None,
 ) -> list[dict[str, Any]]:
-    """Fetch one approved XML feed and apply supported filters locally."""
+    """Stream one reviewed XML feed and retain only locally matching vacancies."""
     _validate_source(source)
     if max_pages != 1:
         raise ValueError("O feed do Empregando Brasil aceita apenas uma consulta por busca.")
@@ -289,75 +290,128 @@ def fetch_empregando_brasil_vacancies(
         if not isinstance(value, str) or len(value) > 140:
             raise ValueError(f"Filtro {key} inválido.")
 
-    def request_feed(api_client: httpx.Client) -> bytes:
-        response = api_client.get(
-            EMPREGANDO_BRASIL_FEED_URL,
-            headers={
-                "User-Agent": settings.user_agent,
-                "Accept": "application/xml, text/xml;q=0.9, */*;q=0.1",
-            },
-            follow_redirects=False,
-        )
-        response.raise_for_status()
-        content_type = response.headers.get("content-type", "").casefold()
-        if not any(value in content_type for value in ("xml", "rss")):
-            raise EmpregandoBrasilFeedError(
-                "O endpoint do Empregando Brasil não retornou conteúdo XML."
-            )
-        if len(response.content) > _MAX_RESPONSE_BYTES:
-            raise EmpregandoBrasilFeedError(
-                "O feed do Empregando Brasil excedeu o limite de 5 MB."
-            )
-        return response.content
-
-    try:
-        if client is not None:
-            payload = request_feed(client)
-        else:
-            with httpx.Client(timeout=20.0) as api_client:
-                payload = request_feed(api_client)
-        root = ET.fromstring(payload)
-    except httpx.HTTPStatusError as exc:
-        raise EmpregandoBrasilFeedError(
-            f"Empregando Brasil respondeu HTTP {exc.response.status_code}."
-        ) from exc
-    except httpx.HTTPError as exc:
-        raise EmpregandoBrasilFeedError(
-            f"Falha de comunicação com Empregando Brasil: {exc.__class__.__name__}."
-        ) from exc
-    except ET.ParseError as exc:
-        raise EmpregandoBrasilFeedError(
-            "O feed XML do Empregando Brasil está inválido."
-        ) from exc
-
-    jobs = [
-        item for item in root.iter()
-        if item.tag.rsplit("}", 1)[-1].casefold() == "job"
-    ]
-    normalized: list[dict[str, Any]] = []
-    seen_ids: set[str] = set()
     tag = clean_filters.get("tag", "").strip()
     level = clean_filters.get("level", "").strip()
     job_type = clean_filters.get("type", "").strip()
+    parser = ET.XMLPullParser(events=("start", "end"))
+    stack: list[ET.Element] = []
+    normalized: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    root_name: str | None = None
+    bytes_received = 0
+    marker_tail = b""
 
-    for item in jobs:
-        vacancy = _normalize_job(item)
-        if vacancy is None:
-            continue
-        external_id = vacancy["external_id"]
-        if external_id in seen_ids:
-            continue
-        searchable_text = str(vacancy.pop("_search_text"))
-        contract_type = vacancy.pop("_contract_type")
-        if tag and _fold(tag) not in _fold(searchable_text):
-            continue
-        if level and not _matches_filter(
-            searchable_text, level, _LEVEL_TERMS.get(level, ())
-        ):
-            continue
-        if job_type and contract_type != job_type:
-            continue
-        seen_ids.add(external_id)
-        normalized.append(vacancy)
+    def consume_parser_events() -> None:
+        nonlocal root_name
 
-    return normalized
+        for event, element in parser.read_events():
+            local_name = element.tag.rsplit("}", 1)[-1].casefold()
+            if event == "start":
+                if not stack:
+                    root_name = local_name
+                stack.append(element)
+                continue
+
+            inside_job = any(
+                ancestor.tag.rsplit("}", 1)[-1].casefold() == "job"
+                for ancestor in stack
+            )
+            if local_name == "job":
+                vacancy = _normalize_job(element)
+                if vacancy is not None:
+                    external_id = vacancy["external_id"]
+                    if external_id not in seen_ids:
+                        searchable_text = str(vacancy.pop("_search_text"))
+                        contract_type = vacancy.pop("_contract_type")
+                        matches_tag = not tag or _fold(tag) in _fold(searchable_text)
+                        matches_level = not level or _matches_filter(
+                            searchable_text,
+                            level,
+                            _LEVEL_TERMS.get(level, ()),
+                        )
+                        matches_type = not job_type or contract_type == job_type
+                        if matches_tag and matches_level and matches_type:
+                            seen_ids.add(external_id)
+                            normalized.append(vacancy)
+                if len(stack) > 1:
+                    stack[-2].remove(element)
+                element.clear()
+            elif not inside_job and len(stack) > 1:
+                # Drop completed feed metadata outside a vacancy to keep memory bounded.
+                stack[-2].remove(element)
+                element.clear()
+
+            if stack:
+                stack.pop()
+
+    owns_client = client is None
+    feed_client = client or httpx.Client(timeout=60.0, follow_redirects=False)
+    try:
+        try:
+            with feed_client.stream(
+                "GET",
+                EMPREGANDO_BRASIL_FEED_URL,
+                headers={
+                    "User-Agent": settings.user_agent,
+                    "Accept": "application/xml, text/xml;q=0.9",
+                },
+            ) as response:
+                if response.history or 300 <= response.status_code < 400:
+                    raise EmpregandoBrasilFeedError(
+                        "O Empregando Brasil redirecionou o feed; a consulta foi interrompida."
+                    )
+                if not 200 <= response.status_code < 300:
+                    raise EmpregandoBrasilFeedError(
+                        f"Empregando Brasil respondeu HTTP {response.status_code}."
+                    )
+
+                content_type = response.headers.get("content-type", "").casefold()
+                if not any(value in content_type for value in ("xml", "rss")):
+                    raise EmpregandoBrasilFeedError(
+                        "O endpoint do Empregando Brasil não retornou conteúdo XML."
+                    )
+
+                content_length = response.headers.get("content-length", "").strip()
+                if content_length.isdigit() and int(content_length) > _MAX_RESPONSE_BYTES:
+                    raise EmpregandoBrasilFeedError(
+                        "O feed do Empregando Brasil excedeu o limite de 128 MiB."
+                    )
+
+                for chunk in response.iter_bytes(chunk_size=_STREAM_CHUNK_BYTES):
+                    bytes_received += len(chunk)
+                    if bytes_received > _MAX_RESPONSE_BYTES:
+                        raise EmpregandoBrasilFeedError(
+                            "O feed do Empregando Brasil excedeu o limite de 128 MiB."
+                        )
+
+                    marker_probe = marker_tail + chunk.upper()
+                    if b"<!DOCTYPE" in marker_probe or b"<!ENTITY" in marker_probe:
+                        raise EmpregandoBrasilFeedError(
+                            "O feed XML contém declarações DTD/ENTITY não permitidas."
+                        )
+                    marker_tail = marker_probe[-16:]
+
+                    parser.feed(chunk)
+                    consume_parser_events()
+
+                parser.close()
+                consume_parser_events()
+        except httpx.HTTPError as exc:
+            raise EmpregandoBrasilFeedError(
+                "Falha de comunicação com Empregando Brasil: "
+                f"{exc.__class__.__name__}."
+            ) from exc
+        except ET.ParseError as exc:
+            raise EmpregandoBrasilFeedError(
+                "O feed XML do Empregando Brasil está inválido."
+            ) from exc
+
+        if root_name not in {"jobs", "source"}:
+            raise EmpregandoBrasilFeedError(
+                "A resposta do Empregando Brasil não contém uma raiz XML de vagas válida."
+            )
+
+        return normalized
+    finally:
+        if owns_client:
+            feed_client.close()
