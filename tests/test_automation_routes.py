@@ -9,6 +9,7 @@ from sqlalchemy.pool import StaticPool
 from jobmatch.database import Base, get_db
 from jobmatch.main import app
 from jobmatch.models import AutomationSettings, JobSource, Profile
+from security_helpers import post_with_csrf
 
 NOW = datetime.now(UTC)
 
@@ -108,7 +109,7 @@ def test_automation_can_be_enabled_and_terms_are_normalized(
     client, factory = automation_client
     add_ready_state(factory)
 
-    response = client.post(
+    response = post_with_csrf(
         "/dashboard/automation",
         data={
             "action": "enable",
