@@ -68,6 +68,7 @@
           </div>
 
           <form action="/applications/{{ item.application.id }}/update" method="post" class="application-edit-form">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <label>
               <span>Etapa atual</span>
               <select name="status" required>
