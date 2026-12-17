@@ -46,11 +46,11 @@ Não contornar login, CAPTCHA, bloqueios técnicos, paywalls ou limites de requi
 ## Proteção CSRF e autenticação de produção
 
 - Todas as rotas de alteração (POST, PUT, PATCH e DELETE) exigem um token CSRF de dupla submissão: cookie `jobmatch_csrf` e campo oculto `csrf_token` no formulário. Clientes não baseados em formulário podem enviar `X-CSRF-Token`.
-- O cookie usa `SameSite=Strict`, não define domínio e recebe o atributo `Secure` quando `CSRF_COOKIE_SECURE=true`.
+- O cookie usa `SameSite=Strict`, não define domínio e recebe o atributo `Secure` quando `CSRF_COOKIE_SECURE=true`. O valor é assinado com HMAC; em produção, `CSRF_SECRET_KEY` também é obrigatório.
 - Quando o navegador envia o cabeçalho `Origin`, o host deve corresponder ao host da aplicação. Requisições sem Origin ainda exigem o token CSRF.
 - O middleware limita o corpo que precisa inspecionar a 16 MiB e reproduz o corpo original para o FastAPI; isso inclui formulários multipart de currículo.
-- Com `APP_ENV=production`, páginas e rotas privadas exigem HTTP Basic Auth. Somente `/health` e recursos estáticos ficam públicos. A inicialização falha se `AUTH_USERNAME` ou `AUTH_PASSWORD` estiverem vazios.
-- Defina `AUTH_USERNAME` e `AUTH_PASSWORD` em variáveis de ambiente/segredos, nunca no Git. Use senha longa e exclusiva.
+- Com `APP_ENV=production`, páginas e rotas privadas exigem HTTP Basic Auth. Somente `/health` e recursos estáticos ficam públicos. A inicialização falha se `AUTH_USERNAME`, `AUTH_PASSWORD` ou `CSRF_SECRET_KEY` estiverem vazios, ou se `CSRF_COOKIE_SECURE` não estiver ativo.
+- Defina `AUTH_USERNAME`, `AUTH_PASSWORD` e `CSRF_SECRET_KEY` em variáveis de ambiente/segredos, nunca no Git. Use senha longa e exclusiva.
 - Em publicação atrás de HTTPS, defina `CSRF_COOKIE_SECURE=true` e termine TLS em um proxy confiável. Não exponha o servidor Uvicorn diretamente à internet.
 - HTTP Basic Auth não substitui HTTPS: sem TLS, credenciais e conteúdo trafegam sem criptografia.
 
@@ -61,7 +61,14 @@ APP_ENV=production
 AUTH_USERNAME=jobmatch-admin
 AUTH_PASSWORD=<senha-longa-e-exclusiva>
 CSRF_COOKIE_SECURE=true
+CSRF_SECRET_KEY=<chave-aleatoria-exclusiva>
 ```
+
+## Containers e PostgreSQL
+
+O projeto inclui uma imagem Docker executada como usuário não-root e um Compose local com PostgreSQL. O perfil local publica a interface somente em `127.0.0.1:8000` e usa `APP_ENV=development`; não deve ser exposto na internet. O override `compose.production.yaml` ativa autenticação obrigatória e cookies Secure, pressupondo um proxy HTTPS confiável à frente do container. O app não publica a porta do PostgreSQL.
+
+Os arquivos `.env.docker.example` e `.env.production.example` contêm apenas placeholders. Nunca versione `.env.docker` ou `.env.production`. Use senhas aleatórias hexadecimais para evitar caracteres que precisariam de codificação na URL de conexão.
 
 ## Escopo de execução
 
