@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     user_agent: str = "JobMatch/0.1.0 (local personal job matching application)"
     auth_username: str = ""
     auth_password: SecretStr = SecretStr("")
+    csrf_secret_key: SecretStr = SecretStr("")
     csrf_cookie_secure: bool = False
 
     @property
