@@ -30,6 +30,8 @@ def validate_security_settings(settings: Settings) -> None:
         missing.append("AUTH_PASSWORD")
     if not settings.csrf_secret_key.get_secret_value():
         missing.append("CSRF_SECRET_KEY")
+    if not settings.csrf_cookie_secure:
+        missing.append("CSRF_COOKIE_SECURE=true")
     if missing:
         raise RuntimeError(
             "APP_ENV=production exige as variáveis: " + ", ".join(missing) + "."
