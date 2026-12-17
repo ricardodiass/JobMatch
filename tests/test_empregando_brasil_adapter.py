@@ -37,6 +37,8 @@ FEED = """<?xml version="1.0" encoding="UTF-8"?>
     <city>Brasília</city>
     <state>DF</state>
     <country>BR</country>
+    <workmode>híbrido</workmode>
+    <jobtype>Estágio</jobtype>
     <published>2026-12-17</published>
     <created>2026-12-17T09:30:00-03:00</created>
     <url>https://empregandobrasil.com.br/vagas/br-2026-001</url>
@@ -52,6 +54,8 @@ FEED = """<?xml version="1.0" encoding="UTF-8"?>
     <city>São Paulo</city>
     <state>SP</state>
     <country>BR</country>
+    <workmode>presencial</workmode>
+    <jobtype>CLT</jobtype>
     <published>2026-12-16</published>
     <url>https://careers.example.com/jobs/infra-senior</url>
     <description><![CDATA[<p>Administração de servidores Linux, Docker e Kubernetes.</p>]]></description>
@@ -93,13 +97,16 @@ def test_empregando_brasil_fetches_and_normalizes_official_xml() -> None:
     assert vacancy["application_url"] == vacancy["job_url"]
     assert vacancy["location_label"] == "Brasília - DF, Brasil"
     assert vacancy["locations"] == ["Brasília", "DF", "Brasil"]
-    assert vacancy["work_mode"] is None
+    assert vacancy["work_mode"] == "híbrido"
+    assert vacancy["activities"] == ["internship"]
     assert vacancy["level"] == "entry-level"
     assert "Python" in vacancy["technologies"]
     assert vacancy["published_at"] == "2026-12-17T00:00:00+00:00"
     assert vacancy["availability_status"] == "unknown"
     assert len(vacancy["description"]) <= 500
     assert vacancy["raw_payload"]["country"] == "BR"
+    assert vacancy["raw_payload"]["work_mode"] == "híbrido"
+    assert vacancy["raw_payload"]["job_type"] == "Estágio"
 
 
 def test_empregando_brasil_filters_jobs_locally() -> None:
