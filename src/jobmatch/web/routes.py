@@ -486,7 +486,14 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
         ).all()
 
     match_rows = []
+    applications_by_posting = {}
     if profile is not None and profile.review_status == "approved":
+        applications_by_posting = {
+            application.job_posting_id: application
+            for application in db.scalars(
+                select(JobApplication).where(JobApplication.profile_id == profile.id)
+            ).all()
+        }
         match_query = (
             select(JobMatchResult, JobPosting, JobSource)
             .join(JobPosting, JobMatchResult.job_posting_id == JobPosting.id)
@@ -522,7 +529,12 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             .limit(100)
         ).all()
         match_rows = [
-            {"result": result, "posting": posting, "source": source}
+            {
+                "result": result,
+                "posting": posting,
+                "source": source,
+                "application": applications_by_posting.get(posting.id),
+            }
             for result, posting, source in rows
         ]
 
@@ -589,6 +601,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             "automation_settings": automation_settings,
             "scheduled_runs": scheduled_runs,
             "recent_search_batches": recent_search_batches,
+            "application_statuses": APPLICATION_STATUSES,
             "automation_message": request.query_params.get("automation_message"),
             "automation_error": request.query_params.get("automation_error"),
             "readiness_message": readiness_message,
