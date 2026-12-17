@@ -781,6 +781,11 @@ def approve_source(
     source = db.get(JobSource, source_id)
     if source is None:
         return RedirectResponse(url="/sources?error=Fonte%20n%C3%A3o%20encontrada", status_code=303)
+    if source.compliance_status == "retired":
+        return RedirectResponse(
+            url=f"/sources?error={quote('Esta fonte foi retirada do catálogo.')}",
+            status_code=303,
+        )
 
     now = datetime.now(UTC)
     source.enabled = False
