@@ -76,3 +76,47 @@ def test_jobicy_catalog_defines_a_separate_batch_status_endpoint() -> None:
     jobicy = next(source for source in sources if source["name"] == "Jobicy")
 
     assert jobicy["status_robots_target_url"] == "https://jobicy.com/api/jobs/status"
+
+
+def test_changed_endpoint_invalidates_existing_source_review() -> None:
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+
+    with Session(engine) as session:
+        existing = JobSource(
+            name="Adzuna",
+            access_method="api",
+            base_url="https://api.adzuna.com/v1/api",
+            documentation_url="https://developer.adzuna.com/overview",
+            terms_url="https://developer.adzuna.com/docs/terms_of_service",
+            robots_url="https://api.adzuna.com/robots.txt",
+            robots_target_url="https://api.adzuna.com/v1/api/jobs/gb/search/1",
+            robots_check_status="allowed",
+            robots_checked_at=__import__("datetime").datetime.now(
+                __import__("datetime").UTC
+            ),
+            robots_checked_path="https://api.adzuna.com/v1/api/jobs/gb/search/1",
+            enabled=True,
+            compliance_status="approved",
+            last_compliance_check_at=__import__("datetime").datetime.now(
+                __import__("datetime").UTC
+            ),
+            terms_reviewed_at=__import__("datetime").datetime.now(
+                __import__("datetime").UTC
+            ),
+        )
+        session.add(existing)
+        session.flush()
+
+        seed_candidate_sources(session)
+        session.commit()
+
+        stored = session.scalar(select(JobSource).where(JobSource.name == "Adzuna"))
+        assert stored is not None
+        assert stored.enabled is False
+        assert stored.compliance_status == "pending_robots_review"
+        assert stored.robots_target_url.endswith("/jobs/br/search/1")
+        assert stored.robots_check_status == "not_checked"
+        assert stored.robots_checked_at is None
+        assert stored.last_compliance_check_at is None
+        assert stored.terms_reviewed_at is None
