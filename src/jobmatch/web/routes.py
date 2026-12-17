@@ -25,12 +25,12 @@ from jobmatch.models import (
     SearchBatch,
     SearchRun,
 )
-from jobmatch.services.batch_search import run_multi_source_search
 from jobmatch.services.application_tracker import (
     APPLICATION_STATUSES,
     save_application,
     update_application,
 )
+from jobmatch.services.batch_search import run_multi_source_search
 from jobmatch.services.github_importer import import_public_github_profile
 from jobmatch.services.job_search import SOURCE_FETCHERS, run_manual_search
 from jobmatch.services.jobicy_status_sync import refresh_jobicy_availability
