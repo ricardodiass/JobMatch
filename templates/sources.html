@@ -92,7 +92,8 @@
           <summary class="source-summary">
             <span class="source-ordinal">{{ "%02d"|format(loop.index) }}</span>
             <span class="source-identity"><strong>{{ source.name }}</strong><small>{% if source.name == 'CIEE' %}VITRINE PÚBLICA · API INSTITUCIONAL NÃO CONFIGURADA{% else %}{{ source.access_method|upper }} · {% if source.risk_level == 'low' %}RISCO BAIXO{% elif source.risk_level == 'high' %}RISCO ALTO{% else %}RISCO MODERADO{% endif %}{% endif %}</small></span>
-            {% if source.enabled and source.compliance_status == 'approved' %}<span class="source-state source-state-ok"><span aria-hidden="true">✓</span> HABILITADA</span>
+            {% if source.name == 'CIEE' and not source.robots_target_url %}<span class="source-state source-state-pending"><span aria-hidden="true">↗</span> VITRINE EXTERNA</span>
+            {% elif source.enabled and source.compliance_status == 'approved' %}<span class="source-state source-state-ok"><span aria-hidden="true">✓</span> HABILITADA</span>
             {% elif source.compliance_status == 'blocked_by_robots' %}<span class="source-state source-state-stop"><span aria-hidden="true">⊘</span> BLOQUEADA</span>
             {% elif source.compliance_status == 'robots_check_error' %}<span class="source-state source-state-stop"><span aria-hidden="true">!</span> FALHA NA VERIFICAÇÃO</span>
             {% else %}<span class="source-state source-state-pending"><span aria-hidden="true">◷</span> PENDENTE</span>{% endif %}
@@ -101,7 +102,7 @@
           </summary>
           <div class="source-card-body">
             {% if source.name == 'CIEE' and not source.robots_target_url %}
-              <div class="source-pending-reason" role="status"><strong>Aguardando liberação institucional.</strong><p>O CIEE ainda precisa fornecer o endpoint oficial e as condições técnicas de acesso. Nenhuma consulta será realizada até essa liberação.</p></div>
+              <div class="source-pending-reason" role="status"><strong>Vitrine pública disponível.</strong><p>Você pode consultar as vagas diretamente no portal do CIEE, sem convênio com a instituição de ensino. A importação automática para comparar as vagas no JobMatch depende de uma API ou feed autorizado.</p></div>
             {% elif source.compliance_status == 'blocked_by_robots' %}
               <div class="source-blocked-reason" role="note"><strong>Fonte bloqueada — não habilitar.</strong><p>O robots.txt desautoriza o endpoint configurado. O JobMatch não fará coleta por esse caminho nem tentará contornar a restrição.</p></div>
             {% elif source.compliance_status == 'robots_check_error' %}
@@ -110,13 +111,15 @@
 
             <div class="source-detail-grid">
               <div class="source-detail">
-                <span>ENDPOINT DE CONSULTA</span>
+                <span>{% if source.name == 'CIEE' %}API / FEED PARA IMPORTAÇÃO{% else %}ENDPOINT DE CONSULTA{% endif %}</span>
                 {% if source.robots_target_url %}<div class="endpoint-row"><code id="endpoint-{{ source.id }}">{{ source.robots_target_url }}</code><button class="button-copy" type="button" data-copy-target="endpoint-{{ source.id }}">Copiar</button></div>
+                {% elif source.name == 'CIEE' %}<strong class="detail-pending">Não configurado — consulta disponível no portal externo</strong>
                 {% else %}<strong class="detail-pending">Endpoint oficial ainda não informado</strong>{% endif %}
               </div>
               <div class="source-detail">
                 <span>ROBOTS.TXT</span>
-                {% if not source.robots_target_url %}<strong class="detail-pending">Aguardando endpoint oficial</strong>
+                {% if source.name == 'CIEE' and not source.robots_target_url %}<strong class="detail-pending">Não aplicável sem endpoint de integração</strong>
+                {% elif not source.robots_target_url %}<strong class="detail-pending">Aguardando endpoint oficial</strong>
                 {% elif source.robots_check_status == 'allowed' %}<strong class="detail-positive">✓ Permitido</strong>
                 {% elif source.robots_check_status == 'blocked' %}<strong class="detail-negative">⊘ Bloqueado</strong>
                 {% elif source.robots_check_status == 'error' %}<strong class="detail-negative">! Não foi possível verificar</strong>
@@ -174,9 +177,6 @@
             </div>
 
             <div class="source-actions">
-              {% if source.name == 'CIEE' and not source.robots_target_url %}
-                <span class="state-label">Consulta externa disponível; importação automática aguarda API ou feed autorizado.</span>
-              {% endif %}
               {% if source.name == 'Jobicy' and source.status_robots_target_url %}
                 <form action="/sources/{{ source.id }}/inspect-status" method="post" data-loading-form><button class="button-secondary button-inline" type="submit" data-loading-label="Verificando…">Verificar robots do endpoint de status ↗</button></form>
               {% endif %}
@@ -196,7 +196,7 @@
               {% elif source.robots_target_url %}
                 <form action="/sources/{{ source.id }}/inspect" method="post" data-loading-form><button class="button-secondary button-inline" type="submit" data-loading-label="Verificando…">Verificar robots.txt <span aria-hidden="true">↗</span></button></form>
                 <span class="state-label">Aguardando verificação e revisão manual</span>
-              {% else %}
+              {% elif source.name != 'CIEE' %}
                 <span class="state-label">Aguardando definição do endpoint de consulta.</span>
               {% endif %}
             </div>
