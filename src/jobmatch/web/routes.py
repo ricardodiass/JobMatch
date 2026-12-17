@@ -701,8 +701,12 @@ def inspect_source(source_id: int, db: Session = Depends(get_db)) -> RedirectRes
             status_code=303,
         )
     if not source.robots_target_url.strip():
+        message = (
+            "O endpoint oficial ainda não foi fornecido. Solicite o acesso institucional "
+            "antes de verificar robots.txt."
+        )
         return RedirectResponse(
-            url=f"/sources?error={quote('O endpoint oficial ainda não foi fornecido. Solicite o acesso institucional antes de verificar robots.txt.')}",
+            url=f"/sources?error={quote(message)}",
             status_code=303,
         )
 
@@ -798,7 +802,10 @@ def approve_source(
         source.last_compliance_check_at = None
         source.terms_reviewed_at = None
         db.commit()
-        message = "A fonte não pode ser habilitada sem o endpoint oficial e a autorização institucional."
+        message = (
+            "A fonte não pode ser habilitada sem o endpoint oficial "
+            "e a autorização institucional."
+        )
         return RedirectResponse(url=f"/sources?error={quote(message)}", status_code=303)
 
     now = datetime.now(UTC)
