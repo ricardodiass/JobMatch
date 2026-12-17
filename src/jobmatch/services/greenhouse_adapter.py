@@ -76,7 +76,7 @@ def _find_terms(text: str, terms: tuple[str, ...]) -> bool:
     return any(term in normalized for term in terms)
 
 
-def _validate_source(source: Mapping[str, Any]) -> str:
+def _validate_source(source: Mapping[str, Any]) -> list[tuple[str, str]]:
     ensure_source_collection_allowed(dict(source))
     base_url = str(source.get("base_url") or "").rstrip("/")
     parsed = urlparse(base_url)
@@ -94,23 +94,31 @@ def _validate_source(source: Mapping[str, Any]) -> str:
             "O endpoint aprovado no robots.txt não corresponde à API pública de vagas."
         )
 
-    tokens = [
-        token.strip()
-        for token in settings.greenhouse_board_tokens.split(",")
-        if token.strip()
-    ]
-    if not tokens:
+    boards: list[tuple[str, str]] = []
+    for configured in settings.greenhouse_board_tokens.split(","):
+        token, separator, label = configured.strip().partition(":")
+        if not token:
+            continue
+        company_name = label.strip() if separator and label.strip() else token
+        if (
+            not re.fullmatch(r"[A-Za-z0-9._-]{1,80}", token)
+            or len(company_name) > 100
+        ):
+            raise GreenhouseAPIError(
+                "Informe tokens Greenhouse válidos; use token:Nome da empresa."
+            )
+        boards.append((token, company_name))
+
+    if not boards:
         raise GreenhouseAPIError(
             "Configure GREENHOUSE_BOARD_TOKENS com os identificadores dos quadros "
             "de empresas separados por vírgula."
         )
-    if len(tokens) > _MAX_BOARDS or any(
-        not re.fullmatch(r"[A-Za-z0-9._-]{1,80}", token) for token in tokens
-    ):
+    if len(boards) > _MAX_BOARDS:
         raise GreenhouseAPIError(
             f"Informe até {_MAX_BOARDS} identificadores Greenhouse válidos."
         )
-    return ",".join(tokens)
+    return boards
 
 
 def _normalize_job(
@@ -193,7 +201,7 @@ def fetch_greenhouse_vacancies(
     """Fetch public vacancies from up to ten explicitly configured company boards."""
     if not 1 <= max_pages <= _MAX_BOARDS:
         raise ValueError(f"max_pages deve estar entre 1 e {_MAX_BOARDS}.")
-    token_list = _validate_source(source).split(",")
+    board_list = _validate_source(source)
     query_filters = dict(filters or {})
     unknown = set(query_filters) - {"tag", "level", "type"}
     if unknown:
@@ -212,7 +220,7 @@ def fetch_greenhouse_vacancies(
     results: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
     try:
-        for board_index, token in enumerate(token_list[:max_pages]):
+        for board_index, (token, company_name) in enumerate(board_list[:max_pages]):
             if board_index:
                 sleeper(1.0)
             try:
@@ -246,7 +254,7 @@ def fetch_greenhouse_vacancies(
                 normalized = _normalize_job(
                     job,
                     board_token=token,
-                    company_name=str(job.get("company_name") or token).strip(),
+                    company_name=str(job.get("company_name") or company_name).strip(),
                 )
                 haystack = (
                     f"{normalized['title']} {normalized['description']} "
