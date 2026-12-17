@@ -90,12 +90,13 @@ def test_greenhouse_requires_board_tokens(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(settings, "greenhouse_board_tokens", "")
-    with pytest.raises(GreenhouseAPIError, match="GREENHOUSE_BOARD_TOKENS"):
-        fetch_greenhouse_vacancies(
-            BASE_SOURCE,
-            filters={"tag": "python"},
-            client=httpx.Client(),
-        )
+    with httpx.Client() as client:
+        with pytest.raises(GreenhouseAPIError, match="GREENHOUSE_BOARD_TOKENS"):
+            fetch_greenhouse_vacancies(
+                BASE_SOURCE,
+                filters={"tag": "python"},
+                client=client,
+            )
 
 
 def test_greenhouse_blocks_before_request_without_source_approval(
@@ -125,9 +126,10 @@ def test_greenhouse_rejects_invalid_board_token(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(settings, "greenhouse_board_tokens", "../private")
-    with pytest.raises(GreenhouseAPIError, match="tokens Greenhouse válidos"):
-        fetch_greenhouse_vacancies(
-            BASE_SOURCE,
-            filters={"tag": "python"},
-            client=httpx.Client(),
-        )
+    with httpx.Client() as client:
+        with pytest.raises(GreenhouseAPIError, match="token de um quadro público"):
+            fetch_greenhouse_vacancies(
+                BASE_SOURCE,
+                filters={"tag": "python"},
+                client=client,
+            )
