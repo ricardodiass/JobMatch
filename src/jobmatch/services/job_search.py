@@ -15,6 +15,7 @@ from jobmatch.services.jobicy_adapter import fetch_jobicy_vacancies
 from jobmatch.services.matching_engine import load_matching_config, score_job
 from jobmatch.services.profile_matcher import load_approved_profile
 from jobmatch.services.remoteok_adapter import fetch_remoteok_vacancies
+from jobmatch.services.weworkremotely_adapter import fetch_weworkremotely_vacancies
 from jobmatch.services.source_policy import (
     CollectionBlockedError,
     ensure_source_collection_allowed,
@@ -27,6 +28,7 @@ SOURCE_FETCHERS: dict[str, Callable[..., list[dict[str, Any]]]] = {
     "Adzuna": fetch_adzuna_vacancies,
     "Greenhouse Job Board API": fetch_greenhouse_vacancies,
     "Remote OK": fetch_remoteok_vacancies,
+    "We Work Remotely": fetch_weworkremotely_vacancies,
 }
 
 
@@ -103,7 +105,7 @@ def run_manual_search(
         )
     ensure_source_collection_allowed(_source_policy_data(source), now=current_time)
 
-    if source_name in {"Adzuna", "Greenhouse Job Board API", "Remote OK"}:
+    if source_name in {"Adzuna", "Greenhouse Job Board API", "Remote OK", "We Work Remotely"}:
         max_pages = 1
 
     selected_fetcher = fetcher or SOURCE_FETCHERS[source_name]
