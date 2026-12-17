@@ -98,12 +98,8 @@ def test_changed_endpoint_invalidates_existing_source_review() -> None:
             robots_checked_path="https://api.adzuna.com/v1/api/jobs/gb/search/1",
             enabled=True,
             compliance_status="approved",
-            last_compliance_check_at=__import__("datetime").datetime.now(
-                __import__("datetime").UTC
-            ),
-            terms_reviewed_at=__import__("datetime").datetime.now(
-                __import__("datetime").UTC
-            ),
+            last_compliance_check_at=datetime.now(UTC),
+            terms_reviewed_at=datetime.now(UTC),
         )
         session.add(existing)
         session.flush()
