@@ -94,7 +94,10 @@ def _title_tokens(value: str | None) -> set[str]:
 
 def _company_signature(value: str | None) -> str:
     tokens = normalize_text(value).split()
-    tokens = [token for token in tokens if token not in _COMPANY_SUFFIXES]
+    if len(tokens) >= 2 and tokens[-2:] == ["s", "a"]:
+        tokens = tokens[:-2]
+    while tokens and tokens[-1] in {"ltda", "inc", "llc", "corp", "corporation"}:
+        tokens.pop()
     return " ".join(tokens)
 
 
