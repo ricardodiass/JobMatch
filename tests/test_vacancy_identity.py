@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 from jobmatch.services.vacancy_identity import (
+    are_likely_duplicates,
     build_duplicate_fingerprint,
     classify_recruiter_signal,
     normalize_job_url,
@@ -81,3 +82,48 @@ def test_old_recruiter_signal_is_not_recent() -> None:
     )
 
     assert status == "identified"
+
+
+def test_likely_duplicate_matches_different_urls_and_seniority_suffix() -> None:
+    first = {
+        "title": "Analista de Infraestrutura Júnior",
+        "company_name": "Empresa Exemplo S.A.",
+        "location_label": "Brasília - DF",
+        "published_at": "2026-12-10T09:00:00Z",
+    }
+    second = {
+        "title": "Analista de Infraestrutura",
+        "company_name": "Empresa Exemplo",
+        "location_label": "Brasilia DF, Brasil",
+        "published_at": "2026-12-17T10:00:00Z",
+    }
+
+    assert are_likely_duplicates(first, second)
+
+
+def test_likely_duplicate_rejects_different_company_or_location() -> None:
+    first = {
+        "title": "Python Backend Developer",
+        "company_name": "Empresa A",
+        "location_label": "Brasília - DF",
+    }
+    other_company = {**first, "company_name": "Empresa B"}
+    other_location = {**first, "location_label": "São Paulo - SP"}
+
+    assert not are_likely_duplicates(first, other_company)
+    assert not are_likely_duplicates(first, other_location)
+
+
+def test_likely_duplicate_rejects_publications_far_apart() -> None:
+    first = {
+        "title": "Python Backend Developer",
+        "company_name": "Empresa Exemplo",
+        "location_label": "Remoto",
+        "published_at": "2026-10-01T09:00:00Z",
+    }
+    second = {
+        **first,
+        "published_at": "2026-12-17T09:00:00Z",
+    }
+
+    assert not are_likely_duplicates(first, second)

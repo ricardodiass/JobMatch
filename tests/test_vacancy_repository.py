@@ -135,6 +135,41 @@ def test_duplicate_vacancy_from_another_source_is_linked(db_engine) -> None:
         assert second.posting.duplicate_of_id == first.posting.id
 
 
+def test_cross_source_vacancy_with_different_url_is_linked_as_duplicate(db_engine) -> None:
+    with Session(db_engine) as session:
+        source_one = make_source(session, "Source One")
+        source_two = make_source(session, "Source Two")
+        original = upsert_vacancy(
+            session,
+            source_one,
+            {
+                "external_id": "opening-1",
+                "title": "Analista de Infraestrutura Júnior",
+                "company_name": "Empresa Exemplo S.A.",
+                "job_url": "https://jobs-one.example.com/opening/1",
+                "location_label": "Brasília - DF",
+                "published_at": "2026-12-10T09:00:00Z",
+            },
+            now=NOW,
+        )
+        duplicate = upsert_vacancy(
+            session,
+            source_two,
+            {
+                "external_id": "opening-2",
+                "title": "Analista de Infraestrutura",
+                "company_name": "Empresa Exemplo",
+                "job_url": "https://jobs-two.example.com/vagas/2",
+                "location_label": "Brasilia DF, Brasil",
+                "published_at": "2026-12-17T10:00:00Z",
+            },
+            now=NOW,
+        )
+        session.commit()
+
+        assert duplicate.duplicate_of_id == original.posting.id
+
+
 def test_disabled_source_cannot_import_vacancies(db_engine) -> None:
     with Session(db_engine) as session:
         source = make_source(session, "Disabled Source")

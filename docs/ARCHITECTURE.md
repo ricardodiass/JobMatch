@@ -93,6 +93,14 @@ Não faz chamadas à internet. Recusa perfil ausente ou não aprovado, calcula a
 - A aplicação deve falhar de forma fechada se houver incerteza de permissão, robots.txt ou limites.
 - Um nome de recrutador ou anúncio recente não comprova que a pessoa está ativa no processo.
 
+## Identidade e deduplicação entre fontes
+
+A deduplicação usa duas camadas:
+- URL original normalizada, removendo parâmetros de rastreamento e preservando identificadores de vaga;
+- comparação conservadora de anúncios de fontes diferentes quando as URLs divergem, exigindo empresa e título fortemente compatíveis, localidade não conflitante e datas de publicação próximas quando ambas existem.
+
+A comparação sem URL idêntica considera até 500 anúncios canônicos recentes por inserção. Títulos, empresas ou localidades ambíguos não são unidos automaticamente. Os anúncios de origem permanecem armazenados e apontam para o registro canônico por `duplicate_of_id`.
+
 ## Persistência
 
 SQLite é usado no MVP. Os modelos são separados por domínio para futura migração via Alembic para PostgreSQL. A criação atual usa `Base.metadata.create_all`; quando as tabelas estiverem estabilizadas, serão introduzidas migrações versionadas antes de uso com banco persistente existente.
