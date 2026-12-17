@@ -86,6 +86,7 @@ Não faz chamadas à internet. Recusa perfil ausente ou não aprovado, calcula a
 - `SearchRun`: origem manual/agendada, contagens, estado e erros da execução.
 - `AutomationSettings`: ativação, termos de busca, horário do último ciclo e resumo de resultado.
 - `JobMatchResult`: nota, critérios, requisitos atendidos/faltantes e explicação.
+- `JobApplication`: acompanhamento privado de uma oportunidade por perfil, com status, data da candidatura e observações locais.
 
 ## Princípios
 
