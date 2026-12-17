@@ -82,6 +82,12 @@ O sistema separa disponibilidade da vaga e evidência pública ligada a recrutad
 
 O esquema do banco é versionado pelo Alembic. Na inicialização, o JobMatch aplica automaticamente as migrações pendentes antes de inserir fontes padrão. Bancos SQLite existentes são adotados sem apagar seus dados; não remova `data/jobmatch.db` durante a atualização.
 
+## Docker e PostgreSQL
+
+Para subir um ambiente local isolado com PostgreSQL e Docker, consulte [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). O Compose local mantém a aplicação em `127.0.0.1:8000`; ele cria volumes separados para o banco e os arquivos privados.
+
+A execução Docker começa com um banco PostgreSQL vazio. Ela não copia automaticamente o SQLite nem os currículos da instalação local existente. Não apague `data/jobmatch.db` ou `data/private/` durante a transição.
+
 ## Testes e qualidade
 
 ```bash
@@ -91,7 +97,7 @@ ruff check .
 
 ## Segurança de ambiente
 
-O uso local padrão mantém `APP_ENV=development`. Para produção, defina `APP_ENV=production`, `AUTH_USERNAME` e `AUTH_PASSWORD`; a aplicação não inicia em produção sem essas credenciais. As rotas de alteração usam tokens CSRF em todos os formulários. Atrás de HTTPS, configure `CSRF_COOKIE_SECURE=true`. Não exponha Uvicorn diretamente à internet nem use HTTP Basic Auth sem TLS.
+O uso local padrão mantém `APP_ENV=development`. Para produção, defina `APP_ENV=production`, `AUTH_USERNAME`, `AUTH_PASSWORD`, `CSRF_SECRET_KEY` e `CSRF_COOKIE_SECURE=true`; a aplicação não inicia sem essas configurações. As rotas de alteração usam tokens CSRF assinados em todos os formulários. Não exponha Uvicorn diretamente à internet nem use HTTP Basic Auth sem TLS.
 
 ## Privacidade e limites
 
