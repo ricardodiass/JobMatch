@@ -161,12 +161,21 @@ def _normalize_job(item: ET.Element) -> dict[str, Any] | None:
     published_at = _published_at(
         _child_text(item, "published") or _child_text(item, "created")
     )
+    raw_work_mode = _fold(_child_text(item, "workmode"))
     work_mode_text = _fold(" ".join((title, description)))
-    if any(term in work_mode_text for term in ("remoto", "remote", "home office")):
+    if raw_work_mode in {"remoto", "remote", "home office"} or (
+        not raw_work_mode
+        and any(term in work_mode_text for term in ("remoto", "remote", "home office"))
+    ):
         work_mode = "remoto"
-    elif any(term in work_mode_text for term in ("hibrido", "hybrid")):
+    elif raw_work_mode in {"hibrido", "hybrid"} or (
+        not raw_work_mode and any(term in work_mode_text for term in ("hibrido", "hybrid"))
+    ):
         work_mode = "híbrido"
-    elif any(term in work_mode_text for term in ("presencial", "onsite", "on-site")):
+    elif raw_work_mode in {"presencial", "onsite", "on-site"} or (
+        not raw_work_mode
+        and any(term in work_mode_text for term in ("presencial", "onsite", "on-site"))
+    ):
         work_mode = "presencial"
     else:
         work_mode = None
@@ -190,14 +199,25 @@ def _normalize_job(item: ET.Element) -> dict[str, Any] | None:
         ),
         None,
     )
+    raw_job_type = _fold(_child_text(item, "jobtype"))
     contract_type = next(
         (
             name
             for name, terms in _TYPE_TERMS.items()
-            if any(_fold(term) in normalized_text for term in terms)
+            if raw_job_type
+            and any(_fold(term) == raw_job_type or _fold(term) in raw_job_type for term in terms)
         ),
         None,
     )
+    if contract_type is None:
+        contract_type = next(
+            (
+                name
+                for name, terms in _TYPE_TERMS.items()
+                if any(_fold(term) in normalized_text for term in terms)
+            ),
+            None,
+        )
     activities = [contract_type] if contract_type else []
 
     return {
@@ -226,6 +246,7 @@ def _normalize_job(item: ET.Element) -> dict[str, Any] | None:
             "published": _child_text(item, "published"),
             "created": _child_text(item, "created"),
             "job_type": _child_text(item, "jobtype"),
+            "work_mode": _child_text(item, "workmode"),
         },
         "_search_text": searchable_text,
         "_contract_type": contract_type,
