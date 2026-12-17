@@ -17,6 +17,7 @@ from jobmatch.config import settings
 from jobmatch.database import get_db
 from jobmatch.models import (
     AvailabilityCheckRun,
+    JobApplication,
     JobMatchResult,
     JobPosting,
     JobSource,
@@ -25,6 +26,11 @@ from jobmatch.models import (
     SearchRun,
 )
 from jobmatch.services.batch_search import run_multi_source_search
+from jobmatch.services.application_tracker import (
+    APPLICATION_STATUSES,
+    save_application,
+    update_application,
+)
 from jobmatch.services.github_importer import import_public_github_profile
 from jobmatch.services.job_search import SOURCE_FETCHERS, run_manual_search
 from jobmatch.services.jobicy_status_sync import refresh_jobicy_availability
@@ -53,6 +59,106 @@ templates = Jinja2Templates(directory=str(PROJECT_ROOT / "templates"))
 
 def _latest_profile(db: Session) -> Profile | None:
     return db.scalar(select(Profile).order_by(Profile.id.desc()).limit(1))
+
+
+@router.get("/applications", response_class=HTMLResponse)
+def applications_page(
+    request: Request,
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    """Show the private application pipeline for the currently approved profile."""
+    profile = _latest_profile(db)
+    rows = []
+    if profile is not None:
+        rows = db.execute(
+            select(JobApplication, JobPosting, JobSource)
+            .join(JobPosting, JobApplication.job_posting_id == JobPosting.id)
+            .join(JobSource, JobPosting.source_id == JobSource.id)
+            .where(JobApplication.profile_id == profile.id)
+            .order_by(JobApplication.updated_at.desc(), JobApplication.id.desc())
+        ).all()
+
+    return templates.TemplateResponse(
+        request=request,
+        name="applications.html",
+        context={
+            "profile": profile,
+            "application_rows": [
+                {"application": application, "posting": posting, "source": source}
+                for application, posting, source in rows
+            ],
+            "application_statuses": APPLICATION_STATUSES,
+            "message": request.query_params.get("message"),
+            "error": request.query_params.get("error"),
+        },
+    )
+
+
+@router.post("/applications/{posting_id}/save")
+def save_posting_for_follow_up(
+    posting_id: int,
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    """Save a vacancy for private follow-up without downgrading an existing record."""
+    profile = _latest_profile(db)
+    if profile is None or profile.review_status != "approved":
+        message = quote("Aprove seu perfil antes de acompanhar oportunidades.")
+        return RedirectResponse(url=f"/dashboard?search_error={message}", status_code=303)
+    try:
+        application, created = save_application(
+            db,
+            profile_id=profile.id,
+            posting_id=posting_id,
+        )
+        db.commit()
+        message = (
+            "Oportunidade adicionada à sua jornada."
+            if created
+            else "Esta oportunidade já está salva na sua jornada."
+        )
+        return RedirectResponse(
+            url=f"/applications?message={quote(message)}",
+            status_code=303,
+        )
+    except ValueError as exc:
+        db.rollback()
+        return RedirectResponse(
+            url=f"/applications?error={quote(str(exc)[:220])}",
+            status_code=303,
+        )
+
+
+@router.post("/applications/{application_id}/update")
+def update_application_status(
+    application_id: int,
+    status: str = Form(...),
+    notes: str = Form(""),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    """Persist a status transition and private notes for the current profile."""
+    profile = _latest_profile(db)
+    if profile is None or profile.review_status != "approved":
+        message = quote("Aprove seu perfil para gerenciar candidaturas.")
+        return RedirectResponse(url=f"/applications?error={message}", status_code=303)
+    try:
+        update_application(
+            db,
+            application_id=application_id,
+            profile_id=profile.id,
+            status=status,
+            notes=notes,
+        )
+        db.commit()
+        return RedirectResponse(
+            url=f"/applications?message={quote('Acompanhamento atualizado.')}",
+            status_code=303,
+        )
+    except ValueError as exc:
+        db.rollback()
+        return RedirectResponse(
+            url=f"/applications?error={quote(str(exc)[:220])}",
+            status_code=303,
+        )
 
 
 def _render_index(
