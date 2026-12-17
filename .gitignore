@@ -10,6 +10,8 @@ venv/
 .env
 .env.*
 !.env.example
+!.env.docker.example
+!.env.production.example
 *.db
 *.sqlite
 *.sqlite3
