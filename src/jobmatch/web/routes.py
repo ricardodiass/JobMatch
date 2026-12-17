@@ -351,6 +351,9 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
         .order_by(SearchRun.created_at.desc())
         .limit(8)
     ).all()
+    recent_search_batches = db.scalars(
+        select(SearchBatch).order_by(SearchBatch.created_at.desc()).limit(6)
+    ).all()
     sources = [
         source
         for source in db.scalars(select(JobSource).order_by(JobSource.name)).all()
@@ -479,6 +482,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             "availability_error": request.query_params.get("availability_error"),
             "automation_settings": automation_settings,
             "scheduled_runs": scheduled_runs,
+            "recent_search_batches": recent_search_batches,
             "automation_message": request.query_params.get("automation_message"),
             "automation_error": request.query_params.get("automation_error"),
             "readiness_message": readiness_message,
