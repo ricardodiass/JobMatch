@@ -11,6 +11,7 @@ from jobmatch.models import JobSource
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_CATALOG_PATH = PROJECT_ROOT / "config" / "sources.yaml"
+RETIRED_SOURCE_NAMES = {"Adzuna", "Greenhouse Job Board API", "Remotive"}
 
 
 def load_source_catalog(path: Path | None = None) -> list[dict[str, Any]]:
@@ -72,7 +73,7 @@ def seed_candidate_sources(session: Session, path: Path | None = None) -> int:
     catalog = load_source_catalog(path)
     active_names = {item["name"] for item in catalog}
     for name, existing in existing_sources.items():
-        if name not in active_names:
+        if name in RETIRED_SOURCE_NAMES and name not in active_names:
             existing.enabled = False
             existing.compliance_status = "retired"
             existing.last_compliance_check_at = None
