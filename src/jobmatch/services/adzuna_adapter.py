@@ -21,7 +21,7 @@ _ALLOWED_LEVELS = {
     "director": "diretor",
 }
 _ALLOWED_TYPES = {"contract", "full-time", "internship", "part-time"}
-_MAX_PAGES = 3
+_MAX_PAGES = 1
 _RESULTS_PER_PAGE = 20
 
 
@@ -206,7 +206,7 @@ def fetch_adzuna_vacancies(
     client: httpx.Client | None = None,
     sleeper=sleep_seconds,
 ) -> list[dict[str, Any]]:
-    """Fetch a bounded set of Brazilian or configured-country Adzuna listings."""
+    """Fetch one reviewed page of Brazilian or configured-country Adzuna listings."""
     country = _validate_source(source)
     if not 1 <= max_pages <= _MAX_PAGES:
         raise ValueError(f"max_pages deve estar entre 1 e {_MAX_PAGES}.")
