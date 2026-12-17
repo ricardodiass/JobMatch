@@ -309,6 +309,25 @@ def test_ciee_without_official_endpoint_cannot_be_inspected_or_enabled(
         assert source.compliance_status == "pending_institutional_access"
 
 
+def test_ciee_source_page_links_to_public_vitrine_without_enabling_collection(
+    source_client,
+) -> None:
+    client, session_factory, source_id = source_client
+    with session_factory() as session:
+        source = session.get(JobSource, source_id)
+        assert source is not None
+        source.name = "CIEE"
+        source.robots_target_url = ""
+        source.compliance_status = "pending_institutional_access"
+        session.commit()
+
+    response = client.get("/sources")
+    assert response.status_code == 200
+    assert 'href="https://portal.ciee.org.br/vem/"' in response.text
+    assert "Vitrine Pública de Vagas" in response.text
+    assert "Consulta externa disponível" in response.text
+
+
 def test_ciee_source_page_explains_institutional_access_gate(source_client) -> None:
     client, session_factory, source_id = source_client
     with session_factory() as session:
