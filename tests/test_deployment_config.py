@@ -57,3 +57,11 @@ def test_environment_templates_contain_only_placeholders() -> None:
     assert "AUTH_PASSWORD=replace-with-" in production
     assert "CSRF_SECRET_KEY=replace-with-" in production
     assert "CSRF_SECRET_KEY=" not in development
+
+
+def test_dockerignore_excludes_real_environment_files() -> None:
+    dockerignore = (PROJECT_ROOT / ".dockerignore").read_text(encoding="utf-8")
+
+    assert ".env.*" in dockerignore
+    assert "!.env.docker.example" not in dockerignore
+    assert "!.env.production.example" not in dockerignore
