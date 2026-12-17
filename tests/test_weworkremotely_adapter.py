@@ -196,7 +196,11 @@ def test_weworkremotely_blocks_before_request_without_fresh_approval() -> None:
 
 
 def test_weworkremotely_rejects_unreviewed_endpoint_and_unknown_filters() -> None:
-    source = {**BASE_SOURCE, "robots_target_url": "https://weworkremotely.com/remote-jobs.rss"}
+    source = {
+        **BASE_SOURCE,
+        "robots_target_url": "https://weworkremotely.com/remote-jobs.rss",
+        "robots_checked_path": "https://weworkremotely.com/remote-jobs.rss",
+    }
     with pytest.raises(WeWorkRemotelyFeedError, match="endpoint aprovado"):
         fetch_weworkremotely_vacancies(
             source,
