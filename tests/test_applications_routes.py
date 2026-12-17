@@ -83,7 +83,6 @@ def test_application_routes_save_and_update_private_pipeline() -> None:
             )
     finally:
         app.dependency_overrides.pop(get_db, None)
-        engine.dispose()
 
     assert initial.status_code == 200
     assert "Nenhuma oportunidade salva ainda" in initial.text
@@ -102,3 +101,4 @@ def test_application_routes_save_and_update_private_pipeline() -> None:
         assert application.status == "interview"
         assert application.notes == "Entrevista técnica marcada para sexta-feira."
         assert application.applied_at is not None
+    engine.dispose()
