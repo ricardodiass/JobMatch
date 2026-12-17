@@ -134,7 +134,7 @@ def test_automation_ajax_enable_returns_json_without_redirect(
     client, factory = automation_client
     add_ready_state(factory)
 
-    response = client.post(
+    response = post_with_csrf(client, 
         "/dashboard/automation",
         data={"action": "enable", "keywords": "python\nbackend"},
         headers={
