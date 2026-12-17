@@ -94,6 +94,11 @@ def run_manual_search(
     source = session.scalar(select(JobSource).where(JobSource.name == source_name))
     if source is None:
         raise ValueError(f"A fonte {source_name} não está cadastrada no catálogo.")
+    if source.enabled is not True or source.compliance_status != "approved":
+        raise CollectionBlockedError(
+            f"A fonte {source.name} ainda não foi aprovada e habilitada em Fontes. "
+            "Nenhuma consulta foi feita."
+        )
     ensure_source_collection_allowed(_source_policy_data(source), now=current_time)
 
     selected_fetcher = fetcher or SOURCE_FETCHERS[source_name]
