@@ -6,7 +6,7 @@ Aplicação local em Python para importar um perfil profissional, consultar font
 
 ## Status
 
-**MVP em desenvolvimento.** Cadastro e aprovação do perfil, importação local de currículo, consulta de dados públicos do GitHub, motor de compatibilidade, busca manual e pesquisa automática agendada pela API pública da Jobicy estão implementados. As buscas gravam execuções, persistem anúncios, detectam duplicatas e calculam compatibilidade. A coleta continua bloqueada por padrão: cada fonte precisa passar pela checagem de documentação, Termos de Uso e robots.txt e ser habilitada manualmente.
+**MVP em desenvolvimento.** Cadastro e aprovação do perfil, importação local de currículo, consulta de dados públicos do GitHub, matching explicável v2, busca manual e pesquisa automática agendada pela Jobicy estão implementados. O matching v2 informa a cobertura dos dados disponíveis e não pontua como atendidos critérios que a vaga não informou. As buscas registram execuções, persistem anúncios e detectam duplicatas. A coleta continua bloqueada por padrão: cada fonte precisa passar pela checagem de documentação, Termos de Uso e robots.txt e ser habilitada manualmente.
 
 ## Requisitos
 
@@ -61,14 +61,15 @@ A pesquisa automática é controlada no próprio dashboard e começa **desativad
 
 ## Fontes e conformidade
 
-As fontes candidatas estão documentadas em [docs/SOURCES.md](docs/SOURCES.md) e em `config/sources.yaml`. Nenhum coletor é executado por padrão.
+As fontes estão documentadas em [docs/SOURCES.md](docs/SOURCES.md) e em `config/sources.yaml`. Nenhum coletor é executado por padrão.
 
-- Jobicy: adaptador da API pública implementado, sem chave; suporta cursor e filtros oficiais `tag`, `geo`, `industry`, `level`, `type`, `employer` e `order`. A verificação de disponibilidade consulta até 100 IDs por lote em `/api/jobs/status`, após revisão de robots.txt independente para esse endpoint. Exige crédito/link original e, para agendamento, no máximo uma sincronização por hora.
-- Adzuna: candidata à API oficial, aguardando verificação do robots.txt do host da API e credenciais/limites.
-- Greenhouse: API pública por quadro de empresa, aguardando revisão de robots.txt/termos e requerendo os identificadores das empresas.
-- Remotive: rotas de API e feeds desautorizadas no robots.txt consultado; não será coletada por esses caminhos.
+- Empregando Brasil: feed XML oficial, consulta manual, crédito e link original preservados.
+- Jobicy: API JSON pública, buscas manuais e automáticas; a automação respeita o limite de uma sincronização por hora.
+- Remote OK: feed JSON público, consulta manual.
+- We Work Remotely: RSS público da categoria DevOps/Sysadmin, consulta manual.
+- CIEE: Vitrine Pública disponível em portal externo. A importação automatizada não está disponível sem uma API/feed e autorização próprios.
 
-O código possui uma política fail-closed: uma fonte precisa estar explicitamente habilitada, com revisão de conformidade aprovada e verificada nos últimos 30 dias. A pesquisa automática também verifica novamente o estado do perfil e da fonte antes de cada ciclo.
+As quatro fontes com adaptadores permanecem desativadas até a aprovação local da documentação, dos Termos de Uso e do caminho exato no `robots.txt`. O código usa uma política fail-closed e exige revisão recente, habilitação explícita e atribuição adequada.
 
 ## Sinais de recrutamento
 
