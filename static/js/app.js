@@ -88,21 +88,104 @@
   const matchCards = $$("[data-match-card]");
   const matchFilters = $$("[data-match-filter]");
   const matchEmpty = $("[data-match-empty]");
+  const matchLevelFilter = $("[data-match-job-level-filter]");
+  const matchModeFilter = $("[data-match-mode-filter]");
+  const matchCityFilter = $("[data-match-city-filter]");
+  const matchCurrencyFilter = $("[data-match-currency-filter]");
+  const matchSalaryMinFilter = $("[data-match-salary-min-filter]");
+  const matchSalaryMaxFilter = $("[data-match-salary-max-filter]");
+  const matchFilterFeedback = $("[data-match-filter-feedback]");
   let activeMatchFilter = "all";
   const matchLoadMore = $("[data-match-load-more]");
   const matchLoadMoreCount = $("[data-match-load-more-count]");
   const matchPageSize = 6;
   let matchVisibleLimit = matchPageSize;
 
+  function normalizeMatchText(value) {
+    return String(value || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLocaleLowerCase("pt-BR")
+      .trim();
+  }
+
+  function normalizeJobLevel(value) {
+    const level = normalizeMatchText(value);
+    if (/intern|estagio|trainee/.test(level)) return "internship";
+    if (/entry|junior|jr/.test(level)) return "junior";
+    if (/mid|pleno/.test(level)) return "midweight";
+    if (/senior|sr/.test(level)) return "senior";
+    if (/director|diretor|head/.test(level)) return "director";
+    return "";
+  }
+
+  function normalizeJobMode(value) {
+    const mode = normalizeMatchText(value);
+    if (/remote|remoto|home office/.test(mode)) return "remote";
+    if (/hybrid|hibrido/.test(mode)) return "hybrid";
+    if (/onsite|on-site|on site|presencial/.test(mode)) return "onsite";
+    return "";
+  }
+
+  function parseOptionalNumber(value) {
+    if (value === undefined || value === null || String(value).trim() === "") return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+  }
+
   function applyMatchFilters(resetLimit = false) {
     if (!matchCards.length) return;
     if (resetLimit) matchVisibleLimit = matchPageSize;
-    const query = (matchSearch?.value || "").trim().toLocaleLowerCase("pt-BR");
+
+    const query = normalizeMatchText(matchSearch?.value);
+    const selectedLevel = matchLevelFilter?.value || "";
+    const selectedMode = matchModeFilter?.value || "";
+    const cityQuery = normalizeMatchText(matchCityFilter?.value);
+    const selectedCurrency = (matchCurrencyFilter?.value || "BRL").toUpperCase();
+    const rawRequestedMin = matchSalaryMinFilter?.value?.trim() || "";
+    const rawRequestedMax = matchSalaryMaxFilter?.value?.trim() || "";
+    const requestedMin = parseOptionalNumber(rawRequestedMin);
+    const requestedMax = parseOptionalNumber(rawRequestedMax);
+    const salaryInputInvalid =
+      (rawRequestedMin !== "" && requestedMin === null) ||
+      (rawRequestedMax !== "" && requestedMax === null);
+    const salaryFilterActive =
+      requestedMin !== null || requestedMax !== null || salaryInputInvalid;
+    const salaryRangeInvalid = salaryInputInvalid ||
+      (requestedMin !== null && requestedMax !== null && requestedMin > requestedMax);
+
+    if (matchFilterFeedback) {
+      matchFilterFeedback.textContent = salaryInputInvalid
+        ? "Informe valores salariais válidos e não negativos."
+        : salaryRangeInvalid
+          ? "O salário mínimo não pode ser maior que o salário máximo."
+          : "A faixa salarial compara apenas anúncios com salário informado na moeda selecionada.";
+      matchFilterFeedback.dataset.state = salaryRangeInvalid ? "error" : "hint";
+    }
+
     const matchingCards = matchCards.filter(card => {
-      const searchableText = (card.dataset.matchSearch || card.textContent || "").toLocaleLowerCase("pt-BR");
+      const searchableText = normalizeMatchText(card.dataset.matchSearch || card.textContent);
       const textMatches = !query || searchableText.includes(query);
       const scoreMatches = activeMatchFilter === "all" || card.dataset.matchLevel === activeMatchFilter;
-      return textMatches && scoreMatches;
+      const levelMatches = !selectedLevel || normalizeJobLevel(card.dataset.matchJobLevel) === selectedLevel;
+      const modeMatches = !selectedMode || normalizeJobMode(card.dataset.matchWorkMode) === selectedMode;
+      const location = normalizeMatchText(card.dataset.matchLocation);
+      const cityMatches = !cityQuery || location.includes(cityQuery);
+
+      let salaryMatches = true;
+      if (salaryFilterActive) {
+        const jobMin = parseOptionalNumber(card.dataset.matchSalaryMin);
+        const jobMax = parseOptionalNumber(card.dataset.matchSalaryMax);
+        const currency = (card.dataset.matchCurrency || "").toUpperCase();
+        const hasSalary = jobMin !== null || jobMax !== null;
+        salaryMatches = !salaryRangeInvalid &&
+          hasSalary &&
+          currency === selectedCurrency &&
+          (requestedMin === null || jobMax === null || jobMax >= requestedMin) &&
+          (requestedMax === null || jobMin === null || jobMin <= requestedMax);
+      }
+
+      return textMatches && scoreMatches && levelMatches && modeMatches && cityMatches && salaryMatches;
     });
 
     matchCards.forEach(card => { card.hidden = true; });
@@ -119,6 +202,24 @@
     }
   }
 
+  function resetMatchFilters() {
+    if (matchSearch) matchSearch.value = "";
+    if (matchLevelFilter) matchLevelFilter.value = "";
+    if (matchModeFilter) matchModeFilter.value = "";
+    if (matchCityFilter) matchCityFilter.value = "";
+    if (matchCurrencyFilter) matchCurrencyFilter.value = "BRL";
+    if (matchSalaryMinFilter) matchSalaryMinFilter.value = "";
+    if (matchSalaryMaxFilter) matchSalaryMaxFilter.value = "";
+    activeMatchFilter = "all";
+    matchFilters.forEach(filter => {
+      const selected = filter.dataset.matchFilter === "all";
+      filter.classList.toggle("is-active", selected);
+      filter.setAttribute("aria-pressed", String(selected));
+    });
+    applyMatchFilters(true);
+    matchSearch?.focus();
+  }
+
   matchSearch?.addEventListener("input", () => applyMatchFilters(true));
   matchFilters.forEach(button => button.addEventListener("click", () => {
     activeMatchFilter = button.dataset.matchFilter || "all";
@@ -130,22 +231,20 @@
     applyMatchFilters(true);
   }));
 
+  [matchLevelFilter, matchModeFilter, matchCurrencyFilter].filter(Boolean).forEach(control => {
+    control.addEventListener("change", () => applyMatchFilters(true));
+  });
+  [matchCityFilter, matchSalaryMinFilter, matchSalaryMaxFilter].filter(Boolean).forEach(control => {
+    control.addEventListener("input", () => applyMatchFilters(true));
+  });
+
   matchLoadMore?.addEventListener("click", () => {
     matchVisibleLimit += matchPageSize;
     applyMatchFilters();
   });
 
-  $("[data-reset-match-filters]")?.addEventListener("click", () => {
-    if (matchSearch) matchSearch.value = "";
-    activeMatchFilter = "all";
-    matchFilters.forEach(filter => {
-      const selected = filter.dataset.matchFilter === "all";
-      filter.classList.toggle("is-active", selected);
-      filter.setAttribute("aria-pressed", String(selected));
-    });
-    applyMatchFilters(true);
-    matchSearch?.focus();
-  });
+  $("[data-reset-match-filters]")?.addEventListener("click", resetMatchFilters);
+  $("[data-reset-all-match-filters]")?.addEventListener("click", resetMatchFilters);
 
   // Resume upload: validate before submit; never copy the file into localStorage.
   const resumeInput = $("[data-resume-input]");

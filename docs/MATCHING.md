@@ -56,3 +56,8 @@ job = {
 ```
 
 A nota resultante mede compatibilidade entre o perfil e a descrição da vaga, não a chance de contratação.
+
+
+## Filtros de oportunidades
+
+Os filtros de nível, modalidade, cidade/região e compatibilidade são aplicados localmente no navegador sobre os resultados já carregados. A faixa salarial só é aplicada quando o usuário informa um limite; nesse caso, o anúncio precisa informar salário e a mesma moeda selecionada. O JobMatch não converte moedas nem presume valores para vagas sem salário publicado. Os filtros não fazem novas consultas às fontes.
