@@ -1,6 +1,5 @@
 """Load and seed the reviewed candidate source catalog without enabling collectors."""
 
-import re
 from pathlib import Path
 from typing import Any
 
@@ -8,7 +7,6 @@ import yaml
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from jobmatch.config import settings
 from jobmatch.models import JobSource
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -43,19 +41,6 @@ def load_source_catalog(path: Path | None = None) -> list[dict[str, Any]]:
             raise ValueError(f"Fonte {key} sem campos obrigatórios: {', '.join(missing)}.")
 
         robots_target_url = values["robots_target_url"]
-        if key == "adzuna":
-            country = settings.adzuna_country.strip().lower()
-            if re.fullmatch(r"[a-z]{2}", country):
-                robots_target_url = (
-                    f'{values["base_url"].rstrip("/")}/jobs/{country}/search/1'
-                )
-        elif key == "greenhouse":
-            configured = settings.greenhouse_board_tokens.split(",")[0].strip()
-            token = configured.partition(":")[0].strip()
-            if re.fullmatch(r"[A-Za-z0-9._-]{1,80}", token):
-                robots_target_url = (
-                    f'{values["base_url"].rstrip("/")}/boards/{token}/jobs'
-                )
 
         sources.append(
             {
@@ -84,9 +69,29 @@ def seed_candidate_sources(session: Session, path: Path | None = None) -> int:
         source.name: source for source in session.scalars(select(JobSource)).all()
     }
 
-    for item in load_source_catalog(path):
+    catalog = load_source_catalog(path)
+    active_names = {item["name"] for item in catalog}
+    for name, existing in existing_sources.items():
+        if name not in active_names:
+            existing.enabled = False
+            existing.compliance_status = "retired"
+            existing.last_compliance_check_at = None
+            existing.compliance_notes = (
+                f"{existing.compliance_notes}\nFonte retirada do catálogo; "
+                "registros históricos preservados.".strip()
+            )
+
+    for item in catalog:
         existing = existing_sources.get(item["name"])
         if existing is not None:
+            if existing.compliance_status == "retired":
+                existing.enabled = False
+                existing.compliance_status = item["compliance_status"]
+                existing.robots_check_status = "not_checked"
+                existing.robots_checked_at = None
+                existing.robots_checked_path = None
+                existing.last_compliance_check_at = None
+                existing.terms_reviewed_at = None
             configured_target = item["robots_target_url"]
             if existing.robots_target_url != configured_target:
                 # A changed endpoint invalidates every prior review for that path.
