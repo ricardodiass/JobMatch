@@ -469,7 +469,9 @@ def search_jobs_manually(
         message = quote("Informe um termo de busca com 2 a 140 caracteres.")
         return RedirectResponse(url=f"/dashboard?search_error={message}", status_code=303)
 
-    filters = {"tag": clean_tag, "order": "match"}
+    filters = {"tag": clean_tag}
+    if source_name == "Jobicy":
+        filters["order"] = "match"
     if level:
         if level not in {"director", "entry-level", "junior", "midweight", "senior"}:
             message = quote("O nível profissional selecionado não é válido.")
