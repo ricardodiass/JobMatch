@@ -110,6 +110,7 @@ def test_automation_can_be_enabled_and_terms_are_normalized(
     add_ready_state(factory)
 
     response = post_with_csrf(
+        client,
         "/dashboard/automation",
         data={
             "action": "enable",
@@ -164,7 +165,8 @@ def test_automation_ajax_pause_returns_json_without_redirect(
     client, factory = automation_client
     add_ready_state(factory, enabled=True)
 
-    response = client.post(
+    response = post_with_csrf(
+        client,
         "/dashboard/automation",
         data={"action": "disable"},
         headers={"Accept": "application/json"},
