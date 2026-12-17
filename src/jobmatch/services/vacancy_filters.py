@@ -1,8 +1,6 @@
 """Shared local filters for normalized vacancy records."""
 
-import collections.abc
 import re
-import typing
 import unicodedata
 
 
@@ -26,7 +24,7 @@ _WORLDWIDE_MARKERS = (
 )
 
 
-def _fold(value: Any) -> str:
+def _fold(value: object) -> str:
     """Normalize accents and punctuation for reliable, language-neutral matching."""
     decomposed = unicodedata.normalize("NFKD", str(value or "").casefold())
     unaccented = "".join(
@@ -35,7 +33,7 @@ def _fold(value: Any) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", unaccented))
 
 
-def _normalized_work_mode(value: Any) -> str | None:
+def _normalized_work_mode(value: object) -> str | None:
     normalized = _fold(value)
     if normalized in {"remote", "remoto", "home office", "homeoffice"}:
         return "remoto"
@@ -46,7 +44,7 @@ def _normalized_work_mode(value: Any) -> str | None:
     return None
 
 
-def _location_text(vacancy: collections.abc.Mapping[str, typing.Any]) -> str:
+def _location_text(vacancy: dict[str, object]) -> str:
     values: list[str] = []
     for key in ("location_label", "locations"):
         value = vacancy.get(key)
@@ -56,7 +54,7 @@ def _location_text(vacancy: collections.abc.Mapping[str, typing.Any]) -> str:
             values.append(str(value))
 
     payload = vacancy.get("raw_payload")
-    if isinstance(payload, collections.abc.Mapping):
+    if isinstance(payload, dict):
         for key in _LOCATION_KEYS:
             value = payload.get(key)
             if value:
@@ -65,12 +63,12 @@ def _location_text(vacancy: collections.abc.Mapping[str, typing.Any]) -> str:
     return _fold(" ".join(values))
 
 
-def _is_brazil_location(vacancy: Mapping[str, Any], location_text: str) -> bool:
+def _is_brazil_location(vacancy: dict[str, object], location_text: str) -> bool:
     if "brazil" in location_text or "brasil" in location_text:
         return True
 
     payload = vacancy.get("raw_payload")
-    if isinstance(payload, Mapping):
+    if isinstance(payload, dict):
         country = _fold(payload.get("country"))
         return country in {"br", "bra", "brazil", "brasil"}
     return False
@@ -80,7 +78,7 @@ def _is_worldwide_remote(location_text: str) -> bool:
     return any(marker in location_text for marker in _WORLDWIDE_MARKERS)
 
 
-def _matches_location(vacancy: Mapping[str, Any], requested: str) -> bool:
+def _matches_location(vacancy: dict[str, object], requested: str) -> bool:
     location_text = _location_text(vacancy)
     requested_text = _fold(requested)
     if not requested_text:
@@ -98,9 +96,9 @@ def _matches_location(vacancy: Mapping[str, Any], requested: str) -> bool:
 
 
 def filter_vacancies(
-    vacancies: list[dict[str, Any]],
-    filters: Mapping[str, str],
-) -> list[dict[str, Any]]:
+    vacancies: list[dict[str, object]],
+    filters: dict[str, str],
+) -> list[dict[str, object]]:
     """Apply locality and work-mode filters after source-specific normalization.
 
     Location filtering keeps Brazil-wide and unrestricted worldwide remote jobs
@@ -118,7 +116,7 @@ def filter_vacancies(
     if not requested_location and not requested_work_mode:
         return vacancies
 
-    filtered: list[dict[str, Any]] = []
+    filtered: list[dict[str, object]] = []
     for vacancy in vacancies:
         if requested_work_mode and _normalized_work_mode(
             vacancy.get("work_mode")
