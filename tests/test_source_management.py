@@ -325,7 +325,7 @@ def test_ciee_source_page_links_to_public_vitrine_without_enabling_collection(
     assert response.status_code == 200
     assert 'href="https://portal.ciee.org.br/vem/"' in response.text
     assert "Vitrine Pública de Vagas" in response.text
-    assert "Consulta externa disponível" in response.text
+    assert "Vitrine pública disponível" in response.text
 
 
 def test_ciee_source_page_explains_institutional_access_gate(source_client) -> None:
@@ -340,8 +340,11 @@ def test_ciee_source_page_explains_institutional_access_gate(source_client) -> N
 
     response = client.get("/sources")
     assert response.status_code == 200
-    assert "Aguardando liberação institucional" in response.text
-    assert "Endpoint oficial ainda não informado" in response.text
-    assert "Consulta externa disponível" in response.text
-    assert "importação automática aguarda API ou feed autorizado" in response.text
+    assert "Vitrine pública disponível" in response.text
+    assert "sem convênio com a instituição de ensino" in response.text
+    assert "API / FEED PARA IMPORTAÇÃO" in response.text
+    assert "Não configurado — consulta disponível no portal externo" in response.text
+    assert "Não aplicável sem endpoint de integração" in response.text
+    assert "Aguardando liberação institucional" not in response.text
+    assert "Aguardando definição do endpoint de consulta" not in response.text
     assert 'action="/sources/' + str(source_id) + '/inspect"' not in response.text
