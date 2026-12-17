@@ -7,7 +7,7 @@ sources:
     documentation_url: https://developer.adzuna.com/overview
     terms_url: https://developer.adzuna.com/docs/terms_of_service
     robots_url: https://api.adzuna.com/robots.txt
-    robots_target_url: https://api.adzuna.com/v1/api/jobs/gb/search/1
+    robots_target_url: https://api.adzuna.com/v1/api/jobs/br/search/1
     risk_level: medium
     compliance_status: pending_robots_review
     enabled: false
@@ -54,6 +54,25 @@ sources:
       - Fair-use rules require clear Jobicy attribution, caching, and no more than one automated sync pass per hour.
       - The optional commercial API charges for original ATS application links; the public API links to Jobicy.
       - Check robots.txt independently for both /api/jobs and /api/jobs/status before using each endpoint.
+
+  remoteok:
+    name: Remote OK
+    access_method: api
+    base_url: https://remoteok.com
+    documentation_url: https://remoteok.com/faq
+    terms_url: https://remoteok.com/legal
+    robots_url: https://remoteok.com/robots.txt
+    robots_target_url: https://remoteok.com/api
+    risk_level: medium
+    compliance_status: pending_robots_review
+    enabled: false
+    attribution_text: Remote OK
+    notes:
+      - Official FAQ documents free public JSON and RSS feeds without authentication.
+      - The API filter supports a tag query; free-form searches are filtered locally.
+      - Each displayed vacancy must link to its original Remote OK listing and credit the source.
+      - robots.txt disallows some query-string endpoints, so only /api is used and must be reviewed exactly.
+      - Manual searches only; do not schedule polling or scrape HTML.
 
   remotive:
     name: Remotive

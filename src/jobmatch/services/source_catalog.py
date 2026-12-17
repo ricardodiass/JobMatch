@@ -1,5 +1,6 @@
 """Load and seed the reviewed candidate source catalog without enabling collectors."""
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -7,6 +8,7 @@ import yaml
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from jobmatch.config import settings
 from jobmatch.models import JobSource
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -40,6 +42,21 @@ def load_source_catalog(path: Path | None = None) -> list[dict[str, Any]]:
         if missing:
             raise ValueError(f"Fonte {key} sem campos obrigatórios: {', '.join(missing)}.")
 
+        robots_target_url = values["robots_target_url"]
+        if key == "adzuna":
+            country = settings.adzuna_country.strip().lower()
+            if re.fullmatch(r"[a-z]{2}", country):
+                robots_target_url = (
+                    f'{values["base_url"].rstrip("/")}/jobs/{country}/search/1'
+                )
+        elif key == "greenhouse":
+            configured = settings.greenhouse_board_tokens.split(",")[0].strip()
+            token = configured.partition(":")[0].strip()
+            if re.fullmatch(r"[A-Za-z0-9._-]{1,80}", token):
+                robots_target_url = (
+                    f'{values["base_url"].rstrip("/")}/boards/{token}/jobs'
+                )
+
         sources.append(
             {
                 "key": key,
@@ -49,7 +66,7 @@ def load_source_catalog(path: Path | None = None) -> list[dict[str, Any]]:
                 "documentation_url": values["documentation_url"],
                 "terms_url": values["terms_url"],
                 "robots_url": values["robots_url"],
-                "robots_target_url": values["robots_target_url"],
+                "robots_target_url": robots_target_url,
                 "status_robots_target_url": values.get("status_robots_target_url", ""),
                 "risk_level": values.get("risk_level", "medium"),
                 "compliance_status": values.get("compliance_status", "pending_review"),
@@ -70,8 +87,28 @@ def seed_candidate_sources(session: Session, path: Path | None = None) -> int:
     for item in load_source_catalog(path):
         existing = existing_sources.get(item["name"])
         if existing is not None:
-            if not existing.status_robots_target_url and item.get("status_robots_target_url"):
-                existing.status_robots_target_url = item["status_robots_target_url"]
+            configured_target = item["robots_target_url"]
+            if existing.robots_target_url != configured_target:
+                # A changed endpoint invalidates every prior review for that path.
+                existing.enabled = False
+                existing.compliance_status = item["compliance_status"]
+                existing.robots_target_url = configured_target
+                existing.robots_check_status = "not_checked"
+                existing.robots_checked_at = None
+                existing.robots_checked_path = None
+                existing.robots_check_details = (
+                    "O endpoint configurado mudou; uma nova revisão de robots.txt "
+                    "e dos Termos de Uso é obrigatória."
+                )
+                existing.last_compliance_check_at = None
+                existing.terms_reviewed_at = None
+            configured_status_target = item.get("status_robots_target_url", "")
+            if existing.status_robots_target_url != configured_status_target:
+                existing.status_robots_target_url = configured_status_target
+                existing.status_robots_check_status = "not_checked"
+                existing.status_robots_checked_at = None
+                existing.status_robots_checked_path = None
+                existing.status_robots_check_details = ""
             continue
         item.pop("key")
         session.add(

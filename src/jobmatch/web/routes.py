@@ -1,5 +1,6 @@
 """Profile intake, import and review routes for the local web interface."""
 
+import re
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -24,7 +25,7 @@ from jobmatch.models import (
     SearchRun,
 )
 from jobmatch.services.github_importer import import_public_github_profile
-from jobmatch.services.job_search import run_manual_search
+from jobmatch.services.job_search import SOURCE_FETCHERS, run_manual_search
 from jobmatch.services.jobicy_status_sync import refresh_jobicy_availability
 from jobmatch.services.profile_builder import build_profile_draft, serialize_profile_yaml
 from jobmatch.services.profile_input import (
@@ -352,6 +353,9 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     sources = db.scalars(select(JobSource).order_by(JobSource.name)).all()
     total_postings = db.scalar(select(func.count(JobPosting.id))) or 0
     collectable_sources = [source for source in sources if _source_is_collectable(source)]
+    searchable_sources = [
+        source for source in collectable_sources if source.name in SOURCE_FETCHERS
+    ]
 
     search_run = None
     search_run_id = request.query_params.get("search_run_id", "")
@@ -403,10 +407,10 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             "Seu perfil ainda precisa ser revisado e aprovado antes que a busca por "
             "oportunidades possa avançar."
         )
-    elif jobicy_source_ready:
+    elif searchable_sources:
         readiness_message = (
-            "Seu perfil está aprovado e a fonte Jobicy passou pela revisão local. "
-            "Você já pode iniciar uma busca manual de vagas remotas."
+            "Seu perfil está aprovado e há fontes com adaptadores que passaram pela revisão local. "
+            "Selecione uma plataforma para iniciar uma busca manual."
         )
     elif not collectable_sources:
         readiness_message = (
@@ -434,6 +438,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             ),
             "search_error": request.query_params.get("search_error"),
             "jobicy_source_ready": jobicy_source_ready,
+            "searchable_sources": searchable_sources,
             "status_check_ready": status_check_ready,
             "availability_run": availability_run,
             "availability_error": request.query_params.get("availability_error"),
@@ -453,15 +458,21 @@ def search_jobs_manually(
     tag: str = Form(...),
     level: str = Form(""),
     job_type: str = Form(""),
+    source_name: str = Form("Jobicy"),
     db: Session = Depends(get_db),
 ) -> RedirectResponse:
-    """Run a bounded, user-triggered search against an approved Jobicy source."""
+    """Run a bounded, user-triggered search against an approved source adapter."""
     clean_tag = tag.strip()
+    if source_name not in SOURCE_FETCHERS:
+        message = quote("Selecione uma plataforma de busca válida.")
+        return RedirectResponse(url=f"/dashboard?search_error={message}", status_code=303)
     if not 2 <= len(clean_tag) <= 140:
         message = quote("Informe um termo de busca com 2 a 140 caracteres.")
         return RedirectResponse(url=f"/dashboard?search_error={message}", status_code=303)
 
-    filters = {"tag": clean_tag, "order": "match"}
+    filters = {"tag": clean_tag}
+    if source_name == "Jobicy":
+        filters["order"] = "match"
     if level:
         if level not in {"director", "entry-level", "junior", "midweight", "senior"}:
             message = quote("O nível profissional selecionado não é válido.")
@@ -478,7 +489,8 @@ def search_jobs_manually(
             db,
             profile_path=settings.storage_dir / "profile.yaml",
             filters=filters,
-            max_pages=3,
+            source_name=source_name,
+            max_pages=1 if source_name in {"Adzuna", "Greenhouse Job Board API"} else 3,
         )
         return RedirectResponse(
             url=f"/dashboard?search_run_id={run.id}#matches",
@@ -668,6 +680,26 @@ def inspect_source(source_id: int, db: Session = Depends(get_db)) -> RedirectRes
     source = db.get(JobSource, source_id)
     if source is None:
         return RedirectResponse(url="/sources?error=Fonte%20n%C3%A3o%20encontrada", status_code=303)
+
+    if source.name == "Greenhouse Job Board API":
+        configured = settings.greenhouse_board_tokens.split(",")[0].strip()
+        token = configured.partition(":")[0].strip()
+        if not re.fullmatch(r"[A-Za-z0-9._-]{1,80}", token):
+            message = quote(
+                "Configure um token de quadro público Greenhouse no .env e reinicie o JobMatch."
+            )
+            return RedirectResponse(url=f"/sources?error={message}", status_code=303)
+        expected_target = (
+            f"{source.base_url.rstrip('/')}/boards/{token}/jobs"
+        )
+        if source.robots_target_url != expected_target:
+            source.enabled = False
+            source.robots_target_url = expected_target
+            source.robots_check_status = "not_checked"
+            source.robots_checked_at = None
+            source.robots_checked_path = None
+            source.last_compliance_check_at = None
+            source.terms_reviewed_at = None
 
     source.enabled = False
     source.last_compliance_check_at = None
