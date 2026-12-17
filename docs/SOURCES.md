@@ -1,13 +1,26 @@
 # Fontes de vagas
 
-O catálogo contém apenas fontes com integração ativa no código. Uma fonte continua desativada até a revisão do endpoint exato em `robots.txt` e a confirmação manual da documentação e dos Termos de Uso em `/sources`.
+O catálogo reúne fontes integradas e candidatas. Uma fonte só pode ser coletada quando houver adaptador implementado, autorização para o uso, endpoint exato revisado em `robots.txt` e confirmação manual da documentação e dos Termos de Uso em `/sources`.
 
 | Fonte | Cobertura | Método | Uso no JobMatch |
 |---|---|---|---|
+| CIEE | Brasil; principalmente estágio e aprendizagem | API institucional para IES | Candidata; aguarda acesso institucional e endpoint oficial |
 | Empregando Brasil | Vagas no Brasil, com cidade e UF | Feed XML oficial | Busca manual, uma requisição por execução |
 | Jobicy | Vagas remotas | API JSON pública | Busca manual e pesquisa automática |
 | Remote OK | Vagas remotas | API JSON pública | Busca manual, uma requisição por execução |
 | We Work Remotely | Vagas remotas de DevOps e Sysadmin | RSS público | Busca manual, uma requisição por execução |
+
+## CIEE
+
+- Integração institucional: https://portal.ciee.org.br/ciee-conecta-2026/
+- Vitrine pública para estudantes: https://portal.ciee.org.br/vitrine_brasil/
+- Política de privacidade pública: https://portal.ciee.org.br/politica-de-privacidade/
+- O CIEE informa que pode conectar sua API de Vitrine de Vagas ao portal de uma Instituição de Ensino Superior ou oferecer uma landing page personalizada. Essa oferta é direcionada às instituições; não foi encontrada documentação pública para uma integração independente.
+- A API, o endpoint, o método de autenticação, o schema dos resultados, os limites, a atribuição e as condições de uso não estão documentados publicamente na página de integração.
+- O JobMatch registra o CIEE apenas como fonte candidata. Não existe adaptador de coleta, URL de API configurada ou busca habilitada para esta fonte.
+- Próximo passo obrigatório: consultar o setor responsável por estágios/convênios do UniCEUB para confirmar uma parceria com o CIEE. Se houver, solicitar ao CIEE a documentação técnica, credenciais próprias para integração, autorização de exibição e candidatura, limites de uso e termos contratuais aplicáveis.
+- A política de privacidade pública é apresentada apenas como referência de privacidade; ela não substitui os termos, contrato ou autorização específicos da integração.
+- Decisão: permanece desativada e sem endpoint. Não inspecionar um caminho presumido, consultar APIs internas observadas no navegador, usar sessão de estudante ou tentar contornar autenticação.
 
 ## Empregando Brasil
 

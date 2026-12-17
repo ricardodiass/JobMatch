@@ -8,6 +8,13 @@
   {% else %}{% set summary.pending = summary.pending + 1 %}{% endif %}
 {% endfor %}
 {% set notes_by_name = {
+  'CIEE': [
+    'O CIEE anuncia uma API de Vitrine de Vagas para portais de Instituições de Ensino Superior.',
+    'A integração é institucional; não há documentação pública suficiente para configurar um consumidor independente.',
+    'O UniCEUB precisa confirmar se possui parceria e solicitar ao CIEE endpoint, autenticação, schema e autorização de uso.',
+    'A política de privacidade pública não substitui os termos ou o acordo específico da integração.',
+    'A coleta e a busca permanecem bloqueadas até a liberação do acesso e a revisão do endpoint exato.'
+  ],
   'Empregando Brasil': [
     'Disponibiliza um feed XML oficial para integração por coletores.',
     'O feed é atualizado a cada 12 horas e reúne vagas ativas dos últimos 30 dias.',
@@ -93,7 +100,9 @@
             <span class="source-expand" aria-hidden="true">+</span>
           </summary>
           <div class="source-card-body">
-            {% if source.compliance_status == 'blocked_by_robots' %}
+            {% if source.name == 'CIEE' and not source.robots_target_url %}
+              <div class="source-pending-reason" role="status"><strong>Aguardando liberação institucional.</strong><p>O CIEE ainda precisa fornecer o endpoint oficial e as condições técnicas de acesso. Nenhuma consulta será realizada até essa liberação.</p></div>
+            {% elif source.compliance_status == 'blocked_by_robots' %}
               <div class="source-blocked-reason" role="note"><strong>Fonte bloqueada — não habilitar.</strong><p>O robots.txt desautoriza o endpoint configurado. O JobMatch não fará coleta por esse caminho nem tentará contornar a restrição.</p></div>
             {% elif source.compliance_status == 'robots_check_error' %}
               <div class="source-pending-reason" role="status"><strong>Verificação inconclusiva.</strong><p>Não foi possível confirmar a permissão do endpoint. A fonte permanece desativada.</p></div>
@@ -102,11 +111,13 @@
             <div class="source-detail-grid">
               <div class="source-detail">
                 <span>ENDPOINT DE CONSULTA</span>
-                <div class="endpoint-row"><code id="endpoint-{{ source.id }}">{{ source.robots_target_url }}</code><button class="button-copy" type="button" data-copy-target="endpoint-{{ source.id }}">Copiar</button></div>
+                {% if source.robots_target_url %}<div class="endpoint-row"><code id="endpoint-{{ source.id }}">{{ source.robots_target_url }}</code><button class="button-copy" type="button" data-copy-target="endpoint-{{ source.id }}">Copiar</button></div>
+                {% else %}<strong class="detail-pending">Endpoint oficial ainda não informado</strong>{% endif %}
               </div>
               <div class="source-detail">
                 <span>ROBOTS.TXT</span>
-                {% if source.robots_check_status == 'allowed' %}<strong class="detail-positive">✓ Permitido</strong>
+                {% if not source.robots_target_url %}<strong class="detail-pending">Aguardando endpoint oficial</strong>
+                {% elif source.robots_check_status == 'allowed' %}<strong class="detail-positive">✓ Permitido</strong>
                 {% elif source.robots_check_status == 'blocked' %}<strong class="detail-negative">⊘ Bloqueado</strong>
                 {% elif source.robots_check_status == 'error' %}<strong class="detail-negative">! Não foi possível verificar</strong>
                 {% else %}<strong class="detail-pending">◷ Ainda não verificado</strong>{% endif %}
@@ -156,11 +167,15 @@
 
             <div class="source-links">
               <a href="{{ source.documentation_url }}" target="_blank" rel="noopener noreferrer">Documentação oficial ↗</a>
-              <a href="{{ source.terms_url }}" target="_blank" rel="noopener noreferrer">Termos de Uso ↗</a>
+              {% if source.name == 'CIEE' %}<a href="{{ source.terms_url }}" target="_blank" rel="noopener noreferrer">Política de privacidade ↗</a>
+              {% else %}<a href="{{ source.terms_url }}" target="_blank" rel="noopener noreferrer">Termos de Uso ↗</a>{% endif %}
               <a href="{{ source.robots_url }}" target="_blank" rel="noopener noreferrer">Abrir robots.txt ↗</a>
             </div>
 
             <div class="source-actions">
+              {% if source.name == 'CIEE' and not source.robots_target_url %}
+                <span class="state-label">Aguardando endpoint oficial e autorização institucional. Fonte não habilitável.</span>
+              {% endif %}
               {% if source.name == 'Jobicy' and source.status_robots_target_url %}
                 <form action="/sources/{{ source.id }}/inspect-status" method="post" data-loading-form><button class="button-secondary button-inline" type="submit" data-loading-label="Verificando…">Verificar robots do endpoint de status ↗</button></form>
               {% endif %}
@@ -177,9 +192,11 @@
                   </div>
                   <button class="button-primary button-inline" type="submit">Aprovar e habilitar <span aria-hidden="true">↗</span></button>
                 </form>
-              {% else %}
+              {% elif source.robots_target_url %}
                 <form action="/sources/{{ source.id }}/inspect" method="post" data-loading-form><button class="button-secondary button-inline" type="submit" data-loading-label="Verificando…">Verificar robots.txt <span aria-hidden="true">↗</span></button></form>
                 <span class="state-label">Aguardando verificação e revisão manual</span>
+              {% else %}
+                <span class="state-label">Aguardando definição do endpoint de consulta.</span>
               {% endif %}
             </div>
           </div>
