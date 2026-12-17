@@ -1,6 +1,5 @@
 import pytest
 from fastapi import FastAPI, Request, UploadFile
-from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 
 from jobmatch.config import Settings
