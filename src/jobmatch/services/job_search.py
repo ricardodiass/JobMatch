@@ -18,8 +18,8 @@ from jobmatch.services.source_policy import (
     CollectionBlockedError,
     ensure_source_collection_allowed,
 )
-from jobmatch.services.vacancy_repository import upsert_match_result, upsert_vacancy
 from jobmatch.services.vacancy_filters import filter_vacancies
+from jobmatch.services.vacancy_repository import upsert_match_result, upsert_vacancy
 from jobmatch.services.weworkremotely_adapter import fetch_weworkremotely_vacancies
 
 # Static allowlist: no adapter can be selected from arbitrary user input.
