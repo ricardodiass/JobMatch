@@ -132,9 +132,9 @@
       <div>
         <span class="section-kicker">BUSCA REAL · FONTES APROVADAS</span>
         <h2 id="manual-search-title">Pesquisar oportunidades</h2>
-        <p>Consulte vagas remotas recentes e compare os requisitos com o seu perfil aprovado.</p>
+        <p>Consulte oportunidades nas plataformas aprovadas e compare os requisitos com o seu perfil.</p>
       </div>
-      <span class="manual-search-status"><span class="status-dot {% if jobicy_source_ready %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span>{% if jobicy_source_ready %}Fonte habilitada{% else %}Fonte não habilitada{% endif %}</span>
+      <span class="manual-search-status"><span class="status-dot {% if searchable_sources %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span>{% if searchable_sources %}{{ searchable_sources|length }} fonte(s) habilitada(s){% else %}Fontes pendentes{% endif %}</span>
     </div>
     {% if not profile_approved %}
       <div class="manual-search-gate">
@@ -386,7 +386,7 @@
             <div class="match-footer">
               <div class="match-context">
                 {% if item.source.name == 'Adzuna' %}
-                  <span class="source-chip">Fonte: <a href="https://www.adzuna.com/" target="_blank" rel="noopener noreferrer">Adzuna</a> · The Adzuna API</span>
+                  <span class="source-chip">Fonte: <a href="https://www.adzuna.com.br/" target="_blank" rel="noopener noreferrer">Adzuna</a> · The Adzuna API</span>
                 {% elif item.source.name == 'Greenhouse Job Board API' %}
                   <span class="source-chip">Fonte: Greenhouse · quadro da empresa</span>
                 {% else %}
