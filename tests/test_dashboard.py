@@ -8,7 +8,7 @@ from sqlalchemy.pool import StaticPool
 
 from jobmatch.database import Base, get_db
 from jobmatch.main import app
-from jobmatch.models import JobMatchResult, JobPosting, JobSource, Profile
+from jobmatch.models import JobMatchResult, JobPosting, JobSource, Profile, SearchBatch
 
 
 def test_dashboard_page_renders() -> None:
@@ -192,3 +192,172 @@ def test_dashboard_renders_real_match_card_and_skills() -> None:
     assert "Crédito: We Work Remotely" in response.text
     assert 'data-match-load-more hidden' in response.text
     assert "Ver mais vagas" in response.text
+
+
+def test_dashboard_offers_all_approved_sources_option() -> None:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    test_session = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    checked_at = datetime.now(UTC)
+
+    with test_session() as session:
+        profile = Profile(
+            github_url="https://github.com/example",
+            career_goal="DevOps",
+            desired_level="junior",
+            work_mode="indiferente",
+            locations="Brasília - DF",
+            priorities="",
+            resume_original_name="cv.pdf",
+            resume_stored_name="resume.pdf",
+            review_status="approved",
+        )
+        session.add(profile)
+        for name, method, base_url, target in [
+            (
+                "Jobicy",
+                "api",
+                "https://jobicy.com",
+                "https://jobicy.com/api/jobs",
+            ),
+            (
+                "Remote OK",
+                "api",
+                "https://remoteok.com",
+                "https://remoteok.com/api",
+            ),
+        ]:
+            session.add(
+                JobSource(
+                    name=name,
+                    access_method=method,
+                    base_url=base_url,
+                    documentation_url=f"{base_url}/docs",
+                    terms_url=f"{base_url}/terms",
+                    robots_url=f"{base_url}/robots.txt",
+                    robots_target_url=target,
+                    robots_check_status="allowed",
+                    robots_checked_at=checked_at,
+                    robots_checked_path=target,
+                    terms_reviewed_at=checked_at,
+                    last_compliance_check_at=checked_at,
+                    compliance_status="approved",
+                    enabled=True,
+                )
+            )
+        session.commit()
+
+    def override_get_db():
+        with test_session() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as client:
+            response = client.get("/dashboard")
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        engine.dispose()
+
+    assert response.status_code == 200
+    assert "Todas as fontes aprovadas" in response.text
+    assert 'value="__all__"' in response.text
+
+
+def test_failed_search_batch_does_not_show_unrelated_old_matches() -> None:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    test_session = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+
+    with test_session() as session:
+        profile = Profile(
+            github_url="https://github.com/example",
+            career_goal="DevOps",
+            desired_level="junior",
+            work_mode="indiferente",
+            locations="Brasília - DF",
+            priorities="",
+            resume_original_name="cv.pdf",
+            resume_stored_name="resume.pdf",
+            review_status="approved",
+        )
+        source = JobSource(
+            name="Historical Source",
+            access_method="api",
+            base_url="https://example.com",
+            documentation_url="https://example.com/docs",
+            terms_url="https://example.com/terms",
+            robots_url="https://example.com/robots.txt",
+            robots_target_url="https://example.com/api/jobs",
+            compliance_status="pending_robots_review",
+            enabled=False,
+        )
+        session.add_all([profile, source])
+        session.flush()
+        posting = JobPosting(
+            source_id=source.id,
+            external_id="historical-opening",
+            duplicate_fingerprint="b" * 64,
+            title="Historical vacancy that must not appear",
+            company_name="Old Company",
+            description="Old stored result.",
+            job_url="https://example.com/jobs/old",
+            application_url="https://example.com/jobs/old",
+            technologies=["Python"],
+            availability_status="unknown",
+        )
+        session.add(posting)
+        session.flush()
+        session.add(
+            JobMatchResult(
+                profile_id=profile.id,
+                job_posting_id=posting.id,
+                score=Decimal("90"),
+                criterion_scores={},
+                requirements_met=["Python"],
+                requirements_missing=[],
+                activity_keywords_matched=[],
+                activity_keywords_missing=[],
+                explanation="Historical match.",
+            )
+        )
+        batch = SearchBatch(
+            triggered_by="manual",
+            status="failed",
+            query_parameters={"source_name": "__all__", "tag": "python"},
+            source_names=["Jobicy", "Remote OK"],
+            successful_source_names=[],
+            failures=[
+                {"source": "Jobicy", "message": "Unavailable"},
+                {"source": "Remote OK", "message": "Unavailable"},
+            ],
+            search_run_ids=[],
+        )
+        session.add(batch)
+        session.commit()
+        batch_id = batch.id
+
+    def override_get_db():
+        with test_session() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as client:
+            response = client.get(f"/dashboard?search_batch_id={batch_id}")
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        engine.dispose()
+
+    assert response.status_code == 200
+    assert "Nenhuma fonte concluiu a busca" in response.text
+    assert "Historical vacancy that must not appear" not in response.text
+    assert "Jobicy: Unavailable" in response.text
