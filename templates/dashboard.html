@@ -56,7 +56,7 @@
 {% if search_error %}<div class="notice error" role="alert">{{ search_error }}</div>{% endif %}
 {% if search_run %}
   {% if search_run.status == 'completed' %}
-    <div class="notice success" role="status">Busca concluída: {{ search_run.records_received }} anúncio(s) recebido(s), {{ search_run.postings_created }} registro(s) novo(s), {{ search_run.postings_updated }} atualizado(s) e {{ search_run.duplicates_detected }} duplicado(s) identificado(s).</div>
+    <div class="notice success" role="status">Busca concluída em {{ search_run.query_parameters.get('source_name', 'uma fonte') }}: {{ search_run.records_received }} anúncio(s) recebido(s), {{ search_run.postings_created }} registro(s) novo(s), {{ search_run.postings_updated }} atualizado(s) e {{ search_run.duplicates_detected }} duplicado(s) identificado(s).</div>
   {% else %}
     <div class="notice error" role="alert">A busca terminou com status {{ search_run.status }}. {{ search_run.error_message or 'Consulte os detalhes da execução.' }}</div>
   {% endif %}
@@ -89,7 +89,7 @@
       {% elif total_postings > 0 %}
         <form action="/dashboard/recalculate" method="post"><button class="button-primary" type="submit">Recalcular compatibilidade <span aria-hidden="true">↗</span></button></form>
       {% endif %}
-      <span class="readiness-note">A busca manual depende da aprovação do perfil e da fonte Jobicy.</span>
+      <span class="readiness-note">A busca manual depende da aprovação do perfil e de pelo menos uma fonte compatível.</span>
     </div>
   </article>
 
@@ -119,10 +119,10 @@
 </section>
 
 <section class="search-status-row" aria-label="Disponibilidade da pesquisa">
-  <div class="search-status-copy"><span class="status-dot {% if profile_approved and jobicy_source_ready %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span><span><strong>Pesquisa manual</strong><small>{% if profile_approved and jobicy_source_ready %}Disponível na Jobicy{% elif not profile_approved %}Aguardando perfil aprovado{% else %}Aguardando aprovação da fonte{% endif %}</small></span></div>
+  <div class="search-status-copy"><span class="status-dot {% if profile_approved and jobicy_source_ready %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span><span><strong>Pesquisa manual</strong><small>{% if profile_approved and searchable_sources %}Disponível em {{ searchable_sources|length }} plataforma(s){% elif not profile_approved %}Aguardando perfil aprovado{% else %}Aguardando aprovação das fontes{% endif %}</small></span></div>
   <span class="search-status-divider"></span>
   <div class="search-status-copy"><span class="status-dot {% if automation_settings.enabled %}status-dot-green{% else %}status-dot-blue{% endif %}" aria-hidden="true"></span><span><strong>Pesquisa automática</strong><small data-automation-status>{% if automation_settings.enabled %}Ativa · ciclo horário{% else %}Pausada até ativação{% endif %}</small></span></div>
-  <p>A busca manual consulta somente fontes revisadas e habilitadas.</p>
+  <p>A busca manual consulta somente plataformas com adaptadores, revisão válida e habilitação explícita.</p>
 </section>
 
 
@@ -130,7 +130,7 @@
   <article class="journey-card manual-search-card">
     <div class="journey-heading">
       <div>
-        <span class="section-kicker">BUSCA REAL · JOBICY</span>
+        <span class="section-kicker">BUSCA REAL · FONTES APROVADAS</span>
         <h2 id="manual-search-title">Pesquisar oportunidades</h2>
         <p>Consulte vagas remotas recentes e compare os requisitos com o seu perfil aprovado.</p>
       </div>
@@ -141,13 +141,21 @@
         <p>Para iniciar uma pesquisa, primeiro importe e aprove seu currículo e as informações do GitHub.</p>
         <a class="button-primary" href="{% if profile_saved %}/profile/review{% else %}/{% endif %}">{% if profile_saved %}Revisar meu perfil{% else %}Configurar meu perfil{% endif %} ↗</a>
       </div>
-    {% elif not jobicy_source_ready %}
+    {% elif not searchable_sources %}
       <div class="manual-search-gate">
-        <p>A coleta continua bloqueada até a verificação do robots.txt do endpoint e a sua revisão da documentação e dos Termos de Uso da Jobicy.</p>
-        <a class="button-secondary" href="/sources">Revisar fonte Jobicy ↗</a>
+        <p>Nenhuma plataforma com adaptador está pronta para consulta. Verifique o robots.txt e conclua a revisão da documentação e dos Termos de Uso em cada fonte.</p>
+        <a class="button-secondary" href="/sources">Revisar fontes ↗</a>
       </div>
     {% else %}
       <form class="manual-search-form" action="/dashboard/search" method="post" data-loading-form>
+        <label>
+          <span>Plataforma</span>
+          <select name="source_name" required>
+            {% for source in searchable_sources %}
+              <option value="{{ source.name }}" {% if selected_search_filters.get('source_name', 'Jobicy') == source.name %}selected{% endif %}>{{ source.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
         <label>
           <span>Palavra-chave ou tecnologia</span>
           <input type="search" name="tag" minlength="2" maxlength="140" required placeholder="Ex.: python, devops, linux, backend" value="{{ selected_search_filters.get('tag', '') }}">
@@ -175,7 +183,7 @@
         </label>
         <button class="button-primary" type="submit" data-loading-label="Pesquisando…">Buscar vagas ↗</button>
       </form>
-      <p class="manual-search-footnote">Até 3 páginas por busca. A API pública da Jobicy lista vagas remotas recentes; a presença no feed não confirma que uma vaga continua aberta.</p>
+      <p class="manual-search-footnote">Até 3 páginas ou quadros por busca, conforme a plataforma. A presença em uma API não confirma que uma vaga continua aberta. Adzuna exige credenciais próprias; Greenhouse exige identificadores de quadros de empresas.</p>
     {% endif %}
     {% if total_postings > 0 %}
       {% if status_check_ready %}
@@ -377,7 +385,13 @@
 
             <div class="match-footer">
               <div class="match-context">
-                <span class="source-chip">Fonte: {{ item.source.name }}</span>
+                {% if item.source.name == 'Adzuna' %}
+                  <span class="source-chip">Fonte: <a href="https://www.adzuna.com/" target="_blank" rel="noopener noreferrer">Adzuna</a> · The Adzuna API</span>
+                {% elif item.source.name == 'Greenhouse Job Board API' %}
+                  <span class="source-chip">Fonte: Greenhouse · quadro da empresa</span>
+                {% else %}
+                  <span class="source-chip">Fonte: {{ item.source.name }}</span>
+                {% endif %}
                 {% if item.posting.availability_status == 'active' %}
                   <span class="availability availability-active">{% if item.posting.last_verified_at %}● Status confirmado: ativa{% else %}● Anunciada como ativa{% endif %}</span>
                 {% elif item.posting.availability_status == 'closed' %}
