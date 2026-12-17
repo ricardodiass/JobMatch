@@ -3,7 +3,6 @@
 import re
 from collections.abc import Mapping
 from html.parser import HTMLParser
-from time import sleep as sleep_seconds
 from typing import Any
 from urllib.parse import urlparse
 
@@ -13,7 +12,7 @@ from jobmatch.config import settings
 from jobmatch.services.profile_builder import SKILL_PATTERNS
 from jobmatch.services.source_policy import ensure_source_collection_allowed
 
-_MAX_BOARDS = 10
+_MAX_BOARDS = 1
 _LEVEL_TERMS = {
     "entry-level": ("entry level", "entry-level", "estágio", "intern"),
     "junior": ("junior", "júnior", "jr."),
@@ -203,7 +202,6 @@ def fetch_greenhouse_vacancies(
     filters: Mapping[str, str] | None = None,
     max_pages: int = 3,
     client: httpx.Client | None = None,
-    sleeper=sleep_seconds,
 ) -> list[dict[str, Any]]:
     """Fetch public vacancies from one explicitly configured and reviewed company board."""
     if not 1 <= max_pages <= _MAX_BOARDS:
@@ -227,9 +225,7 @@ def fetch_greenhouse_vacancies(
     results: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
     try:
-        for board_index, (token, company_name) in enumerate(board_list[:max_pages]):
-            if board_index:
-                sleeper(1.0)
+        for token, company_name in board_list[:max_pages]:
             try:
                 jobs_response = api_client.get(
                     f"{base_url}/boards/{token}/jobs",
