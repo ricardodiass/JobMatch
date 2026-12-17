@@ -366,7 +366,15 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     search_run_id = request.query_params.get("search_run_id", "")
     if search_run_id.isdigit():
         search_run = db.get(SearchRun, int(search_run_id))
-
+    search_batch = None
+    search_batch_id = request.query_params.get("search_batch_id", "")
+    if search_batch_id.isdigit():
+        search_batch = db.get(SearchBatch, int(search_batch_id))
+    batch_runs = []
+    if search_batch is not None and search_batch.search_run_ids:
+        batch_runs = db.scalars(
+            select(SearchRun).where(SearchRun.id.in_(search_batch.search_run_ids))
+        ).all()
 
     match_rows = []
     if profile is not None and profile.review_status == "approved":
@@ -376,7 +384,24 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             .join(JobSource, JobPosting.source_id == JobSource.id)
             .where(JobMatchResult.profile_id == profile.id)
         )
-        if search_run is not None and search_run.status == "completed":
+        if batch_runs:
+            batch_windows = [
+                and_(
+                    JobPosting.source_id == run.source_id,
+                    JobPosting.last_seen_at >= run.started_at,
+                    JobPosting.last_seen_at <= run.finished_at,
+                )
+                for run in batch_runs
+                if run.status == "completed"
+                and run.source_id is not None
+                and run.started_at is not None
+                and run.finished_at is not None
+            ]
+            if batch_windows:
+                match_query = match_query.where(or_(*batch_windows))
+            else:
+                match_query = match_query.where(JobPosting.id == -1)
+        elif search_run is not None and search_run.status == "completed":
             match_query = match_query.where(
                 JobPosting.source_id == search_run.source_id,
                 JobPosting.last_seen_at >= search_run.started_at,
@@ -438,8 +463,13 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             "match_rows": match_rows,
             "latest_run": latest_run,
             "search_run": search_run,
+            "search_batch": search_batch,
             "selected_search_filters": (
-                search_run.query_parameters if search_run is not None else {}
+                search_batch.query_parameters
+                if search_batch is not None
+                else search_run.query_parameters
+                if search_run is not None
+                else {}
             ),
             "search_error": request.query_params.get("search_error"),
             "jobicy_source_ready": jobicy_source_ready,
