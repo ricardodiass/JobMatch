@@ -44,6 +44,7 @@
     </ol>
 
     <form action="/profile" method="post" enctype="multipart/form-data" data-profile-form novalidate>
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <fieldset class="profile-step-panel" data-step-panel="0">
         <legend class="step-legend">01 · Currículo e projetos</legend>
         <p class="step-intro">Comece pelo documento que reúne sua trajetória profissional e acadêmica.</p>
@@ -175,7 +176,8 @@
   <div class="next-step-action">
     {% if profile.review_status == 'approved' %}<span class="status-pill status-success">Perfil aprovado</span>
     {% elif profile.review_status == 'awaiting_review' %}<a class="button-secondary button-inline" href="/profile/review">Continuar revisão</a>{% endif %}
-    <form action="/profile/analyze" method="post" data-loading-form><button class="button-primary" type="submit" data-loading-label="Analisando localmente…">Analisar currículo e GitHub <span aria-hidden="true">↗</span></button></form>
+    <form action="/profile/analyze" method="post" data-loading-form>
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button-primary" type="submit" data-loading-label="Analisando localmente…">Analisar currículo e GitHub <span aria-hidden="true">↗</span></button></form>
   </div>
 </section>
 {% endif %}
