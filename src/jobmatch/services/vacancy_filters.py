@@ -1,9 +1,10 @@
 """Shared local filters for normalized vacancy records."""
 
-import re
-import unicodedata
 from collections.abc import Mapping
 from typing import Any
+
+import re
+import unicodedata
 
 
 _ALLOWED_WORK_MODES = {"remoto", "hibrido", "presencial"}
