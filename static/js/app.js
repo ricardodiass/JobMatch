@@ -142,15 +142,24 @@
     const selectedMode = matchModeFilter?.value || "";
     const cityQuery = normalizeMatchText(matchCityFilter?.value);
     const selectedCurrency = (matchCurrencyFilter?.value || "BRL").toUpperCase();
-    const requestedMin = parseOptionalNumber(matchSalaryMinFilter?.value);
-    const requestedMax = parseOptionalNumber(matchSalaryMaxFilter?.value);
-    const salaryFilterActive = requestedMin !== null || requestedMax !== null;
-    const salaryRangeInvalid = requestedMin !== null && requestedMax !== null && requestedMin > requestedMax;
+    const rawRequestedMin = matchSalaryMinFilter?.value?.trim() || "";
+    const rawRequestedMax = matchSalaryMaxFilter?.value?.trim() || "";
+    const requestedMin = parseOptionalNumber(rawRequestedMin);
+    const requestedMax = parseOptionalNumber(rawRequestedMax);
+    const salaryInputInvalid =
+      (rawRequestedMin !== "" && requestedMin === null) ||
+      (rawRequestedMax !== "" && requestedMax === null);
+    const salaryFilterActive =
+      requestedMin !== null || requestedMax !== null || salaryInputInvalid;
+    const salaryRangeInvalid = salaryInputInvalid ||
+      (requestedMin !== null && requestedMax !== null && requestedMin > requestedMax);
 
     if (matchFilterFeedback) {
-      matchFilterFeedback.textContent = salaryRangeInvalid
-        ? "O salário mínimo não pode ser maior que o salário máximo."
-        : "A faixa salarial compara apenas anúncios com salário informado na moeda selecionada.";
+      matchFilterFeedback.textContent = salaryInputInvalid
+        ? "Informe valores salariais válidos e não negativos."
+        : salaryRangeInvalid
+          ? "O salário mínimo não pode ser maior que o salário máximo."
+          : "A faixa salarial compara apenas anúncios com salário informado na moeda selecionada.";
       matchFilterFeedback.dataset.state = salaryRangeInvalid ? "error" : "hint";
     }
 
