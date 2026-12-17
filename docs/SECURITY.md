@@ -43,6 +43,26 @@ Não contornar login, CAPTCHA, bloqueios técnicos, paywalls ou limites de requi
 - O APScheduler roda dentro do processo FastAPI; a aplicação precisa permanecer aberta para executar ciclos.
 - Pausar a automação impede novos ciclos. Uma consulta já iniciada pode terminar.
 
+## Proteção CSRF e autenticação de produção
+
+- Todas as rotas de alteração (POST, PUT, PATCH e DELETE) exigem um token CSRF de dupla submissão: cookie `jobmatch_csrf` e campo oculto `csrf_token` no formulário. Clientes não baseados em formulário podem enviar `X-CSRF-Token`.
+- O cookie usa `SameSite=Strict`, não define domínio e recebe o atributo `Secure` quando `CSRF_COOKIE_SECURE=true`.
+- Quando o navegador envia o cabeçalho `Origin`, o host deve corresponder ao host da aplicação. Requisições sem Origin ainda exigem o token CSRF.
+- O middleware limita o corpo que precisa inspecionar a 16 MiB e reproduz o corpo original para o FastAPI; isso inclui formulários multipart de currículo.
+- Com `APP_ENV=production`, páginas e rotas privadas exigem HTTP Basic Auth. Somente `/health` e recursos estáticos ficam públicos. A inicialização falha se `AUTH_USERNAME` ou `AUTH_PASSWORD` estiverem vazios.
+- Defina `AUTH_USERNAME` e `AUTH_PASSWORD` em variáveis de ambiente/segredos, nunca no Git. Use senha longa e exclusiva.
+- Em publicação atrás de HTTPS, defina `CSRF_COOKIE_SECURE=true` e termine TLS em um proxy confiável. Não exponha o servidor Uvicorn diretamente à internet.
+- HTTP Basic Auth não substitui HTTPS: sem TLS, credenciais e conteúdo trafegam sem criptografia.
+
+Exemplo de configuração segura para ambiente HTTPS:
+
+```dotenv
+APP_ENV=production
+AUTH_USERNAME=jobmatch-admin
+AUTH_PASSWORD=<senha-longa-e-exclusiva>
+CSRF_COOKIE_SECURE=true
+```
+
 ## Escopo de execução
 
 Esta versão é destinada a uso local, acessível por `127.0.0.1`. Não publicar ou expor a aplicação na internet sem implementar autenticação, proteção CSRF, gestão segura de segredos, controles de acesso e revisão de segurança.
