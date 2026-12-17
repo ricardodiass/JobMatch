@@ -1,4 +1,4 @@
-"""Orchestrate a user-triggered Jobicy search and persist its real results."""
+"""Orchestrate approved manual vacancy searches across explicit adapters."""
 
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -8,17 +8,24 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from jobmatch.models import (
-    JobPosting,
-    JobSource,
-    Profile,
-    SearchRun,
-)
+from jobmatch.models import JobPosting, JobSource, Profile, SearchRun
+from jobmatch.services.adzuna_adapter import fetch_adzuna_vacancies
+from jobmatch.services.greenhouse_adapter import fetch_greenhouse_vacancies
 from jobmatch.services.jobicy_adapter import fetch_jobicy_vacancies
 from jobmatch.services.matching_engine import load_matching_config, score_job
 from jobmatch.services.profile_matcher import load_approved_profile
-from jobmatch.services.source_policy import CollectionBlockedError
+from jobmatch.services.source_policy import (
+    CollectionBlockedError,
+    ensure_source_collection_allowed,
+)
 from jobmatch.services.vacancy_repository import upsert_match_result, upsert_vacancy
+
+# Static allowlist: no adapter can be selected from arbitrary user input.
+SOURCE_FETCHERS: dict[str, Callable[..., list[dict[str, Any]]]] = {
+    "Jobicy": fetch_jobicy_vacancies,
+    "Adzuna": fetch_adzuna_vacancies,
+    "Greenhouse Job Board API": fetch_greenhouse_vacancies,
+}
 
 
 def _source_policy_data(source: JobSource) -> dict[str, Any]:
@@ -56,12 +63,13 @@ def run_manual_search(
     *,
     profile_path: Path,
     filters: dict[str, str],
+    source_name: str = "Jobicy",
     max_pages: int = 3,
     now: datetime | None = None,
     triggered_by: str = "manual",
-    fetcher: Callable[..., list[dict[str, Any]]] = fetch_jobicy_vacancies,
+    fetcher: Callable[..., list[dict[str, Any]]] | None = None,
 ) -> SearchRun:
-    """Fetch a bounded Jobicy result set and persist vacancies and matches.
+    """Fetch a bounded result set from one approved source and persist its matches.
 
     A SearchRun is committed before the external request so failures remain
     auditable. Posting and match writes are atomic; a failed run never exposes
@@ -69,6 +77,9 @@ def run_manual_search(
     """
     if triggered_by not in {"manual", "scheduled"}:
         raise ValueError("Origem de busca inválida.")
+    if source_name not in SOURCE_FETCHERS:
+        raise ValueError("A plataforma selecionada não possui integração de busca.")
+
     current_time = now or datetime.now(UTC)
     if current_time.tzinfo is None:
         current_time = current_time.replace(tzinfo=UTC)
@@ -80,16 +91,17 @@ def run_manual_search(
     profile_data = load_approved_profile(profile_path)
     matching_config = load_matching_config()
 
-    source = session.scalar(select(JobSource).where(JobSource.name == "Jobicy"))
+    source = session.scalar(select(JobSource).where(JobSource.name == source_name))
     if source is None:
-        raise ValueError("A fonte Jobicy não está cadastrada no catálogo.")
-    if source.enabled is not True or source.compliance_status != "approved":
-        raise CollectionBlockedError(
-            "A fonte Jobicy ainda não foi aprovada e habilitada em Fontes. "
-            "Nenhuma consulta foi feita."
-        )
+        raise ValueError(f"A fonte {source_name} não está cadastrada no catálogo.")
+    ensure_source_collection_allowed(_source_policy_data(source), now=current_time)
 
-    query_parameters = {**filters, "max_pages": max_pages}
+    selected_fetcher = fetcher or SOURCE_FETCHERS[source_name]
+    query_parameters = {
+        **filters,
+        "source_name": source.name,
+        "max_pages": max_pages,
+    }
     run = SearchRun(
         source_id=source.id,
         triggered_by=triggered_by,
@@ -102,7 +114,7 @@ def run_manual_search(
     run_id = run.id
 
     try:
-        vacancies = fetcher(
+        vacancies = selected_fetcher(
             _source_policy_data(source),
             filters=filters,
             max_pages=max_pages,
