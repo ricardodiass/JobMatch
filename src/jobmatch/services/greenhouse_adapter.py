@@ -3,6 +3,7 @@
 import re
 from collections.abc import Mapping
 from html.parser import HTMLParser
+from time import sleep as sleep_seconds
 from typing import Any
 from urllib.parse import urlparse
 
@@ -187,7 +188,7 @@ def fetch_greenhouse_vacancies(
     filters: Mapping[str, str] | None = None,
     max_pages: int = 3,
     client: httpx.Client | None = None,
-    sleeper=lambda seconds: __import__("time").sleep(seconds),
+    sleeper=sleep_seconds,
 ) -> list[dict[str, Any]]:
     """Fetch public vacancies from up to ten explicitly configured company boards."""
     if not 1 <= max_pages <= _MAX_BOARDS:
