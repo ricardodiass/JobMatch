@@ -51,9 +51,8 @@ def test_activity_synonyms_can_match_different_wording() -> None:
 
     result = score_job(profile, job)
 
-    assert result["criterion_scores"]["activities"]["score"] == 100.0
-    assert result["activity_keywords_missing"] == ["deployment"]
     assert result["criterion_scores"]["activities"]["score"] == pytest.approx(66.67)
+    assert result["activity_keywords_missing"] == ["deployment"]
 
 
 def test_level_location_and_work_mode_are_scored() -> None:
