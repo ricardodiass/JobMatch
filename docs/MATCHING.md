@@ -29,7 +29,17 @@ Esses fatores também ficam no arquivo de configuração. Sinônimos iniciais in
 
 ## Similaridade de atividades
 
-O MVP usa cobertura de palavras-chave normalizadas, com uma lista de stopwords e sinônimos configuráveis. Não é análise semântica e pode deixar passar equivalências de contexto; por isso, a explicação e as palavras coincidentes ficam no resultado.
+O motor usa cobertura de palavras-chave normalizadas, com stopwords e sinônimos configuráveis. Experiência e atividades do perfil, além de metadados públicos dos repositórios, podem fornecer contexto. Objetivos profissionais e prioridades são interesses declarados e não contam como experiência demonstrada. O método não é análise semântica e pode deixar passar equivalências de contexto; por isso, palavras coincidentes e ausentes ficam no resultado.
+
+## Cobertura de informações (matching v2)
+
+A nota final é normalizada apenas pelos critérios que a descrição da vaga efetivamente informa. Critérios ausentes recebem `available: false` e não contribuem com 100 pontos artificiais.
+
+A cobertura é a soma dos pesos dos critérios disponíveis, expressa de 0% a 100%. Exemplo: se a vaga informa tecnologias e modalidade/localidade, a cobertura é 50% com os pesos padrão. A nota representa compatibilidade considerando somente o conteúdo conhecido; a cobertura indica quanto do modelo pôde ser avaliado.
+
+Quando nenhum critério estruturado está disponível, a nota fica em 0 e a explicação informa que os dados são insuficientes. Isso não significa incompatibilidade: significa ausência de dados para avaliar.
+
+As evidências de tecnologia foram calibradas para evitar equivalência entre linguagem principal encontrada em repositório, referência em projeto e competência apenas declarada no currículo. Uma linguagem principal é uma evidência pública de uso no repositório, não uma certificação de domínio profissional.
 
 ## Recálculo local
 
