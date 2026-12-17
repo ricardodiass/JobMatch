@@ -1,0 +1,104 @@
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from jobmatch.database import Base, get_db
+from jobmatch.main import app
+from jobmatch.models import JobApplication, JobPosting, JobSource, Profile
+
+
+def test_application_routes_save_and_update_private_pipeline() -> None:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    test_session = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+
+    with test_session() as session:
+        profile = Profile(
+            github_url="https://github.com/example",
+            career_goal="DevOps",
+            desired_level="junior",
+            work_mode="indiferente",
+            locations="Brasília - DF",
+            priorities="Linux",
+            resume_original_name="cv.pdf",
+            resume_stored_name="cv.pdf",
+            review_status="approved",
+        )
+        source = JobSource(
+            name="Source",
+            access_method="api",
+            base_url="https://example.com",
+            documentation_url="https://example.com/docs",
+            terms_url="https://example.com/terms",
+            robots_url="https://example.com/robots.txt",
+            robots_target_url="https://example.com/api/jobs",
+            compliance_status="pending_robots_review",
+            enabled=False,
+        )
+        session.add_all([profile, source])
+        session.flush()
+        posting = JobPosting(
+            source_id=source.id,
+            external_id="opening-1",
+            duplicate_fingerprint="a" * 64,
+            title="Analista de Infraestrutura Júnior",
+            company_name="Empresa Exemplo",
+            description="Vaga de infraestrutura.",
+            job_url="https://example.com/jobs/1",
+            application_url="https://example.com/jobs/1/apply",
+            location_label="Brasília - DF",
+            locations=["Brasília - DF"],
+            work_mode="hibrido",
+            level="junior",
+            technologies=["Linux", "Docker"],
+        )
+        session.add(posting)
+        session.commit()
+        posting_id = posting.id
+
+    def override_get_db():
+        with test_session() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as client:
+            initial = client.get("/applications")
+            saved = client.post(
+                f"/applications/{posting_id}/save",
+                follow_redirects=True,
+            )
+            updated = client.post(
+                "/applications/1/update",
+                data={
+                    "status": "interview",
+                    "notes": "Entrevista técnica marcada para sexta-feira.",
+                },
+                follow_redirects=True,
+            )
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        engine.dispose()
+
+    assert initial.status_code == 200
+    assert "Nenhuma oportunidade salva ainda" in initial.text
+    assert saved.status_code == 200
+    assert "Oportunidade adicionada à sua jornada." in saved.text
+    assert "Analista de Infraestrutura Júnior" in saved.text
+    assert updated.status_code == 200
+    assert "Acompanhamento atualizado." in updated.text
+    assert "Entrevista" in updated.text
+    assert "Entrevista técnica marcada para sexta-feira." in updated.text
+    assert "Candidatado" in updated.text or "Candidatura registrada em" in updated.text
+
+    with test_session() as session:
+        application = session.scalar(select(JobApplication))
+        assert application is not None
+        assert application.status == "interview"
+        assert application.notes == "Entrevista técnica marcada para sexta-feira."
+        assert application.applied_at is not None
