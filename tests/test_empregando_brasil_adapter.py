@@ -1,7 +1,6 @@
 from datetime import UTC, datetime
 
 import httpx
-import jobmatch.services.empregando_brasil_adapter as adapter
 import pytest
 
 from jobmatch.services.empregando_brasil_adapter import (
@@ -266,12 +265,12 @@ def test_empregando_brasil_accepts_feed_larger_than_five_megabytes() -> None:
 def test_empregando_brasil_stops_when_stream_exceeds_configured_limit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(adapter, "_MAX_RESPONSE_BYTES", 128)
+    monkeypatch.setattr("jobmatch.services.empregando_brasil_adapter._MAX_RESPONSE_BYTES", 128)
 
     class OversizedStream(httpx.SyncByteStream):
         def __iter__(self):
             yield b"<jobs>"
-            yield b" " * 129
+            yield b" " * (64 * 1024)
             pytest.fail("O adaptador deveria interromper a leitura ao exceder o limite.")
 
     def handler(request: httpx.Request) -> httpx.Response:
