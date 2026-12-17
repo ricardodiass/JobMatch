@@ -8,6 +8,7 @@ Esta matriz separa disponibilidade técnica de autorização de coleta. Nenhuma 
 | Adzuna | API REST oficial | Adaptador e busca manual implementados. Busca pessoal aparece como uso permitido; exige `app_id`, `app_key`, respeito ao plano/limites e atribuição visível. `robots.txt` do endpoint brasileiro ainda precisa ser revisado no ambiente do usuário. | Médio |
 | Greenhouse | API pública por empresa | Adaptador e busca manual implementados. Consulta somente quadros públicos informados por token; não é uma busca global. `robots.txt` do endpoint e os termos aplicáveis ainda precisam de revisão manual. | Médio |
 | Remote OK | API JSON | Adaptador e busca manual implementados. Feed público sem chave; exige link para o anúncio original e crédito visível. O endpoint exato ainda precisa de revisão local de robots.txt. | Médio |
+| We Work Remotely | RSS público | Adaptador e busca manual implementados para a categoria DevOps e Sysadmin. A documentação oficial permite uso do feed com atribuição dos links à WWR; consulta limitada ao RSS e resumo curto, sem buscar páginas de anúncios. Revisão local do endpoint e dos termos pendente. | Médio |
 | Remotive | API/RSS | O robots.txt atual desautoriza rotas de API e feeds. Não coletar nessas rotas, mesmo que a documentação da API descreva uso por desenvolvedores. | Alto |
 
 ## Jobicy
@@ -24,7 +25,7 @@ Esta matriz separa disponibilidade técnica de autorização de coleta. Nenhuma 
 
 ## Implementação das integrações
 
-Os adaptadores de Adzuna, Greenhouse e Remote OK estão disponíveis para **busca manual**. A fonte só aparece no seletor da busca depois de passar pela revisão de `robots.txt` e pela confirmação manual dos Termos de Uso na tela `/sources`. A existência do adaptador não habilita a coleta.
+Os adaptadores de Adzuna, Greenhouse, Remote OK e We Work Remotely estão disponíveis para **busca manual**. A fonte só aparece no seletor da busca depois de passar pela revisão de `robots.txt` e pela confirmação manual dos Termos de Uso na tela `/sources`. A existência do adaptador não habilita a coleta.
 
 A pesquisa automática continua restrita à Jobicy. Não foram adicionadas buscas agendadas para Adzuna, Greenhouse ou Remote OK.
 
@@ -127,3 +128,15 @@ A verificação falha de forma fechada em caso de URL fora da mesma origem HTTPS
 Depois de um resultado permitido, a interface exige que o usuário confirme separadamente a leitura da documentação e dos Termos de Uso. A aprovação é vinculada ao mesmo endpoint verificado e expira após 30 dias. Verificar novamente uma fonte desabilita-a enquanto a nova revisão está pendente.
 
 A verificação automática de robots.txt não é uma análise jurídica dos Termos de Uso. A confirmação manual é uma declaração do usuário; em caso de dúvida, a fonte deve permanecer desativada.
+
+
+## We Work Remotely
+
+- Feed público e categorias: https://weworkremotely.com/remote-job-rss-feed
+- Termos de Uso: https://weworkremotely.com/terms-and-conditions
+- Método: RSS público, sem autenticação ou chave de API.
+- A documentação oficial informa que qualquer pessoa pode usar os feeds; a condição publicada é atribuir os links de volta à We Work Remotely.
+- Implementação: consulta somente https://weworkremotely.com/categories/remote-devops-sysadmin-jobs.rss, uma vez por busca manual. Palavra-chave, nível e tipo são filtrados localmente.
+- Persistência: mantém título, empresa, localização, categoria, competências, data e um resumo de até 500 caracteres. Não armazena o texto integral do anúncio nem consulta a página da vaga.
+- A candidatura e o conteúdo integral permanecem no link HTTPS original da We Work Remotely, exibido no cartão como anúncio original.
+- Decisão: adaptador pronto, mas a fonte fica desativada até a verificação local do endpoint RSS exato e a confirmação manual dos Termos de Uso na tela /sources. A pesquisa automática não consulta esta fonte.
