@@ -4,7 +4,7 @@ O catálogo reúne fontes integradas e candidatas. Uma fonte só pode ser coleta
 
 | Fonte | Cobertura | Método | Uso no JobMatch |
 |---|---|---|---|
-| CIEE | Brasil; principalmente estágio e aprendizagem | API institucional para IES | Candidata; aguarda acesso institucional e endpoint oficial |
+| CIEE | Brasil; principalmente estágio e aprendizagem | Vitrine pública (link externo); API institucional para IES | Consulta externa; importação automática indisponível |
 | Empregando Brasil | Vagas no Brasil, com cidade e UF | Feed XML oficial | Busca manual, uma requisição por execução |
 | Jobicy | Vagas remotas | API JSON pública | Busca manual e pesquisa automática |
 | Remote OK | Vagas remotas | API JSON pública | Busca manual, uma requisição por execução |
@@ -13,12 +13,15 @@ O catálogo reúne fontes integradas e candidatas. Uma fonte só pode ser coleta
 ## CIEE
 
 - Integração institucional: https://portal.ciee.org.br/ciee-conecta-2026/
-- Vitrine pública para estudantes: https://portal.ciee.org.br/vitrine_brasil/
+- Vitrine pública de vagas: https://portal.ciee.org.br/vem/
+- Ajuda oficial para buscar e se candidatar: https://ciee-est.zendesk.com/hc/pt-br/articles/26390366214157-Como-buscar-vagas-na-Vitrine-CIEE
 - Política de privacidade pública: https://portal.ciee.org.br/politica-de-privacidade/
 - O CIEE informa que pode conectar sua API de Vitrine de Vagas ao portal de uma Instituição de Ensino Superior ou oferecer uma landing page personalizada. Essa oferta é direcionada às instituições; não foi encontrada documentação pública para uma integração independente.
 - A API, o endpoint, o método de autenticação, o schema dos resultados, os limites, a atribuição e as condições de uso não estão documentados publicamente na página de integração.
-- O JobMatch registra o CIEE apenas como fonte candidata. Não existe adaptador de coleta, URL de API configurada ou busca habilitada para esta fonte.
-- Próximo passo obrigatório: consultar o setor responsável por estágios/convênios do UniCEUB para confirmar uma parceria com o CIEE. Se houver, solicitar ao CIEE a documentação técnica, credenciais próprias para integração, autorização de exibição e candidatura, limites de uso e termos contratuais aplicáveis.
+- Sem parceria institucional, o uso que permanece disponível é o acesso externo à Vitrine Pública em https://portal.ciee.org.br/vem/. A página apresenta filtros para tipo de vaga, nível de ensino, área profissional, cidade e código da vaga.
+- O CIEE orienta o estudante a entrar na própria conta para demonstrar interesse e continuar a candidatura. O JobMatch não coleta credenciais nem intermedeia o envio da candidatura.
+- Não existe adaptador de coleta, URL de API configurada ou importação automática para esta fonte.
+- Uma futura integração automatizada dependerá de API/feed público documentado e autorizado, ou de acesso institucional formal com documentação técnica e credenciais próprias para integração.
 - A política de privacidade pública é apresentada apenas como referência de privacidade; ela não substitui os termos, contrato ou autorização específicos da integração.
 - Decisão: permanece desativada e sem endpoint. Não inspecionar um caminho presumido, consultar APIs internas observadas no navegador, usar sessão de estudante ou tentar contornar autenticação.
 
