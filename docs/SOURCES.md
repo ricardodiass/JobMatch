@@ -7,6 +7,7 @@ Esta matriz separa disponibilidade técnica de autorização de coleta. Nenhuma 
 | Jobicy | API REST oficial | Adaptador, busca manual e pesquisa automática implementados. API pública sem chave; exige atribuição, link Jobicy, cache e no máximo uma sincronização automática por hora. `robots.txt` ainda requer verificação no ambiente do usuário. | Médio |
 | Adzuna | API REST oficial | Adaptador e busca manual implementados. Busca pessoal aparece como uso permitido; exige `app_id`, `app_key`, respeito ao plano/limites e atribuição visível. `robots.txt` do endpoint brasileiro ainda precisa ser revisado no ambiente do usuário. | Médio |
 | Greenhouse | API pública por empresa | Adaptador e busca manual implementados. Consulta somente quadros públicos informados por token; não é uma busca global. `robots.txt` do endpoint e os termos aplicáveis ainda precisam de revisão manual. | Médio |
+| Remote OK | API JSON | Adaptador e busca manual implementados. Feed público sem chave; exige link para o anúncio original e crédito visível. O endpoint exato ainda precisa de revisão local de robots.txt. | Médio |
 | Remotive | API/RSS | O robots.txt atual desautoriza rotas de API e feeds. Não coletar nessas rotas, mesmo que a documentação da API descreva uso por desenvolvedores. | Alto |
 
 ## Jobicy
@@ -23,9 +24,9 @@ Esta matriz separa disponibilidade técnica de autorização de coleta. Nenhuma 
 
 ## Implementação das integrações
 
-Os adaptadores de Adzuna e Greenhouse estão disponíveis para **busca manual**. A fonte só aparece no seletor da busca depois de passar pela revisão de `robots.txt` e pela confirmação manual dos Termos de Uso na tela `/sources`. A existência do adaptador não habilita a coleta.
+Os adaptadores de Adzuna, Greenhouse e Remote OK estão disponíveis para **busca manual**. A fonte só aparece no seletor da busca depois de passar pela revisão de `robots.txt` e pela confirmação manual dos Termos de Uso na tela `/sources`. A existência do adaptador não habilita a coleta.
 
-A pesquisa automática continua restrita à Jobicy. Não foram adicionadas buscas agendadas para Adzuna ou Greenhouse.
+A pesquisa automática continua restrita à Jobicy. Não foram adicionadas buscas agendadas para Adzuna, Greenhouse ou Remote OK.
 
 ### Configuração local
 
@@ -62,6 +63,23 @@ As integrações mantêm a disponibilidade da vaga como `unknown` até existir e
 - Limitação: requer o identificador do quadro de cada empresa; não é um mecanismo global de descoberta.
 - Implementação: o adaptador usa somente `GET /v1/boards/{board_token}/jobs?content=true`, consulta um único quadro público por busca, filtra localmente e preserva o link HTTPS publicado pelo quadro.
 - Decisão: adaptador pronto para busca manual, mas a fonte permanece desativada até revisar o `robots.txt` do endpoint `/v1/boards/example/jobs` e os termos aplicáveis. Configure os tokens no `.env` e conclua a aprovação local em `/sources`.
+
+## Remote OK
+
+- Documentação/FAQ oficial: https://remoteok.com/faq
+- Termos: https://remoteok.com/legal
+- Método: feed JSON público, `GET https://remoteok.com/api`, sem autenticação.
+- A FAQ permite o uso dos feeds em aplicações e agregadores, desde que Remote OK receba crédito e cada anúncio mantenha um link para a publicação original.
+- O `robots.txt` permite a rota `/api`, mas desautoriza determinados caminhos com parâmetros de consulta. Por isso, o adaptador consulta somente `/api` e filtros com tag documentada; a revisão exata continua obrigatória.
+- Implementação: uma requisição por busca manual; filtros de nível e tipo são locais; links HTTPS originais e URLs de candidatura são armazenados separadamente. A disponibilidade permanece `unknown` até haver evidência própria.
+- A interface exibe a fonte e um link direto ao anúncio original. A API não é usada na pesquisa automática.
+- Decisão: adaptador pronto para busca manual, mas a fonte permanece desativada até revisar o `robots.txt` do endpoint `/api` e confirmar manualmente os Termos de Uso em `/sources`.
+
+## Himalayas — não integrado
+
+- API e termos: https://himalayas.app/api e https://himalayas.app/docs/remote-jobs-api
+- A API pública não exige chave, mas os Termos de Uso proíbem repassar anúncios a outros sites de vagas ou agregadores.
+- Como o JobMatch reúne anúncios de várias plataformas, não foi implementado adaptador nem consulta alternativa sem autorização específica do Himalayas.
 
 ## Remotive
 

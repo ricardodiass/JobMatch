@@ -276,3 +276,61 @@ def test_manual_search_selects_adzuna_source(
     assert captured["source"]["name"] == "Adzuna"
     assert captured["filters"] == {"tag": "python"}
     assert search_session.scalar(select(JobPosting)).source_id == source.id
+
+
+
+def test_manual_search_selects_remote_ok_and_limits_to_one_page(
+    search_session: Session,
+    tmp_path: Path,
+) -> None:
+    make_approved_profile(search_session)
+    source = JobSource(
+        name="Remote OK",
+        access_method="api",
+        base_url="https://remoteok.com",
+        documentation_url="https://remoteok.com/faq",
+        terms_url="https://remoteok.com/legal",
+        robots_url="https://remoteok.com/robots.txt",
+        robots_target_url="https://remoteok.com/api",
+        risk_level="medium",
+        compliance_status="approved",
+        enabled=True,
+        last_compliance_check_at=NOW,
+        robots_check_status="allowed",
+        robots_checked_at=NOW,
+        robots_checked_path="https://remoteok.com/api",
+        terms_reviewed_at=NOW,
+        attribution_text="Remote OK",
+    )
+    search_session.add(source)
+    search_session.flush()
+    profile_path = tmp_path / "profile.yaml"
+    write_profile(profile_path)
+    captured = {}
+
+    def fake_fetcher(source_data, *, filters, max_pages):
+        captured["source"] = source_data
+        captured["filters"] = filters
+        captured["max_pages"] = max_pages
+        vacancy = sample_vacancy()
+        vacancy["external_id"] = "remoteok-100"
+        vacancy["job_url"] = "https://remoteok.com/remote-jobs/100-python"
+        vacancy["application_url"] = "https://jobs.example.com/100"
+        return [vacancy]
+
+    run = run_manual_search(
+        search_session,
+        profile_path=profile_path,
+        filters={"tag": "python"},
+        source_name="Remote OK",
+        max_pages=3,
+        now=NOW,
+        fetcher=fake_fetcher,
+    )
+
+    assert run.status == "completed"
+    assert run.source_id == source.id
+    assert run.query_parameters["max_pages"] == 1
+    assert captured["source"]["name"] == "Remote OK"
+    assert captured["max_pages"] == 1
+    assert search_session.scalar(select(JobPosting)).source_id == source.id

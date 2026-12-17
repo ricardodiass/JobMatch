@@ -183,7 +183,7 @@
         </label>
         <button class="button-primary" type="submit" data-loading-label="Pesquisando…">Buscar vagas ↗</button>
       </form>
-      <p class="manual-search-footnote">Até 3 páginas nas fontes paginadas; Adzuna consulta uma página do endpoint revisado e Greenhouse um quadro configurado. A presença em uma API não confirma que a vaga continua aberta.</p>
+      <p class="manual-search-footnote">Até 3 páginas na Jobicy; Adzuna, Greenhouse e Remote OK consultam um endpoint por busca. O Remote OK exige crédito e link para o anúncio original. A presença em um feed não confirma que a vaga continua aberta.</p>
     {% endif %}
     {% if total_postings > 0 %}
       {% if status_check_ready %}
@@ -389,6 +389,8 @@
                   <span class="source-chip">Fonte: <a href="https://www.adzuna.com.br/" target="_blank" rel="noopener noreferrer">Adzuna</a> · <a href="https://www.adzuna.com.br/" target="_blank" rel="noopener noreferrer">The Adzuna API</a></span>
                 {% elif item.source.name == 'Greenhouse Job Board API' %}
                   <span class="source-chip">Fonte: Greenhouse · quadro da empresa</span>
+                {% elif item.source.name == 'Remote OK' %}
+                  <span class="source-chip">Fonte: <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Remote OK · anúncio original</a></span>
                 {% else %}
                   <span class="source-chip">Fonte: {{ item.source.name }}</span>
                 {% endif %}
