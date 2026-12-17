@@ -150,27 +150,27 @@
       <form class="manual-search-form" action="/dashboard/search" method="post" data-loading-form>
         <label>
           <span>Palavra-chave ou tecnologia</span>
-          <input type="search" name="tag" minlength="2" maxlength="140" required placeholder="Ex.: python, devops, linux, backend">
+          <input type="search" name="tag" minlength="2" maxlength="140" required placeholder="Ex.: python, devops, linux, backend" value="{{ selected_search_filters.get('tag', '') }}">
         </label>
         <label>
           <span>Nível</span>
           <select name="level">
             <option value="">Todos os níveis</option>
-            <option value="entry-level">Entrada</option>
-            <option value="junior">Júnior</option>
-            <option value="midweight">Pleno</option>
-            <option value="senior">Sênior</option>
-            <option value="director">Direção</option>
+            <option value="entry-level" {% if selected_search_filters.get('level') == 'entry-level' %}selected{% endif %}>Entrada</option>
+            <option value="junior" {% if selected_search_filters.get('level') == 'junior' %}selected{% endif %}>Júnior</option>
+            <option value="midweight" {% if selected_search_filters.get('level') == 'midweight' %}selected{% endif %}>Pleno</option>
+            <option value="senior" {% if selected_search_filters.get('level') == 'senior' %}selected{% endif %}>Sênior</option>
+            <option value="director" {% if selected_search_filters.get('level') == 'director' %}selected{% endif %}>Direção</option>
           </select>
         </label>
         <label>
           <span>Contratação</span>
           <select name="job_type">
             <option value="">Todos os tipos</option>
-            <option value="internship">Estágio</option>
-            <option value="full-time">Tempo integral</option>
-            <option value="part-time">Meio período</option>
-            <option value="contract">Contrato</option>
+            <option value="internship" {% if selected_search_filters.get('type') == 'internship' %}selected{% endif %}>Estágio</option>
+            <option value="full-time" {% if selected_search_filters.get('type') == 'full-time' %}selected{% endif %}>Tempo integral</option>
+            <option value="part-time" {% if selected_search_filters.get('type') == 'part-time' %}selected{% endif %}>Meio período</option>
+            <option value="contract" {% if selected_search_filters.get('type') == 'contract' %}selected{% endif %}>Contrato</option>
           </select>
         </label>
         <button class="button-primary" type="submit" data-loading-label="Pesquisando…">Buscar vagas ↗</button>
@@ -415,6 +415,7 @@
         </article>
       {% endfor %}
     </div>
+    <div class="match-load-more-wrap"><button type="button" class="button-secondary" data-match-load-more hidden>Ver mais vagas</button><span class="match-load-more-count" data-match-load-more-count aria-live="polite"></span></div>
     <div class="filter-empty" data-match-empty hidden>
       <span aria-hidden="true">⌕</span><strong>Nenhum resultado com esses filtros.</strong><p>Tente outra palavra ou selecione uma faixa de compatibilidade diferente.</p>
       <button type="button" class="button-secondary" data-reset-match-filters>Limpar filtros</button>

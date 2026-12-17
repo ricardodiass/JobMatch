@@ -167,3 +167,5 @@ def test_dashboard_renders_real_match_card_and_skills() -> None:
     assert "Status confirmado: ativa" in response.text
     assert "Verificada em 16/12/2026" in response.text
     assert "https://jobs.example.com/apply/backend-001" in response.text
+    assert 'data-match-load-more hidden' in response.text
+    assert "Ver mais vagas" in response.text

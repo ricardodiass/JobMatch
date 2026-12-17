@@ -353,13 +353,28 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     total_postings = db.scalar(select(func.count(JobPosting.id))) or 0
     collectable_sources = [source for source in sources if _source_is_collectable(source)]
 
+    search_run = None
+    search_run_id = request.query_params.get("search_run_id", "")
+    if search_run_id.isdigit():
+        search_run = db.get(SearchRun, int(search_run_id))
+
+
     match_rows = []
     if profile is not None and profile.review_status == "approved":
-        rows = db.execute(
+        match_query = (
             select(JobMatchResult, JobPosting, JobSource)
             .join(JobPosting, JobMatchResult.job_posting_id == JobPosting.id)
             .join(JobSource, JobPosting.source_id == JobSource.id)
             .where(JobMatchResult.profile_id == profile.id)
+        )
+        if search_run is not None and search_run.status == "completed":
+            match_query = match_query.where(
+                JobPosting.source_id == search_run.source_id,
+                JobPosting.last_seen_at >= search_run.started_at,
+                JobPosting.last_seen_at <= search_run.finished_at,
+            )
+        rows = db.execute(
+            match_query
             .order_by(JobMatchResult.score.desc(), JobPosting.published_at.desc())
             .limit(100)
         ).all()
@@ -374,10 +389,6 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     jobicy_source = next((item for item in sources if item.name == "Jobicy"), None)
     jobicy_source_ready = jobicy_source is not None and _source_is_collectable(jobicy_source)
     status_check_ready = jobicy_source is not None and _source_status_is_collectable(jobicy_source)
-    search_run = None
-    search_run_id = request.query_params.get("search_run_id", "")
-    if search_run_id.isdigit():
-        search_run = db.get(SearchRun, int(search_run_id))
     availability_run = None
     availability_run_id = request.query_params.get("availability_run_id", "")
     if availability_run_id.isdigit():
@@ -418,6 +429,9 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             "match_rows": match_rows,
             "latest_run": latest_run,
             "search_run": search_run,
+            "selected_search_filters": (
+                search_run.query_parameters if search_run is not None else {}
+            ),
             "search_error": request.query_params.get("search_error"),
             "jobicy_source_ready": jobicy_source_ready,
             "status_check_ready": status_check_ready,

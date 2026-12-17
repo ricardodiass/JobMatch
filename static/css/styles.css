@@ -1313,3 +1313,9 @@ input[type="file"]::file-selector-button { min-height: 30px; padding: 0 10px; ma
   .automation-history-row { align-items: flex-start; flex-direction: column; }
   .automation-history-result { justify-items: start; }
 }
+
+
+/* Progressive vacancy list. */
+.match-card[hidden] { display: none !important; }
+.match-load-more-wrap { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 18px 0 4px; }
+.match-load-more-count { color: var(--text-tertiary); font-size: 10px; }

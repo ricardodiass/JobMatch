@@ -89,27 +89,37 @@
   const matchFilters = $$("[data-match-filter]");
   const matchEmpty = $("[data-match-empty]");
   let activeMatchFilter = "all";
+  const matchLoadMore = $("[data-match-load-more]");
+  const matchLoadMoreCount = $("[data-match-load-more-count]");
+  const matchPageSize = 6;
+  let matchVisibleLimit = matchPageSize;
 
-  function applyMatchFilters() {
+  function applyMatchFilters(resetLimit = false) {
     if (!matchCards.length) return;
+    if (resetLimit) matchVisibleLimit = matchPageSize;
     const query = (matchSearch?.value || "").trim().toLocaleLowerCase("pt-BR");
-    let visible = 0;
-
-    matchCards.forEach(card => {
+    const matchingCards = matchCards.filter(card => {
       const searchableText = (card.dataset.matchSearch || card.textContent || "").toLocaleLowerCase("pt-BR");
       const textMatches = !query || searchableText.includes(query);
       const scoreMatches = activeMatchFilter === "all" || card.dataset.matchLevel === activeMatchFilter;
-      const shouldShow = textMatches && scoreMatches;
-      card.hidden = !shouldShow;
-      if (shouldShow) visible += 1;
+      return textMatches && scoreMatches;
     });
 
-    if (matchEmpty) matchEmpty.hidden = visible > 0;
+    matchCards.forEach(card => { card.hidden = true; });
+    matchingCards.slice(0, matchVisibleLimit).forEach(card => { card.hidden = false; });
+
+    const visible = Math.min(matchingCards.length, matchVisibleLimit);
+    if (matchEmpty) matchEmpty.hidden = matchingCards.length > 0;
     const totalLabel = $("[data-match-visible-count]");
     if (totalLabel) totalLabel.textContent = String(visible);
+    if (matchLoadMore) matchLoadMore.hidden = matchingCards.length <= matchVisibleLimit;
+    if (matchLoadMoreCount) {
+      const remaining = Math.max(0, matchingCards.length - visible);
+      matchLoadMoreCount.textContent = remaining ? remaining + " vaga(s) restantes" : "";
+    }
   }
 
-  matchSearch?.addEventListener("input", applyMatchFilters);
+  matchSearch?.addEventListener("input", () => applyMatchFilters(true));
   matchFilters.forEach(button => button.addEventListener("click", () => {
     activeMatchFilter = button.dataset.matchFilter || "all";
     matchFilters.forEach(filter => {
@@ -117,8 +127,13 @@
       filter.classList.toggle("is-active", selected);
       filter.setAttribute("aria-pressed", String(selected));
     });
-    applyMatchFilters();
+    applyMatchFilters(true);
   }));
+
+  matchLoadMore?.addEventListener("click", () => {
+    matchVisibleLimit += matchPageSize;
+    applyMatchFilters();
+  });
 
   $("[data-reset-match-filters]")?.addEventListener("click", () => {
     if (matchSearch) matchSearch.value = "";
@@ -128,7 +143,7 @@
       filter.classList.toggle("is-active", selected);
       filter.setAttribute("aria-pressed", String(selected));
     });
-    applyMatchFilters();
+    applyMatchFilters(true);
     matchSearch?.focus();
   });
 
