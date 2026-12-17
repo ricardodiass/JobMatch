@@ -232,7 +232,8 @@ def test_status_endpoint_robots_review_does_not_disable_feed_source(
         )
 
     monkeypatch.setattr("jobmatch.web.routes.inspect_robots_policy", fake_inspect)
-    response = client.post(
+    response = post_with_csrf(
+        client,
         f"/sources/{source_id}/inspect-status",
         follow_redirects=False,
     )
@@ -260,7 +261,7 @@ def test_retired_source_cannot_be_approved(source_client) -> None:
         source.robots_checked_path = source.robots_target_url
         session.commit()
 
-    response = client.post(
+    response = post_with_csrf(client, 
         f"/sources/{source_id}/approve",
         data={"documentation_reviewed": "true", "terms_reviewed": "true"},
         follow_redirects=False,
@@ -293,7 +294,9 @@ def test_ciee_without_official_endpoint_cannot_be_inspected_or_enabled(
 
     monkeypatch.setattr("jobmatch.web.routes.inspect_robots_policy", unexpected_inspection)
 
-    inspect_response = client.post(f"/sources/{source_id}/inspect", follow_redirects=False)
+    inspect_response = post_with_csrf(
+        client,
+        f"/sources/{source_id}/inspect", follow_redirects=False)
     assert inspect_response.status_code == 303
     assert "endpoint" in inspect_response.headers["location"].lower()
 
