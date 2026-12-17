@@ -58,7 +58,7 @@ FEED = """<?xml version="1.0" encoding="UTF-8"?>
     <jobtype>CLT</jobtype>
     <published>2026-12-16</published>
     <url>https://careers.example.com/jobs/infra-senior</url>
-    <description><![CDATA[<p>Administração de servidores Linux, Docker e Kubernetes.</p>]]></description>
+    <description><![CDATA[\n      <p>Administração de servidores Linux, Docker e Kubernetes.</p>\n    ]]></description>
   </job>
 </jobs>
 """
