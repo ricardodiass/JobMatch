@@ -212,3 +212,62 @@ def test_weworkremotely_rejects_unreviewed_endpoint_and_unknown_filters() -> Non
             BASE_SOURCE,
             filters={"tag": "python", "unknown": "value"},
         )
+
+
+def test_weworkremotely_accepts_feed_larger_than_two_megabytes() -> None:
+    large_description = "x" * 2_100_000
+    feed = f"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><item>
+  <title>Northwind: Python Platform Engineer</title>
+  <category>DevOps and Sysadmin</category>
+  <description><![CDATA[{large_description}]]></description>
+  <guid>https://weworkremotely.com/remote-jobs/northwind-python-platform</guid>
+  <link>https://weworkremotely.com/remote-jobs/northwind-python-platform</link>
+</item></channel></rss>
+"""
+    assert 2_000_000 < len(feed.encode("utf-8")) < 10 * 1024 * 1024
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={"content-type": "application/rss+xml"},
+            text=feed,
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        vacancies = fetch_weworkremotely_vacancies(
+            BASE_SOURCE,
+            filters={"tag": "python"},
+            client=client,
+        )
+
+    assert len(vacancies) == 1
+    assert vacancies[0]["title"] == "Python Platform Engineer"
+    assert len(vacancies[0]["description"]) <= 500
+
+
+def test_weworkremotely_stops_when_feed_exceeds_ten_mebibytes() -> None:
+    oversized_description = "x" * (10 * 1024 * 1024 + 1)
+    feed = f"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><item>
+  <title>Northwind: Python Platform Engineer</title>
+  <description><![CDATA[{oversized_description}]]></description>
+  <guid>https://weworkremotely.com/remote-jobs/northwind-python-platform</guid>
+  <link>https://weworkremotely.com/remote-jobs/northwind-python-platform</link>
+</item></channel></rss>
+"""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={"content-type": "application/rss+xml"},
+            text=feed,
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        with pytest.raises(WeWorkRemotelyFeedError, match="limite de 10 MiB"):
+            fetch_weworkremotely_vacancies(
+                BASE_SOURCE,
+                filters={"tag": "python"},
+                client=client,
+            )
