@@ -125,19 +125,31 @@ def _normalize_job(job: Mapping[str, Any], *, country: str) -> dict[str, Any]:
     title = str(job.get("title") or "").strip()
     raw_url = str(job.get("redirect_url") or "").strip()
     parsed_url = urlparse(raw_url)
+    host = (parsed_url.hostname or "").casefold()
+    is_adzuna_host = (
+        host in {"adzuna.com", "adzuna.co.uk", "adzuna.com.br", "adzuna.co.za",
+                 "adzuna.nl", "adzuna.it", "adzuna.fr", "adzuna.de", "adzuna.pl"}
+        or any(
+            host.endswith(f".{domain}")
+            for domain in {"adzuna.com", "adzuna.co.uk", "adzuna.com.br",
+                           "adzuna.co.za", "adzuna.nl", "adzuna.it",
+                           "adzuna.fr", "adzuna.de", "adzuna.pl"}
+        )
+    )
     if (
         external_id is None
         or not title
-        or parsed_url.scheme != "https"
-        or not parsed_url.hostname
-        or not (
-            parsed_url.hostname.casefold().endswith("adzuna.com")
-            or parsed_url.hostname.casefold().endswith("adzuna.com.br")
-        )
+        or parsed_url.scheme not in {"http", "https"}
+        or not is_adzuna_host
+        or parsed_url.username is not None
+        or parsed_url.password is not None
     ):
         raise AdzunaAPIError(
             "A API Adzuna retornou uma vaga sem ID, título ou link oficial válido."
         )
+
+    if parsed_url.scheme == "http":
+        raw_url = parsed_url._replace(scheme="https").geturl()
 
     description = _plain_text(str(job.get("description") or ""))
     company = job.get("company") if isinstance(job.get("company"), dict) else {}
