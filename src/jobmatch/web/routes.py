@@ -353,6 +353,11 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     total_postings = db.scalar(select(func.count(JobPosting.id))) or 0
     collectable_sources = [source for source in sources if _source_is_collectable(source)]
 
+    search_run = None
+    search_run_id = request.query_params.get("search_run_id", "")
+    if search_run_id.isdigit():
+        search_run = db.get(SearchRun, int(search_run_id))
+
 
     match_rows = []
     if profile is not None and profile.review_status == "approved":
@@ -384,10 +389,6 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     jobicy_source = next((item for item in sources if item.name == "Jobicy"), None)
     jobicy_source_ready = jobicy_source is not None and _source_is_collectable(jobicy_source)
     status_check_ready = jobicy_source is not None and _source_status_is_collectable(jobicy_source)
-    search_run = None
-    search_run_id = request.query_params.get("search_run_id", "")
-    if search_run_id.isdigit():
-        search_run = db.get(SearchRun, int(search_run_id))
     availability_run = None
     availability_run_id = request.query_params.get("availability_run_id", "")
     if availability_run_id.isdigit():
