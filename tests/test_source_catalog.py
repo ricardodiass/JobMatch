@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
+from jobmatch.config import settings
 from jobmatch.database import Base
 from jobmatch.models import JobSource
 from jobmatch.services.source_catalog import load_source_catalog, seed_candidate_sources
@@ -116,3 +117,27 @@ def test_changed_endpoint_invalidates_existing_source_review() -> None:
         assert stored.robots_checked_at is None
         assert stored.last_compliance_check_at is None
         assert stored.terms_reviewed_at is None
+
+
+def test_catalog_uses_configured_greenhouse_board_endpoint(
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(settings, "greenhouse_board_tokens", "gitlab:GitLab")
+    sources = load_source_catalog()
+    greenhouse = next(
+        source for source in sources if source["name"] == "Greenhouse Job Board API"
+    )
+    assert greenhouse["robots_target_url"] == (
+        "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs"
+    )
+
+
+def test_catalog_uses_configured_adzuna_country_endpoint(
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(settings, "adzuna_country", "gb")
+    sources = load_source_catalog()
+    adzuna = next(source for source in sources if source["name"] == "Adzuna")
+    assert adzuna["robots_target_url"] == (
+        "https://api.adzuna.com/v1/api/jobs/gb/search/1"
+    )
