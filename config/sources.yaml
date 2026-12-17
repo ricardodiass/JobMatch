@@ -7,7 +7,7 @@ sources:
     documentation_url: https://developer.adzuna.com/overview
     terms_url: https://developer.adzuna.com/docs/terms_of_service
     robots_url: https://api.adzuna.com/robots.txt
-    robots_target_url: https://api.adzuna.com/v1/api/jobs/gb/search/1
+    robots_target_url: https://api.adzuna.com/v1/api/jobs/br/search/1
     risk_level: medium
     compliance_status: pending_robots_review
     enabled: false
