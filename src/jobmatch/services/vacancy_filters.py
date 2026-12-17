@@ -1,9 +1,9 @@
 """Shared local filters for normalized vacancy records."""
 
+import collections.abc
 import re
+import typing
 import unicodedata
-from collections.abc import Mapping
-from typing import Any
 
 
 _ALLOWED_WORK_MODES = {"remoto", "hibrido", "presencial"}
@@ -46,7 +46,7 @@ def _normalized_work_mode(value: Any) -> str | None:
     return None
 
 
-def _location_text(vacancy: Mapping[str, Any]) -> str:
+def _location_text(vacancy: collections.abc.Mapping[str, typing.Any]) -> str:
     values: list[str] = []
     for key in ("location_label", "locations"):
         value = vacancy.get(key)
@@ -56,7 +56,7 @@ def _location_text(vacancy: Mapping[str, Any]) -> str:
             values.append(str(value))
 
     payload = vacancy.get("raw_payload")
-    if isinstance(payload, Mapping):
+    if isinstance(payload, collections.abc.Mapping):
         for key in _LOCATION_KEYS:
             value = payload.get(key)
             if value:
