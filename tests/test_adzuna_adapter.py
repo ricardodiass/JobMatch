@@ -137,7 +137,7 @@ def test_adzuna_rejects_non_adzuna_redirect_host(
         )
 
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
-        with pytest.raises(AdzunaAPIError, match="URL oficial válida"):
+        with pytest.raises(AdzunaAPIError, match="link oficial válido"):
             fetch_adzuna_vacancies(
                 BASE_SOURCE,
                 filters={"tag": "python"},
