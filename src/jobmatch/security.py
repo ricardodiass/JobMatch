@@ -1,14 +1,13 @@
 """Same-origin CSRF protection and optional production HTTP Basic authentication."""
 
 import base64
-import binascii
 import secrets
 from collections.abc import Awaitable, Callable
 from typing import Any
 from urllib.parse import urlsplit
 
 from starlette.requests import Request
-from starlette.responses import PlainTextResponse, Response
+from starlette.responses import PlainTextResponse
 
 from jobmatch.config import Settings
 
@@ -163,7 +162,7 @@ class SecurityMiddleware:
             return False
         try:
             decoded = base64.b64decode(encoded, validate=True).decode("utf-8")
-        except (ValueError, UnicodeDecodeError, binascii.Error):
+        except (ValueError, UnicodeDecodeError):
             return False
         username, delimiter, password = decoded.partition(":")
         if not delimiter:
