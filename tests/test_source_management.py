@@ -342,5 +342,6 @@ def test_ciee_source_page_explains_institutional_access_gate(source_client) -> N
     assert response.status_code == 200
     assert "Aguardando liberação institucional" in response.text
     assert "Endpoint oficial ainda não informado" in response.text
-    assert "Aguardando endpoint oficial e autorização institucional" in response.text
+    assert "Consulta externa disponível" in response.text
+    assert "importação automática aguarda API ou feed autorizado" in response.text
     assert 'action="/sources/' + str(source_id) + '/inspect"' not in response.text
