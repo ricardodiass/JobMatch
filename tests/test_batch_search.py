@@ -82,7 +82,7 @@ def test_multi_source_search_marks_complete_when_all_sources_succeed(db_engine) 
 
 @pytest.mark.parametrize(
     "names",
-    [[], ["Jobicy", "Jobicy"], ["Unknown Source"]],
+    [[], ["Unknown Source"]],
 )
 def test_multi_source_search_rejects_empty_or_invalid_source_lists(db_engine, names) -> None:
     with Session(db_engine) as session:
@@ -95,3 +95,40 @@ def test_multi_source_search_rejects_empty_or_invalid_source_lists(db_engine, na
                 now=NOW,
                 search_runner=_fake_runner,
             )
+
+
+def test_multi_source_search_deduplicates_repeated_source_names(db_engine) -> None:
+    with Session(db_engine) as session:
+        batch = run_multi_source_search(
+            session,
+            profile_path=Path("profile.yaml"),
+            source_names=["Jobicy", "Jobicy"],
+            filters={"tag": "python"},
+            now=NOW,
+            search_runner=_fake_runner,
+        )
+
+        assert batch.status == "completed"
+        assert batch.source_names == ["Jobicy"]
+        assert batch.successful_source_names == ["Jobicy"]
+        assert len(batch.search_run_ids) == 1
+
+
+def test_multi_source_search_marks_failed_when_every_source_fails(db_engine) -> None:
+    def failing_runner(session, *, source_name, **kwargs):
+        raise RuntimeError(f"{source_name} indisponível")
+
+    with Session(db_engine) as session:
+        batch = run_multi_source_search(
+            session,
+            profile_path=Path("profile.yaml"),
+            source_names=["Jobicy", "Remote OK"],
+            filters={"tag": "python"},
+            now=NOW,
+            search_runner=failing_runner,
+        )
+
+        assert batch.status == "failed"
+        assert batch.successful_source_names == []
+        assert len(batch.failures) == 2
+        assert batch.search_run_ids == []
