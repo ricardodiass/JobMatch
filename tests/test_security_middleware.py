@@ -108,7 +108,7 @@ def test_secure_csrf_cookie_flag_is_configurable() -> None:
 
 
 def test_production_authentication_requires_credentials_at_startup() -> None:
-    with pytest.raises(RuntimeError, match="AUTH_USERNAME e AUTH_PASSWORD"):
+    with pytest.raises(RuntimeError, match="AUTH_USERNAME.*AUTH_PASSWORD.*CSRF_SECRET_KEY"):
         validate_security_settings(Settings(app_env="production"))
 
 
@@ -118,6 +118,7 @@ def test_production_basic_auth_protects_private_pages_but_not_health() -> None:
             app_env="production",
             auth_username="jobmatch-admin",
             auth_password="test-only-password",
+            csrf_secret_key="test-only-csrf-signing-secret",
             csrf_cookie_secure=True,
         )
     )
