@@ -718,6 +718,7 @@ svg { display: block; }
 .match-explanation[open] summary { color: var(--text-primary); }
 .match-explanation-body { padding: 0 0 5px; }
 .match-explanation-body p { margin: 0 0 7px; color: var(--text-secondary); font-size: 10px; line-height: 1.65; }
+.match-explanation-body .match-data-coverage { color: var(--text-tertiary); font-size: 9px; }
 .match-explanation-body .recruiter-signal { color: #fbbf24; }
 .match-explanation-body .muted-signal { color: var(--text-tertiary); }
 .source-credit { color: var(--text-tertiary); font-size: 8px; }

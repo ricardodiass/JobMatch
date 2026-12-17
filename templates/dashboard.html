@@ -474,6 +474,8 @@
               <summary>✨ Entenda esta compatibilidade <span aria-hidden="true">⌄</span></summary>
               <div class="match-explanation-body">
                 <p>{{ item.result.explanation }}</p>
+                {% set data_coverage = item.result.criterion_scores.get('metadata', {}).get('data_coverage', 0) %}
+                <p class="match-data-coverage">Cobertura dos dados da vaga: <strong>{{ data_coverage|int }}%</strong>{% if data_coverage < 40 %} · análise limitada pelas informações disponíveis{% endif %}</p>
                 {% if item.posting.recruiter_signal_status == 'recent_public_signal' %}
                   <p class="recruiter-signal">Há um sinal público recente de recrutamento documentado. Isso não confirma que a candidatura será analisada ou respondida.</p>
                 {% elif item.posting.recruiter_signal_status == 'identified' %}
