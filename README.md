@@ -50,6 +50,10 @@ O motor independente calcula notas de 0–100 para tecnologias, atividades, nív
 
 O resultado apresenta notas por critério, tecnologias atendidas/faltantes e palavras-chave de atividades coincidentes. A porcentagem mede compatibilidade, não chance de contratação.
 
+## Acompanhamento de candidaturas
+
+Na visão geral, salve uma oportunidade em **Minha jornada**. Em `/applications`, atualize o estágio (interessado, preparando candidatura, candidatado, entrevista, oferta, não selecionado ou desistiu) e registre observações privadas. O sistema mantém a primeira data em que a candidatura é marcada como enviada e não rebaixa o estágio ao salvar novamente uma vaga já acompanhada.
+
 ## Painel
 
 Acesse http://127.0.0.1:8000/dashboard para ver o painel de oportunidades. Quando existirem vagas armazenadas e classificadas, ele exibirá as melhores compatibilidades, requisitos faltantes, links de candidatura, fonte e sinais públicos documentados de recrutamento.
