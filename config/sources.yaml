@@ -74,6 +74,24 @@ sources:
       - robots.txt disallows some query-string endpoints, so only /api is used and must be reviewed exactly.
       - Manual searches only; do not schedule polling or scrape HTML.
 
+  weworkremotely:
+    name: We Work Remotely
+    access_method: rss
+    base_url: https://weworkremotely.com
+    documentation_url: https://weworkremotely.com/remote-job-rss-feed
+    terms_url: https://weworkremotely.com/terms-and-conditions
+    robots_url: https://weworkremotely.com/robots.txt
+    robots_target_url: https://weworkremotely.com/categories/remote-devops-sysadmin-jobs.rss
+    risk_level: medium
+    compliance_status: pending_robots_review
+    enabled: false
+    attribution_text: We Work Remotely
+    notes:
+      - Official public RSS documentation allows feed use when links are attributed back to We Work Remotely.
+      - This integration reads only the DevOps and Sysadmin category feed with one request per manual search.
+      - The dashboard stores a short description excerpt and links to the original posting; it does not fetch job pages.
+      - The exact RSS endpoint must pass the local robots.txt and Terms of Use review before collection is enabled.
+
   remotive:
     name: Remotive
     access_method: api
