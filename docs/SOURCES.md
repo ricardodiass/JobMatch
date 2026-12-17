@@ -17,6 +17,8 @@ O catálogo contém apenas fontes com integração ativa no código. Uma fonte c
 - Método: XML, sem chave de API.
 - A documentação oficial informa atualização a cada 12 horas, janela de vagas ativas dos últimos 30 dias e campos de identificação, cargo, empresa, cidade, UF, publicação, descrição e URL original.
 - O adaptador lê somente o feed oficial. Não consulta páginas HTML de vagas, não tenta acessar áreas autenticadas e não coleta dados de candidatos.
+- A leitura é feita em fluxo, processando e descartando cada registro XML após a normalização; somente anúncios que correspondem aos filtros locais são mantidos em memória.
+- O feed tem limite rígido de 128 MiB por execução. Respostas maiores são interrompidas; declarações DTD/ENTITY são rejeitadas.
 - O JobMatch armazena os campos necessários para comparação, mantém o link original, limita a descrição e credita Empregando Brasil no cartão da vaga.
 - A disponibilidade permanece desconhecida até haver evidência específica; a vaga estar presente no feed não é tratada como confirmação individual de candidatura aberta.
 - A pesquisa é manual. Não há agendamento do feed.
