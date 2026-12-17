@@ -119,6 +119,9 @@ def test_dashboard_renders_real_match_card_and_skills() -> None:
             location_label="Brasília - DF",
             work_mode="remoto",
             level="junior",
+            salary_min=Decimal("3000"),
+            salary_max=Decimal("4500"),
+            salary_currency="BRL",
             technologies=["Python", "FastAPI"],
             activities=["Desenvolvimento de APIs"],
             education_requirements=[],
@@ -159,6 +162,15 @@ def test_dashboard_renders_real_match_card_and_skills() -> None:
 
     assert response.status_code == 200
     assert 'data-match-level="excellent"' in response.text
+    assert 'data-match-job-level="junior"' in response.text
+    assert 'data-match-work-mode="remoto"' in response.text
+    assert 'data-match-currency="BRL"' in response.text
+    assert 'data-match-job-level-filter' in response.text
+    assert 'data-match-mode-filter' in response.text
+    assert 'data-match-city-filter' in response.text
+    assert 'data-match-salary-min-filter' in response.text
+    assert 'data-match-salary-max-filter' in response.text
+    assert 'data-reset-all-match-filters' in response.text
     assert 'aria-label="Compatibilidade de 91.0 por cento"' in response.text
     assert "Desenvolvedor Backend Júnior" in response.text
     assert "Python" in response.text
