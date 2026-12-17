@@ -700,6 +700,11 @@ def inspect_source(source_id: int, db: Session = Depends(get_db)) -> RedirectRes
             url=f"/sources?error={quote('Esta fonte foi retirada do catálogo.')}",
             status_code=303,
         )
+    if not source.robots_target_url.strip():
+        return RedirectResponse(
+            url=f"/sources?error={quote('O endpoint oficial ainda não foi fornecido. Solicite o acesso institucional antes de verificar robots.txt.')}",
+            status_code=303,
+        )
 
     source.enabled = False
     source.last_compliance_check_at = None
@@ -786,6 +791,15 @@ def approve_source(
             url=f"/sources?error={quote('Esta fonte foi retirada do catálogo.')}",
             status_code=303,
         )
+
+    if not source.robots_target_url.strip():
+        source.enabled = False
+        source.compliance_status = "pending_institutional_access"
+        source.last_compliance_check_at = None
+        source.terms_reviewed_at = None
+        db.commit()
+        message = "A fonte não pode ser habilitada sem o endpoint oficial e a autorização institucional."
+        return RedirectResponse(url=f"/sources?error={quote(message)}", status_code=303)
 
     now = datetime.now(UTC)
     source.enabled = False
