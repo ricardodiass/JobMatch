@@ -144,8 +144,6 @@ def test_catalog_uses_configured_adzuna_country_endpoint(
         "https://api.adzuna.com/v1/api/jobs/gb/search/1"
     )
 
-
-
 def test_weworkremotely_catalog_uses_exact_devops_rss_endpoint() -> None:
     sources = load_source_catalog()
     source = next(item for item in sources if item["name"] == "We Work Remotely")
