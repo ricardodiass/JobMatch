@@ -1,6 +1,5 @@
 """Shared local filters for normalized vacancy records."""
 
-import re
 import unicodedata
 
 
@@ -30,7 +29,8 @@ def _fold(value: object) -> str:
     unaccented = "".join(
         character for character in decomposed if not unicodedata.combining(character)
     )
-    return " ".join(re.findall(r"[a-z0-9]+", unaccented))
+    normalized = "".join(character if character.isalnum() else " " for character in unaccented)
+    return " ".join(normalized.split())
 
 
 def _normalized_work_mode(value: object) -> str | None:
