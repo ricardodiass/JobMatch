@@ -335,8 +335,6 @@ def test_manual_search_selects_remote_ok_and_limits_to_one_page(
     assert captured["max_pages"] == 1
     assert search_session.scalar(select(JobPosting)).source_id == source.id
 
-
-
 def test_manual_search_selects_weworkremotely_and_limits_to_one_request(
     search_session: Session,
     tmp_path: Path,
