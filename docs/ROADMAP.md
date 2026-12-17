@@ -32,7 +32,7 @@
 - [x] Ativação, pausa e palavras-chave da automação configuráveis no dashboard
 - [x] Histórico persistido de buscas automáticas, com resumo das últimas oito execuções no painel
 - [ ] Detecção e agrupamento de vagas repetidas entre fontes
-- [ ] Filtros por nível, modalidade, cidade e salário
+- [x] Filtros locais por nível, modalidade, cidade e faixa salarial (com comparação por moeda)
 - [x] Verificação manual de disponibilidade das vagas em lotes de até 100 IDs
 - [ ] Revalidação periódica agendada de links e disponibilidade das vagas (a verificação de status ainda é manual)
 
