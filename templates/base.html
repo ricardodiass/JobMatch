@@ -61,6 +61,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14.6 9l5.9.8-4.3 4.2 1 5.9L12 17.1l-5.2 2.8 1-5.9-4.3-4.2L9.4 9 12 3.5Z"/></svg>
           <span>Compatibilidades</span>
         </a>
+        <a class="nav-link {% if current_path.startswith('/applications') %}is-active{% endif %}" href="/applications" {% if current_path.startswith('/applications') %}aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h10a2 2 0 0 1 2 2v13H5v-13a2 2 0 0 1 2-2Z"/><path d="M9 4.5v-1h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/></svg>
+          <span>Minhas candidaturas</span>
+        </a>
       </nav>
 
       <div class="sidebar-spacer"></div>
@@ -82,10 +86,10 @@
         <button class="menu-toggle" type="button" data-menu-toggle aria-controls="app-sidebar" aria-expanded="false" aria-label="Abrir menu"><span aria-hidden="true">☰</span></button>
         <div class="topbar-context">
           <span class="topbar-eyebrow">JOBMATCH <span>/</span>
-            {% if current_path == '/dashboard' %}WORKSPACE{% elif current_path == '/sources' %}INTEGRAÇÕES{% elif current_path.startswith('/profile') %}PERFIL{% else %}INÍCIO{% endif %}
+            {% if current_path == '/dashboard' %}WORKSPACE{% elif current_path == '/sources' %}INTEGRAÇÕES{% elif current_path.startswith('/applications') %}SUA JORNADA{% elif current_path.startswith('/profile') %}PERFIL{% else %}INÍCIO{% endif %}
           </span>
           <strong>
-            {% if current_path == '/dashboard' %}Visão geral{% elif current_path == '/sources' %}Fontes de oportunidades{% elif current_path == '/profile/review' %}Revisão do perfil{% elif current_path == '/' %}Meu perfil{% else %}JobMatch{% endif %}
+            {% if current_path == '/dashboard' %}Visão geral{% elif current_path == '/sources' %}Fontes de oportunidades{% elif current_path == '/profile/review' %}Revisão do perfil{% elif current_path.startswith('/applications') %}Minhas candidaturas{% elif current_path == '/' %}Meu perfil{% else %}JobMatch{% endif %}
           </strong>
         </div>
 
