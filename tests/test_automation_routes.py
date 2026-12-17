@@ -185,7 +185,7 @@ def test_automation_ajax_validation_error_returns_json(
 ) -> None:
     client, factory = automation_client
     add_ready_state(factory)
-    response = client.post(
+    response = post_with_csrf(client, 
         "/dashboard/automation",
         data={"action": "enable", "keywords": ""},
         headers={"Accept": "application/json"},
