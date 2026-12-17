@@ -398,3 +398,78 @@ def test_manual_search_selects_empregando_brasil_and_limits_to_one_request(
     assert captured["filters"] == {"tag": "python", "level": "junior"}
     assert captured["max_pages"] == 1
     assert search_session.scalar(select(JobPosting)).source_id == source.id
+
+
+def test_manual_search_applies_locality_filters_after_adapter_fetch(
+    search_session: Session,
+    tmp_path: Path,
+) -> None:
+    make_approved_profile(search_session)
+    make_approved_source(search_session)
+    profile_path = tmp_path / "profile.yaml"
+    write_profile(profile_path)
+    captured = {}
+
+    brazil_remote = sample_vacancy()
+    brazil_remote.update(
+        external_id="jobicy-brazil-remote",
+        title="Python Developer — Brazil",
+        job_url="https://jobicy.com/jobs/python-brazil",
+        location_label="Brazil",
+        locations=["Brazil"],
+        work_mode="remote",
+        raw_payload={"country": "BR"},
+    )
+    worldwide_remote = sample_vacancy()
+    worldwide_remote.update(
+        external_id="jobicy-worldwide-remote",
+        title="Linux Engineer — Worldwide",
+        job_url="https://jobicy.com/jobs/linux-worldwide",
+        location_label="Anywhere in the World",
+        locations=[],
+        work_mode="remote",
+        raw_payload={},
+    )
+    usa_remote = sample_vacancy()
+    usa_remote.update(
+        external_id="jobicy-usa-only",
+        title="Senior Python Engineer — USA Only",
+        job_url="https://jobicy.com/jobs/python-usa-only",
+        location_label="USA Only",
+        locations=["USA"],
+        work_mode="remote",
+        raw_payload={"country": "US"},
+    )
+
+    def fake_fetcher(source, *, filters, max_pages):
+        captured["filters"] = filters
+        captured["max_pages"] = max_pages
+        return [brazil_remote, worldwide_remote, usa_remote]
+
+    requested_filters = {
+        "tag": "python",
+        "order": "match",
+        "location": "Brasília - DF",
+        "work_mode": "remoto",
+    }
+    run = run_manual_search(
+        search_session,
+        profile_path=profile_path,
+        filters=requested_filters,
+        source_name="Jobicy",
+        now=NOW,
+        fetcher=fake_fetcher,
+    )
+
+    assert run.status == "completed"
+    assert run.records_received == 2
+    assert run.postings_created == 2
+    assert captured["filters"] == {"tag": "python", "order": "match"}
+    assert captured["max_pages"] == 3
+    assert run.query_parameters["location"] == "Brasília - DF"
+    assert run.query_parameters["work_mode"] == "remoto"
+    stored_postings = search_session.scalars(select(JobPosting)).all()
+    assert {posting.external_id for posting in stored_postings} == {
+        "jobicy-brazil-remote",
+        "jobicy-worldwide-remote",
+    }
