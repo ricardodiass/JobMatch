@@ -19,6 +19,7 @@
 - [x] Catálogo inicial de fontes desativadas e painel de oportunidades
 - [x] Tela de revisão de fontes, inspeção do robots.txt por endpoint e aprovação manual
 - [x] Adaptador da API pública Jobicy com filtros, paginação e tratamento de limites
+- [x] Adaptadores manuais para Adzuna, Greenhouse, Remote OK e We Work Remotely (RSS)
 - [x] Busca manual, persistência de execução, deduplicação e cálculo de compatibilidade
 - [ ] Verificação final de conformidade e habilitação manual da Jobicy
 - [ ] Primeira coleta real após aprovação da fonte
