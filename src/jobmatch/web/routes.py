@@ -24,7 +24,7 @@ from jobmatch.models import (
     SearchRun,
 )
 from jobmatch.services.github_importer import import_public_github_profile
-from jobmatch.services.job_search import run_manual_search
+from jobmatch.services.job_search import SOURCE_FETCHERS, run_manual_search
 from jobmatch.services.jobicy_status_sync import refresh_jobicy_availability
 from jobmatch.services.profile_builder import build_profile_draft, serialize_profile_yaml
 from jobmatch.services.profile_input import (
@@ -352,6 +352,9 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     sources = db.scalars(select(JobSource).order_by(JobSource.name)).all()
     total_postings = db.scalar(select(func.count(JobPosting.id))) or 0
     collectable_sources = [source for source in sources if _source_is_collectable(source)]
+    searchable_sources = [
+        source for source in collectable_sources if source.name in SOURCE_FETCHERS
+    ]
 
     search_run = None
     search_run_id = request.query_params.get("search_run_id", "")
@@ -403,10 +406,10 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             "Seu perfil ainda precisa ser revisado e aprovado antes que a busca por "
             "oportunidades possa avançar."
         )
-    elif jobicy_source_ready:
+    elif searchable_sources:
         readiness_message = (
-            "Seu perfil está aprovado e a fonte Jobicy passou pela revisão local. "
-            "Você já pode iniciar uma busca manual de vagas remotas."
+            "Seu perfil está aprovado e há fontes com adaptadores que passaram pela revisão local. "
+            "Selecione uma plataforma para iniciar uma busca manual."
         )
     elif not collectable_sources:
         readiness_message = (
@@ -434,6 +437,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             ),
             "search_error": request.query_params.get("search_error"),
             "jobicy_source_ready": jobicy_source_ready,
+            "searchable_sources": searchable_sources,
             "status_check_ready": status_check_ready,
             "availability_run": availability_run,
             "availability_error": request.query_params.get("availability_error"),
@@ -453,10 +457,14 @@ def search_jobs_manually(
     tag: str = Form(...),
     level: str = Form(""),
     job_type: str = Form(""),
+    source_name: str = Form("Jobicy"),
     db: Session = Depends(get_db),
 ) -> RedirectResponse:
     """Run a bounded, user-triggered search against an approved Jobicy source."""
     clean_tag = tag.strip()
+    if source_name not in SOURCE_FETCHERS:
+        message = quote("Selecione uma plataforma de busca válida.")
+        return RedirectResponse(url=f"/dashboard?search_error={message}", status_code=303)
     if not 2 <= len(clean_tag) <= 140:
         message = quote("Informe um termo de busca com 2 a 140 caracteres.")
         return RedirectResponse(url=f"/dashboard?search_error={message}", status_code=303)
@@ -478,6 +486,7 @@ def search_jobs_manually(
             db,
             profile_path=settings.storage_dir / "profile.yaml",
             filters=filters,
+            source_name=source_name,
             max_pages=3,
         )
         return RedirectResponse(
