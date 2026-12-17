@@ -23,6 +23,9 @@ def test_local_compose_uses_postgres_and_binds_app_to_loopback() -> None:
     assert database["image"].startswith("postgres:")
     assert "jobmatch_postgres:/var/lib/postgresql/data" in database["volumes"]
     assert "ports" not in database
+    healthcheck = database["healthcheck"]["test"][1]
+    assert "$POSTGRES_USER" in healthcheck
+    assert "$POSTGRES_DB" in healthcheck
 
 
 def test_production_compose_requires_authentication_and_secure_csrf_cookie() -> None:
