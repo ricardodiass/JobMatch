@@ -6,6 +6,7 @@ from sqlalchemy.pool import StaticPool
 from jobmatch.database import Base, get_db
 from jobmatch.main import app
 from jobmatch.models import JobApplication, JobPosting, JobSource, Profile
+from security_helpers import post_with_csrf
 
 
 def test_application_routes_save_and_update_private_pipeline() -> None:
@@ -69,12 +70,14 @@ def test_application_routes_save_and_update_private_pipeline() -> None:
     try:
         with TestClient(app) as client:
             initial = client.get("/applications")
-            saved = client.post(
+            saved = post_with_csrf(
                 f"/applications/{posting_id}/save",
+                path="/applications",
                 follow_redirects=True,
             )
             updated = client.post(
                 "/applications/1/update",
+                path="/applications",
                 data={
                     "status": "interview",
                     "notes": "Entrevista técnica marcada para sexta-feira.",
