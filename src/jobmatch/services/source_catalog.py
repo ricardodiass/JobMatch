@@ -1,12 +1,14 @@
 """Load and seed the reviewed candidate source catalog without enabling collectors."""
 
 from pathlib import Path
+import re
 from typing import Any
 
 import yaml
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from jobmatch.config import settings
 from jobmatch.models import JobSource
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -40,6 +42,21 @@ def load_source_catalog(path: Path | None = None) -> list[dict[str, Any]]:
         if missing:
             raise ValueError(f"Fonte {key} sem campos obrigatórios: {', '.join(missing)}.")
 
+        robots_target_url = values["robots_target_url"]
+        if key == "adzuna":
+            country = settings.adzuna_country.strip().lower()
+            if re.fullmatch(r"[a-z]{2}", country):
+                robots_target_url = (
+                    f'{values["base_url"].rstrip("/")}/jobs/{country}/search/1'
+                )
+        elif key == "greenhouse":
+            configured = settings.greenhouse_board_tokens.split(",")[0].strip()
+            token = configured.partition(":")[0].strip()
+            if re.fullmatch(r"[A-Za-z0-9._-]{1,80}", token):
+                robots_target_url = (
+                    f'{values["base_url"].rstrip("/")}/boards/{token}/jobs'
+                )
+
         sources.append(
             {
                 "key": key,
@@ -49,7 +66,7 @@ def load_source_catalog(path: Path | None = None) -> list[dict[str, Any]]:
                 "documentation_url": values["documentation_url"],
                 "terms_url": values["terms_url"],
                 "robots_url": values["robots_url"],
-                "robots_target_url": values["robots_target_url"],
+                "robots_target_url": robots_target_url,
                 "status_robots_target_url": values.get("status_robots_target_url", ""),
                 "risk_level": values.get("risk_level", "medium"),
                 "compliance_status": values.get("compliance_status", "pending_review"),
