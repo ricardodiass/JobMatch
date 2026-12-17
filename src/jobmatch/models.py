@@ -248,6 +248,31 @@ class SearchRun(Base):
     )
 
 
+class SearchBatch(Base):
+    """Aggregate one user request executed against multiple approved sources."""
+
+    __tablename__ = "search_batches"
+    __table_args__ = (Index("ix_search_batches_created_at", "created_at"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    triggered_by: Mapped[str] = mapped_column(String(20), nullable=False, default="manual")
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="queued")
+    query_parameters: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    source_names: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    successful_source_names: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    failures: Mapped[list[dict[str, str]]] = mapped_column(JSON, nullable=False, default=list)
+    search_run_ids: Mapped[list[int]] = mapped_column(JSON, nullable=False, default=list)
+    records_received: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    postings_created: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    postings_updated: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    duplicates_detected: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 class AvailabilityCheckRun(Base):
     """Audit record for a manual or scheduled availability refresh."""
 
