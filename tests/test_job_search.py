@@ -221,3 +221,58 @@ def test_manual_search_requires_approved_profile(
             now=NOW,
             fetcher=lambda *args, **kwargs: [],
         )
+
+
+def test_manual_search_selects_adzuna_source(
+    search_session: Session,
+    tmp_path: Path,
+) -> None:
+    profile = make_approved_profile(search_session)
+    source = JobSource(
+        name="Adzuna",
+        access_method="api",
+        base_url="https://api.adzuna.com/v1/api",
+        documentation_url="https://developer.adzuna.com/overview",
+        terms_url="https://developer.adzuna.com/docs/terms_of_service",
+        robots_url="https://api.adzuna.com/robots.txt",
+        robots_target_url="https://api.adzuna.com/v1/api/jobs/br/search/1",
+        risk_level="medium",
+        compliance_status="approved",
+        enabled=True,
+        last_compliance_check_at=NOW,
+        robots_check_status="allowed",
+        robots_checked_at=NOW,
+        robots_checked_path="https://api.adzuna.com/v1/api/jobs/br/search/1",
+        terms_reviewed_at=NOW,
+        attribution_text="The Adzuna API",
+    )
+    search_session.add(source)
+    search_session.flush()
+    profile_path = tmp_path / "profile.yaml"
+    write_profile(profile_path)
+    captured = {}
+
+    def fake_fetcher(source_data, *, filters, max_pages):
+        captured["source"] = source_data
+        captured["filters"] = filters
+        captured["max_pages"] = max_pages
+        vacancy = sample_vacancy()
+        vacancy["external_id"] = "adzuna-100"
+        vacancy["job_url"] = "https://www.adzuna.com.br/jobs/adzuna-100"
+        return [vacancy]
+
+    run = run_manual_search(
+        search_session,
+        profile_path=profile_path,
+        filters={"tag": "python"},
+        source_name="Adzuna",
+        now=NOW,
+        fetcher=fake_fetcher,
+    )
+
+    assert run.status == "completed"
+    assert run.source_id == source.id
+    assert run.query_parameters["source_name"] == "Adzuna"
+    assert captured["source"]["name"] == "Adzuna"
+    assert captured["filters"] == {"tag": "python"}
+    assert search_session.scalar(select(JobPosting)).source_id == source.id
