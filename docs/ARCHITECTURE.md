@@ -110,7 +110,11 @@ A comparação sem URL idêntica considera até 500 anúncios canônicos recente
 
 ## Persistência
 
-SQLite continua sendo o banco padrão local. O esquema é gerenciado por Alembic, aplicado automaticamente em `init_db()` antes do seed do catálogo. A revisão `0001_baseline` adota bancos SQLite anteriores sem apagar perfis, vagas ou buscas e acrescenta os campos históricos de revisão de fontes quando faltarem. Novas alterações estruturais devem ser feitas em revisões incrementais; `Base.metadata.create_all` fica restrito à migração de adoção inicial.
+SQLite continua sendo o banco padrão da execução Python local. O projeto também oferece runtime PostgreSQL por `DATABASE_URL` com o driver Psycopg no Compose. O esquema é gerenciado por Alembic, aplicado automaticamente em `init_db()` antes do seed do catálogo. A revisão `0001_baseline` adota bancos SQLite anteriores sem apagar perfis, vagas ou buscas e acrescenta os campos históricos de revisão de fontes quando faltarem. Novas alterações estruturais devem ser feitas em revisões incrementais; `Base.metadata.create_all` fica restrito à migração de adoção inicial.
+
+## Containers
+
+O Dockerfile executa o FastAPI como usuário não-root. O Compose local usa PostgreSQL e volumes persistentes para banco e arquivos privados, sem publicar o serviço do banco e vinculando o app ao loopback do host. O override de produção liga Basic Auth e exige cookie Secure; o TLS é responsabilidade de um proxy reverso confiável no host.
 
 ## Catálogo e painel
 
