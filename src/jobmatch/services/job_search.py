@@ -9,8 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from jobmatch.models import JobPosting, JobSource, Profile, SearchRun
-from jobmatch.services.adzuna_adapter import fetch_adzuna_vacancies
-from jobmatch.services.greenhouse_adapter import fetch_greenhouse_vacancies
+from jobmatch.services.empregando_brasil_adapter import fetch_empregando_brasil_vacancies
 from jobmatch.services.jobicy_adapter import fetch_jobicy_vacancies
 from jobmatch.services.matching_engine import load_matching_config, score_job
 from jobmatch.services.profile_matcher import load_approved_profile
@@ -25,8 +24,7 @@ from jobmatch.services.weworkremotely_adapter import fetch_weworkremotely_vacanc
 # Static allowlist: no adapter can be selected from arbitrary user input.
 SOURCE_FETCHERS: dict[str, Callable[..., list[dict[str, Any]]]] = {
     "Jobicy": fetch_jobicy_vacancies,
-    "Adzuna": fetch_adzuna_vacancies,
-    "Greenhouse Job Board API": fetch_greenhouse_vacancies,
+    "Empregando Brasil": fetch_empregando_brasil_vacancies,
     "Remote OK": fetch_remoteok_vacancies,
     "We Work Remotely": fetch_weworkremotely_vacancies,
 }
@@ -106,10 +104,9 @@ def run_manual_search(
     ensure_source_collection_allowed(_source_policy_data(source), now=current_time)
 
     if source_name in {
-        "Adzuna",
-        "Greenhouse Job Board API",
         "Remote OK",
         "We Work Remotely",
+        "Empregando Brasil",
     }:
         max_pages = 1
 
