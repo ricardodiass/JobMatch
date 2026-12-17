@@ -6,6 +6,13 @@ import unicodedata
 from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
+_SENIORITY_TOKENS = {
+    "estagio", "estagiario", "intern", "internship", "trainee",
+    "junior", "jr", "pleno", "mid", "senior", "sr",
+}
+_COMPANY_SUFFIXES = {"ltda", "sa", "s a", "inc", "llc", "l l c", "corp", "corporation"}
+
+
 TRACKING_PARAMETERS = {
     "fbclid",
     "gclid",
@@ -74,6 +81,85 @@ def build_duplicate_fingerprint(
             ]
         )
     return hashlib.sha256(identity.encode("utf-8")).hexdigest()
+
+
+def _title_tokens(value: str | None) -> set[str]:
+    """Return a title signature without common seniority labels."""
+    return {
+        token
+        for token in normalize_text(value).split()
+        if token not in _SENIORITY_TOKENS and len(token) > 1
+    }
+
+
+def _company_signature(value: str | None) -> str:
+    tokens = normalize_text(value).split()
+    tokens = [token for token in tokens if token not in _COMPANY_SUFFIXES]
+    return " ".join(tokens)
+
+
+def _as_datetime(value: datetime | str | None) -> datetime | None:
+    if value is None or value == "":
+        return None
+    if isinstance(value, str):
+        try:
+            value = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=UTC)
+    return value
+
+
+def are_likely_duplicates(
+    first: dict,
+    second: dict,
+    *,
+    max_publication_gap_days: int = 14,
+) -> bool:
+    """Conservatively identify cross-source duplicates with different URLs.
+
+    Company and normalized title must strongly agree. Location conflicts or
+    publication dates more than two weeks apart prevent automatic grouping.
+    Missing location/date information is treated as unknown, not as a conflict.
+    """
+    first_company = _company_signature(str(first.get("company_name") or ""))
+    second_company = _company_signature(str(second.get("company_name") or ""))
+    if not first_company or first_company == "nao informado" or first_company != second_company:
+        return False
+
+    first_title = _title_tokens(str(first.get("title") or ""))
+    second_title = _title_tokens(str(second.get("title") or ""))
+    if len(first_title) < 2 or len(second_title) < 2:
+        return False
+    title_overlap = len(first_title & second_title) / len(first_title | second_title)
+    if title_overlap < 0.8:
+        return False
+
+    first_location = normalize_text(
+        str(first.get("location_label") or " ".join(first.get("locations") or []))
+    )
+    second_location = normalize_text(
+        str(second.get("location_label") or " ".join(second.get("locations") or []))
+    )
+    if first_location and second_location:
+        first_location_tokens = set(first_location.split())
+        second_location_tokens = set(second_location.split())
+        location_overlap = len(first_location_tokens & second_location_tokens) / len(
+            first_location_tokens | second_location_tokens
+        )
+        if location_overlap < 0.6:
+            return False
+
+    first_published = _as_datetime(first.get("published_at"))
+    second_published = _as_datetime(second.get("published_at"))
+    if first_published and second_published:
+        if abs(first_published - second_published) > timedelta(
+            days=max_publication_gap_days
+        ):
+            return False
+
+    return True
 
 
 def classify_recruiter_signal(
