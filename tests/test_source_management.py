@@ -133,7 +133,9 @@ def test_source_approval_requires_same_checked_target(source_client) -> None:
         source.robots_checked_path = "https://jobs.example.com/api/not-the-configured-path"
         session.commit()
 
-    response = post_with_csrf(client,        f"/sources/{source_id}/approve",
+    response = post_with_csrf(
+        client,
+        f"/sources/{source_id}/approve",
         data={"documentation_reviewed": "true", "terms_reviewed": "true"},
         follow_redirects=False,
     )
@@ -156,7 +158,8 @@ def test_source_enables_only_after_robots_and_manual_review(source_client) -> No
         source.robots_check_details = "Endpoint permitido."
         session.commit()
 
-    response = client.post(
+    response = post_with_csrf(
+        client,
         f"/sources/{source_id}/approve",
         data={"documentation_reviewed": "true", "terms_reviewed": "true"},
         follow_redirects=False,
@@ -294,7 +297,8 @@ def test_ciee_without_official_endpoint_cannot_be_inspected_or_enabled(
     assert inspect_response.status_code == 303
     assert "endpoint" in inspect_response.headers["location"].lower()
 
-    approve_response = client.post(
+    approve_response = post_with_csrf(
+        client,
         f"/sources/{source_id}/approve",
         data={"documentation_reviewed": "true", "terms_reviewed": "true"},
         follow_redirects=False,
