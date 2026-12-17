@@ -46,7 +46,7 @@ def run_multi_source_search(
     batch = SearchBatch(
         triggered_by="manual",
         status="running",
-        query_parameters=dict(filters),
+        query_parameters={"source_name": "__all__", **filters},
         source_names=normalized_names,
         successful_source_names=[],
         failures=[],
@@ -62,7 +62,10 @@ def run_multi_source_search(
             run = search_runner(
                 session,
                 profile_path=profile_path,
-                filters=dict(filters),
+                filters={
+                    **filters,
+                    **({"order": "match"} if source_name == "Jobicy" else {}),
+                },
                 source_name=source_name,
                 max_pages=max_pages,
                 now=current_time,
