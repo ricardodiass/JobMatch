@@ -19,6 +19,7 @@ def test_candidate_catalog_contains_documented_sources() -> None:
         "Jobicy",
         "Remotive",
         "Remote OK",
+        "We Work Remotely",
     }
 
 
@@ -32,8 +33,8 @@ def test_seed_candidates_keeps_all_sources_disabled() -> None:
 
         sources = session.scalars(select(JobSource).order_by(JobSource.name)).all()
 
-        assert inserted == 5
-        assert len(sources) == 5
+        assert inserted == 6
+        assert len(sources) == 6
         assert all(source.enabled is False for source in sources)
         assert all(source.last_compliance_check_at is None for source in sources)
 
@@ -62,7 +63,7 @@ def test_seeding_does_not_overwrite_an_existing_review() -> None:
 
         stored = session.scalar(select(JobSource).where(JobSource.name == "Adzuna"))
 
-        assert inserted == 4
+        assert inserted == 5
         assert stored is not None
         assert stored.compliance_notes == "Reviewed by user; still pending."
 
@@ -141,4 +142,16 @@ def test_catalog_uses_configured_adzuna_country_endpoint(
     adzuna = next(source for source in sources if source["name"] == "Adzuna")
     assert adzuna["robots_target_url"] == (
         "https://api.adzuna.com/v1/api/jobs/gb/search/1"
+    )
+
+
+
+def test_weworkremotely_catalog_uses_exact_devops_rss_endpoint() -> None:
+    sources = load_source_catalog()
+    source = next(item for item in sources if item["name"] == "We Work Remotely")
+
+    assert source["access_method"] == "rss"
+    assert source["base_url"] == "https://weworkremotely.com"
+    assert source["robots_target_url"] == (
+        "https://weworkremotely.com/categories/remote-devops-sysadmin-jobs.rss"
     )
