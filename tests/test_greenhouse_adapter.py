@@ -21,12 +21,12 @@ BASE_SOURCE = {
     "terms_url": "https://www.greenhouse.com/terms-of-service",
     "robots_url": "https://boards-api.greenhouse.io/robots.txt",
     "robots_target_url": (
-        "https://boards-api.greenhouse.io/v1/boards/example/jobs"
+        "https://boards-api.greenhouse.io/v1/boards/acme/jobs"
     ),
     "robots_check_status": "allowed",
     "robots_checked_at": NOW,
     "robots_checked_path": (
-        "https://boards-api.greenhouse.io/v1/boards/example/jobs"
+        "https://boards-api.greenhouse.io/v1/boards/acme/jobs"
     ),
     "terms_reviewed_at": NOW,
     "last_compliance_check_at": NOW,
