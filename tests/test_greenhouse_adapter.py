@@ -36,7 +36,7 @@ BASE_SOURCE = {
 def test_greenhouse_fetches_and_normalizes_public_board_jobs(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(settings, "greenhouse_board_tokens", "acme,other")
+    monkeypatch.setattr(settings, "greenhouse_board_tokens", "acme:Acme Tecnologia")
     requests = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -76,7 +76,7 @@ def test_greenhouse_fetches_and_normalizes_public_board_jobs(
     assert len(vacancies) == 1
     vacancy = vacancies[0]
     assert vacancy["external_id"] == "acme:123"
-    assert vacancy["company_name"] == "acme"
+    assert vacancy["company_name"] == "Acme Tecnologia"
     assert vacancy["title"] == "Junior Python Developer"
     assert vacancy["work_mode"] == "remoto"
     assert vacancy["level"] == "junior"
@@ -101,7 +101,7 @@ def test_greenhouse_requires_board_tokens(
 def test_greenhouse_blocks_before_request_without_source_approval(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(settings, "greenhouse_board_tokens", "acme")
+    monkeypatch.setattr(settings, "greenhouse_board_tokens", "acme:Acme Tecnologia")
     source = {**BASE_SOURCE, "enabled": False}
     called = False
 
@@ -125,7 +125,7 @@ def test_greenhouse_rejects_invalid_board_token(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(settings, "greenhouse_board_tokens", "../private")
-    with pytest.raises(GreenhouseAPIError, match="identificadores Greenhouse válidos"):
+    with pytest.raises(GreenhouseAPIError, match="tokens Greenhouse válidos"):
         fetch_greenhouse_vacancies(
             BASE_SOURCE,
             filters={"tag": "python"},
