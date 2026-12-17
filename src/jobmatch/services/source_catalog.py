@@ -41,7 +41,7 @@ def load_source_catalog(path: Path | None = None) -> list[dict[str, Any]]:
         if missing:
             raise ValueError(f"Fonte {key} sem campos obrigatórios: {', '.join(missing)}.")
 
-        robots_target_url = values["robots_target_url"]
+        robots_target_url = str(values.get("robots_target_url") or "").strip()
 
         sources.append(
             {
