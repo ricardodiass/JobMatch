@@ -462,6 +462,8 @@ def search_jobs_manually(
     level: str = Form(""),
     job_type: str = Form(""),
     source_name: str = Form("Jobicy"),
+    location: str = Form(""),
+    work_mode: str = Form(""),
     db: Session = Depends(get_db),
 ) -> RedirectResponse:
     """Run a bounded, user-triggered search against an approved source adapter."""
@@ -472,8 +474,19 @@ def search_jobs_manually(
     if not 2 <= len(clean_tag) <= 140:
         message = quote("Informe um termo de busca com 2 a 140 caracteres.")
         return RedirectResponse(url=f"/dashboard?search_error={message}", status_code=303)
+    clean_location = location.strip()
+    if len(clean_location) > 100:
+        message = quote("A localidade deve ter no máximo 100 caracteres.")
+        return RedirectResponse(url=f"/dashboard?search_error={message}", status_code=303)
+    if work_mode not in {"", "indiferente", "remoto", "hibrido", "presencial"}:
+        message = quote("A modalidade de trabalho selecionada não é válida.")
+        return RedirectResponse(url=f"/dashboard?search_error={message}", status_code=303)
 
     filters = {"tag": clean_tag}
+    if clean_location:
+        filters["location"] = clean_location
+    if work_mode not in {"", "indiferente"}:
+        filters["work_mode"] = work_mode
     if source_name == "Jobicy":
         filters["order"] = "match"
     if level:

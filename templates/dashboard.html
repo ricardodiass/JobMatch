@@ -4,6 +4,8 @@
 {% set profile_saved = profile is not none %}
 {% set profile_approved = profile is not none and profile.review_status == 'approved' %}
 {% set sources_ready = collectable_source_count > 0 %}
+{% set default_search_location = selected_search_filters.get('location', profile.locations if profile else '') %}
+{% set default_search_work_mode = selected_search_filters.get('work_mode', profile.work_mode if profile and profile.work_mode != 'indiferente' else '') %}
 {% set score_summary = namespace(excellent=0, good=0, regular=0) %}
 {% for item in match_rows %}
   {% if item.result.score >= 85 %}{% set score_summary.excellent = score_summary.excellent + 1 %}
@@ -161,6 +163,19 @@
           <input type="search" name="tag" minlength="2" maxlength="140" required placeholder="Ex.: python, devops, linux, backend" value="{{ selected_search_filters.get('tag', '') }}">
         </label>
         <label>
+          <span>Cidade ou região</span>
+          <input type="text" name="location" maxlength="100" placeholder="Ex.: Brasília - DF" value="{{ default_search_location }}">
+        </label>
+        <label>
+          <span>Modalidade</span>
+          <select name="work_mode">
+            <option value="" {% if not default_search_work_mode %}selected{% endif %}>Todas as modalidades</option>
+            <option value="remoto" {% if default_search_work_mode == 'remoto' %}selected{% endif %}>Remoto</option>
+            <option value="hibrido" {% if default_search_work_mode == 'hibrido' %}selected{% endif %}>Híbrido</option>
+            <option value="presencial" {% if default_search_work_mode == 'presencial' %}selected{% endif %}>Presencial</option>
+          </select>
+        </label>
+        <label>
           <span>Nível</span>
           <select name="level">
             <option value="">Todos os níveis</option>
@@ -183,7 +198,7 @@
         </label>
         <button class="button-primary" type="submit" data-loading-label="Pesquisando…">Buscar vagas ↗</button>
       </form>
-      <p class="manual-search-footnote">A Jobicy permite até 3 páginas; Remote OK, We Work Remotely e Empregando Brasil consultam um único endpoint por busca. Cada anúncio mantém o crédito e o link da fonte original. A presença em um feed não confirma, por si só, que a vaga continua aberta.</p>
+      <p class="manual-search-footnote">Localidade e modalidade são filtros aplicados localmente após a normalização dos anúncios. Para buscas por cidade, vagas remotas liberadas para todo o Brasil ou sem restrição geográfica também podem aparecer; vagas restritas a outros países são excluídas. A Jobicy permite até 3 páginas; Remote OK, We Work Remotely e Empregando Brasil consultam um único endpoint por busca. Cada anúncio mantém o crédito e o link da fonte original. A presença em um feed não confirma, por si só, que a vaga continua aberta.</p>
     {% endif %}
     {% if total_postings > 0 %}
       {% if status_check_ready %}

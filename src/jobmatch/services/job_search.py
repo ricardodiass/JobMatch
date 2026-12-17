@@ -18,6 +18,7 @@ from jobmatch.services.source_policy import (
     CollectionBlockedError,
     ensure_source_collection_allowed,
 )
+from jobmatch.services.vacancy_filters import filter_vacancies
 from jobmatch.services.vacancy_repository import upsert_match_result, upsert_vacancy
 from jobmatch.services.weworkremotely_adapter import fetch_weworkremotely_vacancies
 
@@ -128,11 +129,17 @@ def run_manual_search(
     run_id = run.id
 
     try:
+        adapter_filters = {
+            key: value
+            for key, value in filters.items()
+            if key not in {"location", "work_mode"}
+        }
         vacancies = selected_fetcher(
             _source_policy_data(source),
-            filters=filters,
+            filters=adapter_filters,
             max_pages=max_pages,
         )
+        vacancies = filter_vacancies(vacancies, filters)
 
         created_count = 0
         updated_count = 0
