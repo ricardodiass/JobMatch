@@ -134,7 +134,7 @@
         <h2 id="manual-search-title">Pesquisar oportunidades</h2>
         <p>Consulte oportunidades nas plataformas aprovadas e compare os requisitos com o seu perfil.</p>
       </div>
-      <span class="manual-search-status"><span class="status-dot {% if searchable_sources %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span>{% if searchable_sources %}{{ searchable_sources|length }} fonte(s) habilitada(s){% else %}Fontes pendentes{% endif %}</span>
+      <span class="manual-search-status"><span class="status-dot {% if searchable_sources %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span>{% if searchable_sources %}{{ searchable_sources|length }} fonte(s) habilitada(s){% else %}Fonte não habilitada{% endif %}</span>
     </div>
     {% if not profile_approved %}
       <div class="manual-search-gate">
