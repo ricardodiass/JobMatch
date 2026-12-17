@@ -110,8 +110,11 @@ def test_adzuna_blocks_before_request_without_fresh_approval() -> None:
 def test_adzuna_requires_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "adzuna_app_id", "")
     monkeypatch.setattr(settings, "adzuna_app_key", "")
-    with pytest.raises(AdzunaAPIError, match="ADZUNA_APP_ID"):
-        fetch_adzuna_vacancies(BASE_SOURCE, filters={"tag": "python"}, client=httpx.Client())
+    with httpx.Client() as client:
+        with pytest.raises(AdzunaAPIError, match="ADZUNA_APP_ID"):
+            fetch_adzuna_vacancies(
+                BASE_SOURCE, filters={"tag": "python"}, client=client
+            )
 
 
 def test_adzuna_rejects_non_adzuna_redirect_host(
