@@ -1,10 +1,52 @@
+from pathlib import Path
+
+from alembic import command
+from alembic.config import Config
 from sqlalchemy import create_engine, inspect, text
 
-from jobmatch.database import ensure_sqlite_source_review_columns
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+ALEMBIC_CONFIG_PATH = PROJECT_ROOT / "alembic.ini"
 
 
-def test_legacy_sqlite_source_table_receives_review_columns() -> None:
-    engine = create_engine("sqlite:///:memory:")
+def _config(database_url: str) -> Config:
+    config = Config(str(ALEMBIC_CONFIG_PATH))
+    config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
+    return config
+
+
+def test_alembic_creates_current_jobmatch_schema(tmp_path: Path) -> None:
+    database_path = tmp_path / "jobmatch.db"
+    database_url = f"sqlite:///{database_path}"
+
+    command.upgrade(_config(database_url), "head")
+    engine = create_engine(database_url)
+    try:
+        tables = set(inspect(engine).get_table_names())
+        assert {
+            "profiles",
+            "job_sources",
+            "job_postings",
+            "search_runs",
+            "automation_settings",
+            "job_match_results",
+            "availability_check_runs",
+            "alembic_version",
+        }.issubset(tables)
+        columns = {
+            column["name"] for column in inspect(engine).get_columns("job_sources")
+        }
+        assert "robots_target_url" in columns
+        assert "status_robots_check_details" in columns
+    finally:
+        engine.dispose()
+
+
+def test_alembic_adopts_legacy_sqlite_and_adds_source_review_columns(
+    tmp_path: Path,
+) -> None:
+    database_path = tmp_path / "legacy.db"
+    database_url = f"sqlite:///{database_path}"
+    engine = create_engine(database_url)
     with engine.begin() as connection:
         connection.execute(
             text(
@@ -16,50 +58,44 @@ def test_legacy_sqlite_source_table_receives_review_columns() -> None:
                 """
             )
         )
+    engine.dispose()
 
-    ensure_sqlite_source_review_columns(engine)
+    config = _config(database_url)
+    command.upgrade(config, "head")
+    command.upgrade(config, "head")
 
-    columns = {column["name"] for column in inspect(engine).get_columns("job_sources")}
-    assert {
-        "robots_target_url",
-        "robots_check_status",
-        "robots_checked_at",
-        "robots_checked_path",
-        "robots_check_details",
-        "terms_reviewed_at",
-        "status_robots_target_url",
-        "status_robots_check_status",
-        "status_robots_checked_at",
-        "status_robots_checked_path",
-        "status_robots_check_details",
-    }.issubset(columns)
-
-    with engine.begin() as connection:
-        connection.execute(
-            text("INSERT INTO job_sources (name) VALUES ('legacy-source')")
-        )
-        row = connection.execute(
-            text(
-                "SELECT robots_check_status, robots_check_details, "
-                "status_robots_check_status, status_robots_check_details FROM job_sources"
+    engine = create_engine(database_url)
+    try:
+        columns = {
+            column["name"] for column in inspect(engine).get_columns("job_sources")
+        }
+        assert {
+            "robots_target_url",
+            "robots_check_status",
+            "robots_checked_at",
+            "robots_checked_path",
+            "robots_check_details",
+            "terms_reviewed_at",
+            "status_robots_target_url",
+            "status_robots_check_status",
+            "status_robots_checked_at",
+            "status_robots_checked_path",
+            "status_robots_check_details",
+        }.issubset(columns)
+        with engine.begin() as connection:
+            connection.execute(
+                text("INSERT INTO job_sources (id, name) VALUES (1, 'legacy-source')")
             )
-        ).one()
-
-    assert row.robots_check_status == "not_checked"
-    assert row.robots_check_details == ""
-    assert row.status_robots_check_status == "not_checked"
-    assert row.status_robots_check_details == ""
-    engine.dispose()
-
-
-def test_sqlite_source_migration_is_idempotent() -> None:
-    engine = create_engine("sqlite:///:memory:")
-    with engine.begin() as connection:
-        connection.execute(text("CREATE TABLE job_sources (id INTEGER PRIMARY KEY)"))
-
-    ensure_sqlite_source_review_columns(engine)
-    ensure_sqlite_source_review_columns(engine)
-
-    columns = {column["name"] for column in inspect(engine).get_columns("job_sources")}
-    assert "robots_target_url" in columns
-    engine.dispose()
+            row = connection.execute(
+                text(
+                    "SELECT robots_check_status, robots_check_details, "
+                    "status_robots_check_status, status_robots_check_details "
+                    "FROM job_sources WHERE id = 1"
+                )
+            ).one()
+        assert row.robots_check_status == "not_checked"
+        assert row.robots_check_details == ""
+        assert row.status_robots_check_status == "not_checked"
+        assert row.status_robots_check_details == ""
+    finally:
+        engine.dispose()
