@@ -187,6 +187,7 @@ def fetch_greenhouse_vacancies(
     filters: Mapping[str, str] | None = None,
     max_pages: int = 3,
     client: httpx.Client | None = None,
+    sleeper=lambda seconds: __import__("time").sleep(seconds),
 ) -> list[dict[str, Any]]:
     """Fetch public vacancies from up to ten explicitly configured company boards."""
     if not 1 <= max_pages <= _MAX_BOARDS:
@@ -210,24 +211,10 @@ def fetch_greenhouse_vacancies(
     results: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
     try:
-        for token in token_list[:max_pages]:
+        for board_index, token in enumerate(token_list[:max_pages]):
+            if board_index:
+                sleeper(1.0)
             try:
-                board_response = api_client.get(
-                    f"{base_url}/boards/{token}",
-                    headers={"Accept": "application/json", "User-Agent": settings.user_agent},
-                )
-                if board_response.status_code >= 400:
-                    raise GreenhouseAPIError(
-                        f"Greenhouse não conseguiu consultar o quadro {token} "
-                        f"(HTTP {board_response.status_code})."
-                    )
-                board_data = board_response.json()
-                company_name = (
-                    str(board_data.get("name") or token)
-                    if isinstance(board_data, dict)
-                    else token
-                )
-
                 jobs_response = api_client.get(
                     f"{base_url}/boards/{token}/jobs",
                     params={"content": "true"},
@@ -258,7 +245,7 @@ def fetch_greenhouse_vacancies(
                 normalized = _normalize_job(
                     job,
                     board_token=token,
-                    company_name=company_name,
+                    company_name=str(job.get("company_name") or token).strip(),
                 )
                 haystack = (
                     f"{normalized['title']} {normalized['description']} "
