@@ -269,3 +269,59 @@ def test_retired_source_cannot_be_approved(source_client) -> None:
         assert source is not None
         assert source.enabled is False
         assert source.compliance_status == "retired"
+
+
+def test_ciee_without_official_endpoint_cannot_be_inspected_or_enabled(
+    source_client,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, session_factory, source_id = source_client
+    with session_factory() as session:
+        source = session.get(JobSource, source_id)
+        assert source is not None
+        source.name = "CIEE"
+        source.robots_target_url = ""
+        source.enabled = False
+        source.compliance_status = "pending_institutional_access"
+        session.commit()
+
+    def unexpected_inspection(**kwargs):
+        raise AssertionError("Não deve consultar robots.txt sem endpoint oficial.")
+
+    monkeypatch.setattr("jobmatch.web.routes.inspect_robots_policy", unexpected_inspection)
+
+    inspect_response = client.post(f"/sources/{source_id}/inspect", follow_redirects=False)
+    assert inspect_response.status_code == 303
+    assert "endpoint" in inspect_response.headers["location"].lower()
+
+    approve_response = client.post(
+        f"/sources/{source_id}/approve",
+        data={"documentation_reviewed": "true", "terms_reviewed": "true"},
+        follow_redirects=False,
+    )
+    assert approve_response.status_code == 303
+    assert "endpoint" in approve_response.headers["location"].lower()
+
+    with session_factory() as session:
+        source = session.get(JobSource, source_id)
+        assert source is not None
+        assert source.enabled is False
+        assert source.compliance_status == "pending_institutional_access"
+
+
+def test_ciee_source_page_explains_institutional_access_gate(source_client) -> None:
+    client, session_factory, source_id = source_client
+    with session_factory() as session:
+        source = session.get(JobSource, source_id)
+        assert source is not None
+        source.name = "CIEE"
+        source.robots_target_url = ""
+        source.compliance_status = "pending_institutional_access"
+        session.commit()
+
+    response = client.get("/sources")
+    assert response.status_code == 200
+    assert "Aguardando liberação institucional" in response.text
+    assert "Endpoint oficial ainda não informado" in response.text
+    assert "Aguardando endpoint oficial e autorização institucional" in response.text
+    assert 'action="/sources/' + str(source_id) + '/inspect"' not in response.text
