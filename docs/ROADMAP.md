@@ -36,7 +36,7 @@
 - [x] Agendamento automático com APScheduler, respeitando no máximo uma sincronização horária na Jobicy
 - [x] Ativação, pausa e palavras-chave da automação configuráveis no dashboard
 - [x] Histórico persistido de buscas automáticas, com resumo das últimas oito execuções no painel
-- [ ] Detecção e agrupamento de vagas repetidas entre fontes
+- [x] Detecção conservadora de duplicatas entre fontes mesmo com URLs diferentes, preservando anúncios originais
 - [x] Filtros locais por nível, modalidade, cidade e faixa salarial (com comparação por moeda)
 - [x] Verificação manual de disponibilidade das vagas em lotes de até 100 IDs
 - [ ] Revalidação periódica agendada de links e disponibilidade das vagas (a verificação de status ainda é manual)
