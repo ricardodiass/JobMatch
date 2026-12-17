@@ -103,7 +103,7 @@ A comparação sem URL idêntica considera até 500 anúncios canônicos recente
 
 ## Persistência
 
-SQLite é usado no MVP. Os modelos são separados por domínio para futura migração via Alembic para PostgreSQL. A criação atual usa `Base.metadata.create_all`; quando as tabelas estiverem estabilizadas, serão introduzidas migrações versionadas antes de uso com banco persistente existente.
+SQLite continua sendo o banco padrão local. O esquema é gerenciado por Alembic, aplicado automaticamente em `init_db()` antes do seed do catálogo. A revisão `0001_baseline` adota bancos SQLite anteriores sem apagar perfis, vagas ou buscas e acrescenta os campos históricos de revisão de fontes quando faltarem. Novas alterações estruturais devem ser feitas em revisões incrementais; `Base.metadata.create_all` fica restrito à migração de adoção inicial.
 
 ## Catálogo e painel
 
