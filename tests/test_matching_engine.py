@@ -122,6 +122,11 @@ def test_matching_weights_must_sum_to_one_hundred(tmp_path: Path) -> None:
 def test_default_matching_config_has_requested_weights() -> None:
     config = load_matching_config()
 
+    assert config["technology_evidence"] == {
+        "github_verified": 0.90,
+        "project_reference": 0.75,
+        "resume_declared": 0.55,
+    }
     assert config["weights"] == {
         "technologies": 35,
         "activities": 25,
