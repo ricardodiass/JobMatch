@@ -10,10 +10,10 @@
 {% set notes_by_name = {
   'CIEE': [
     'O CIEE anuncia uma API de Vitrine de Vagas para portais de Instituições de Ensino Superior.',
-    'A integração é institucional; não há documentação pública suficiente para configurar um consumidor independente.',
-    'O UniCEUB precisa confirmar se possui parceria e solicitar ao CIEE endpoint, autenticação, schema e autorização de uso.',
-    'A política de privacidade pública não substitui os termos ou o acordo específico da integração.',
-    'A coleta e a busca permanecem bloqueadas até a liberação do acesso e a revisão do endpoint exato.'
+    'A API de integração é oferecida a Instituições de Ensino Superior; não há documentação pública para consumidores independentes.',
+    'Sem convênio, o estudante ainda pode consultar a Vitrine Pública do CIEE diretamente pelo link desta fonte.',
+    'A candidatura e a manifestação de interesse continuam no portal do CIEE e exigem acesso à conta do estudante.',
+    'O JobMatch não importa nem calcula compatibilidade das vagas da Vitrine enquanto não houver um feed/API autorizado.'
   ],
   'Empregando Brasil': [
     'Disponibiliza um feed XML oficial para integração por coletores.',
@@ -91,7 +91,7 @@
         <details class="source-card" data-source-card data-source-status="{{ card_status }}" data-source-risk="{{ source.risk_level }}">
           <summary class="source-summary">
             <span class="source-ordinal">{{ "%02d"|format(loop.index) }}</span>
-            <span class="source-identity"><strong>{{ source.name }}</strong><small>{{ source.access_method|upper }} · {% if source.risk_level == 'low' %}RISCO BAIXO{% elif source.risk_level == 'high' %}RISCO ALTO{% else %}RISCO MODERADO{% endif %}</small></span>
+            <span class="source-identity"><strong>{{ source.name }}</strong><small>{% if source.name == 'CIEE' %}VITRINE PÚBLICA · API INSTITUCIONAL NÃO CONFIGURADA{% else %}{{ source.access_method|upper }} · {% if source.risk_level == 'low' %}RISCO BAIXO{% elif source.risk_level == 'high' %}RISCO ALTO{% else %}RISCO MODERADO{% endif %}{% endif %}</small></span>
             {% if source.enabled and source.compliance_status == 'approved' %}<span class="source-state source-state-ok"><span aria-hidden="true">✓</span> HABILITADA</span>
             {% elif source.compliance_status == 'blocked_by_robots' %}<span class="source-state source-state-stop"><span aria-hidden="true">⊘</span> BLOQUEADA</span>
             {% elif source.compliance_status == 'robots_check_error' %}<span class="source-state source-state-stop"><span aria-hidden="true">!</span> FALHA NA VERIFICAÇÃO</span>
@@ -167,14 +167,15 @@
 
             <div class="source-links">
               <a href="{{ source.documentation_url }}" target="_blank" rel="noopener noreferrer">Documentação oficial ↗</a>
-              {% if source.name == 'CIEE' %}<a href="{{ source.terms_url }}" target="_blank" rel="noopener noreferrer">Política de privacidade ↗</a>
+              {% if source.name == 'CIEE' %}<a href="https://portal.ciee.org.br/vem/" target="_blank" rel="noopener noreferrer">Abrir Vitrine Pública de Vagas ↗</a>
+              <a href="{{ source.terms_url }}" target="_blank" rel="noopener noreferrer">Política de privacidade ↗</a>
               {% else %}<a href="{{ source.terms_url }}" target="_blank" rel="noopener noreferrer">Termos de Uso ↗</a>{% endif %}
               <a href="{{ source.robots_url }}" target="_blank" rel="noopener noreferrer">Abrir robots.txt ↗</a>
             </div>
 
             <div class="source-actions">
               {% if source.name == 'CIEE' and not source.robots_target_url %}
-                <span class="state-label">Aguardando endpoint oficial e autorização institucional. Fonte não habilitável.</span>
+                <span class="state-label">Consulta externa disponível; importação automática aguarda API ou feed autorizado.</span>
               {% endif %}
               {% if source.name == 'Jobicy' and source.status_robots_target_url %}
                 <form action="/sources/{{ source.id }}/inspect-status" method="post" data-loading-form><button class="button-secondary button-inline" type="submit" data-loading-label="Verificando…">Verificar robots do endpoint de status ↗</button></form>
