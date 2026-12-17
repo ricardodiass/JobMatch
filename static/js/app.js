@@ -104,7 +104,7 @@
   function normalizeMatchText(value) {
     return String(value || "")
       .normalize("NFD")
-      .replace(/[\\u0300-\\u036f]/g, "")
+      .replace(/[\u0300-\u036f]/g, "")
       .toLocaleLowerCase("pt-BR")
       .trim();
   }
@@ -112,9 +112,9 @@
   function normalizeJobLevel(value) {
     const level = normalizeMatchText(value);
     if (/intern|estagio|trainee/.test(level)) return "internship";
-    if (/entry|junior|\\bjr\\b/.test(level)) return "junior";
+    if (/entry|junior|jr/.test(level)) return "junior";
     if (/mid|pleno/.test(level)) return "midweight";
-    if (/senior|\\bsr\\b/.test(level)) return "senior";
+    if (/senior|sr/.test(level)) return "senior";
     if (/director|diretor|head/.test(level)) return "director";
     return "";
   }
