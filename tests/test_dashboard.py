@@ -55,9 +55,8 @@ def test_dashboard_page_renders() -> None:
     assert response.status_code == 200
     theme_bootstrap_position = response.text.index('id="theme-bootstrap"')
     stylesheet_position = response.text.index('rel="stylesheet"')
-    app_script_position = response.text.index('id="theme-bootstrap"')
-    assert theme_bootstrap_position < stylesheet_position
-    assert theme_bootstrap_position < app_script_position
+    app_script_position = response.text.index("static/js/app.js")
+    assert theme_bootstrap_position < stylesheet_position < app_script_position
     assert 'localStorage.getItem("jobmatch.theme")' in response.text
     assert 'document.documentElement.dataset.theme = theme;' in response.text
     assert favicon.status_code == 200
