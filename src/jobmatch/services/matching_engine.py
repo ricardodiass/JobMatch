@@ -189,7 +189,6 @@ def _profile_activity_text(profile: dict) -> list[str]:
     activities = []
     activities.extend(_items(profile.get("experience")))
     activities.extend(_items(profile.get("activities")))
-    preferences = profile.get("preferences") or {}
     # Career goals and priorities describe interests, not demonstrated experience.
     github = profile.get("github") or {}
     for repository in github.get("repositories", []):
