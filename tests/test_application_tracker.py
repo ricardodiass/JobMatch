@@ -41,9 +41,14 @@ def _profile(session: Session) -> Profile:
     return profile
 
 
-def _posting(session: Session, *, duplicate_of_id: int | None = None) -> JobPosting:
+def _posting(
+    session: Session,
+    *,
+    duplicate_of_id: int | None = None,
+    source_name: str = "Source",
+) -> JobPosting:
     source = JobSource(
-        name="Source",
+        name=source_name,
         access_method="api",
         base_url="https://example.com",
         documentation_url="https://example.com/docs",
@@ -113,7 +118,11 @@ def test_save_duplicate_listing_links_to_canonical_application(
 ) -> None:
     profile = _profile(application_session)
     canonical = _posting(application_session)
-    duplicate = _posting(application_session, duplicate_of_id=canonical.id)
+    duplicate = _posting(
+        application_session,
+        duplicate_of_id=canonical.id,
+        source_name="Other Source",
+    )
 
     application, created = save_application(
         application_session,
@@ -148,7 +157,7 @@ def test_update_application_validates_status_and_notes(
             now=NOW,
         )
 
-    with pytest.raises(ValueError, match="5.000 caracteres"):
+    with pytest.raises(ValueError, match="5000 caracteres"):
         update_application(
             application_session,
             application_id=application.id,
