@@ -49,6 +49,7 @@ Os Termos do portal vedam coleta automatizada de dados de usuários e criam rest
 - Método: RSS público, sem autenticação ou chave de API.
 - A documentação oficial permite usar os feeds desde que os links sejam atribuídos de volta à We Work Remotely.
 - O adaptador consulta somente a categoria DevOps e Sysadmin, uma vez por busca manual. Armazena um resumo curto e mantém o link para o anúncio original; não consulta a página da vaga.
+- A resposta RSS é lida em fluxo, com limite máximo de 10 MiB. Respostas maiores são interrompidas para manter o uso de memória limitado.
 - Decisão: busca manual implementada; o endpoint RSS exato e os Termos de Uso precisam estar aprovados em `/sources`.
 
 ## Fontes retiradas do catálogo
