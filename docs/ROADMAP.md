@@ -57,6 +57,7 @@
 - [ ] Sugestões de ajustes de currículo por vaga
 - [x] Alembic com migração de adoção para bancos SQLite existentes
 - [x] Imagem Docker não-root e Compose local com PostgreSQL, volumes e healthchecks
+- [x] Driver Psycopg e runtime PostgreSQL compatível com as migrações Alembic
 - [x] Override de produção com autenticação obrigatória e cookie CSRF Secure
 - [ ] Migração assistida de dados locais SQLite/arquivos privados para PostgreSQL/volumes
 - [x] Proteção CSRF em rotas de alteração e HTTP Basic Auth obrigatório em APP_ENV=production
