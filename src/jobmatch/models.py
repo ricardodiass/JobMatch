@@ -298,6 +298,42 @@ class AvailabilityCheckRun(Base):
     )
 
 
+class JobApplication(Base):
+    """A user's private follow-up record for one canonical vacancy."""
+
+    __tablename__ = "job_applications"
+    __table_args__ = (
+        UniqueConstraint("profile_id", "job_posting_id", name="uq_application_profile_posting"),
+        Index("ix_job_applications_status", "status"),
+        Index("ix_job_applications_updated_at", "updated_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    profile_id: Mapped[int] = mapped_column(
+        ForeignKey("profiles.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    job_posting_id: Mapped[int] = mapped_column(
+        ForeignKey("job_postings.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="interested")
+    notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    status_changed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+
 class JobMatchResult(Base):
     """Persisted, explainable compatibility score for one profile and vacancy."""
 
