@@ -384,7 +384,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             .join(JobSource, JobPosting.source_id == JobSource.id)
             .where(JobMatchResult.profile_id == profile.id)
         )
-        if batch_runs:
+        if search_batch is not None:
             batch_windows = [
                 and_(
                     JobPosting.source_id == run.source_id,
