@@ -1,9 +1,9 @@
 """Profile intake, import and review routes for the local web interface."""
 
+import re
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-import re
 from urllib.parse import quote
 
 import httpx
@@ -461,7 +461,7 @@ def search_jobs_manually(
     source_name: str = Form("Jobicy"),
     db: Session = Depends(get_db),
 ) -> RedirectResponse:
-    """Run a bounded, user-triggered search against an approved Jobicy source."""
+    """Run a bounded, user-triggered search against an approved source adapter."""
     clean_tag = tag.strip()
     if source_name not in SOURCE_FETCHERS:
         message = quote("Selecione uma plataforma de busca válida.")
