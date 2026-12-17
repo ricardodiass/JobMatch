@@ -10,17 +10,6 @@ O catálogo reúne fontes integradas e candidatas. Uma fonte só pode ser coleta
 | Remote OK | Vagas remotas | API JSON pública | Busca manual, uma requisição por execução |
 | We Work Remotely | Vagas remotas de DevOps e Sysadmin | RSS público | Busca manual, uma requisição por execução |
 
-## Joonow (candidata; não integrada)
-
-- Documentação oficial: https://www.joonow.com/pt-br/desenvolvedores
-- Termos da API: https://www.joonow.com/pt-br/termos-da-api
-- Contato oficial: https://www.joonow.com/pt-br/contato (alternativamente, contato@joonow.com).
-- A documentação descreve `GET /api/v1/jobs` com respostas JSON, filtros de palavra-chave, localidade, modalidade, tipo e nível, além de paginação por cursor. O acesso sem chave é limitado a 10 chamadas por minuto por IP; chave gratuita aumenta os limites.
-- A API exige o crédito "Vagas via Joonow" junto às vagas, preservação dos links `url` e `applyUrl`, e atualização dos registros armazenados em até 24 horas.
-- Os Termos da API, atualizados em 3 de novembro de 2026, proíbem montar uma cópia da base ou um serviço concorrente de busca de vagas usando a API. O JobMatch agrega oportunidades e compara requisitos com currículos, portanto o escopo pretendido pode se enquadrar nessa restrição.
-- Decisão: não implementar nem consultar a API até receber resposta escrita da Joonow esclarecendo se o uso pelo JobMatch é permitido e sob quais condições. A existência de endpoint público e de chave grátis não equivale a autorização para qualquer finalidade.
-- Não criar chave de API nem armazená-la no repositório enquanto a autorização estiver pendente.
-
 ## CIEE
 
 - Integração institucional: https://portal.ciee.org.br/ciee-conecta-2026/
