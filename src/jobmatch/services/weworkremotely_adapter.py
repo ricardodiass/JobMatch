@@ -19,7 +19,7 @@ WEWORKREMOTELY_RSS_URL = (
     "https://weworkremotely.com/categories/remote-devops-sysadmin-jobs.rss"
 )
 _MAX_PAGES = 1
-_MAX_FEED_BYTES = 2_000_000
+_MAX_FEED_BYTES = 10 * 1024 * 1024
 _DESCRIPTION_LIMIT = 500
 _ALLOWED_LEVELS = {
     "entry-level": ("entry level", "entry-level", "intern", "estagio", "estágio"),
@@ -287,36 +287,43 @@ def fetch_weworkremotely_vacancies(
     feed_client = client or httpx.Client(timeout=25.0, follow_redirects=False)
     try:
         try:
-            response = feed_client.get(
+            with feed_client.stream(
+                "GET",
                 WEWORKREMOTELY_RSS_URL,
                 headers={
                     "Accept": "application/rss+xml, application/xml;q=0.9",
                     "User-Agent": settings.user_agent,
                 },
-            )
+            ) as response:
+                if response.history or 300 <= response.status_code < 400:
+                    raise WeWorkRemotelyFeedError(
+                        "We Work Remotely redirecionou o feed; a consulta foi interrompida."
+                    )
+                if response.status_code >= 400:
+                    raise WeWorkRemotelyFeedError(
+                        f"We Work Remotely respondeu HTTP {response.status_code}."
+                    )
+                content_type = response.headers.get("content-type", "").casefold()
+                if "xml" not in content_type and "rss" not in content_type:
+                    raise WeWorkRemotelyFeedError(
+                        "We Work Remotely retornou conteúdo que não é XML/RSS."
+                    )
+
+                feed_payload = bytearray()
+                for chunk in response.iter_bytes():
+                    feed_payload.extend(chunk)
+                    if len(feed_payload) > _MAX_FEED_BYTES:
+                        raise WeWorkRemotelyFeedError(
+                            "O feed We Work Remotely excedeu o limite de 10 MiB."
+                        )
         except httpx.HTTPError as exc:
             raise WeWorkRemotelyFeedError(
                 "Falha de comunicação com We Work Remotely: "
                 f"{exc.__class__.__name__}."
             ) from exc
 
-        if response.history or 300 <= response.status_code < 400:
-            raise WeWorkRemotelyFeedError(
-                "We Work Remotely redirecionou o feed; a consulta foi interrompida."
-            )
-        if response.status_code >= 400:
-            raise WeWorkRemotelyFeedError(
-                f"We Work Remotely respondeu HTTP {response.status_code}."
-            )
-        if len(response.content) > _MAX_FEED_BYTES:
-            raise WeWorkRemotelyFeedError("O feed We Work Remotely excedeu 2 MB.")
-        content_type = response.headers.get("content-type", "").casefold()
-        if "xml" not in content_type and "rss" not in content_type:
-            raise WeWorkRemotelyFeedError(
-                "We Work Remotely retornou conteúdo que não é XML/RSS."
-            )
         try:
-            root = ET.fromstring(response.content)
+            root = ET.fromstring(feed_payload)
         except ET.ParseError as exc:
             raise WeWorkRemotelyFeedError(
                 "We Work Remotely retornou um XML/RSS inválido."
