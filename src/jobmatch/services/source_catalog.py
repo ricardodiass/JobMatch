@@ -1,7 +1,7 @@
 """Load and seed the reviewed candidate source catalog without enabling collectors."""
 
-from pathlib import Path
 import re
+from pathlib import Path
 from typing import Any
 
 import yaml
