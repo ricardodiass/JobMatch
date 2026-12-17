@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
@@ -92,9 +94,7 @@ def test_changed_endpoint_invalidates_existing_source_review() -> None:
             robots_url="https://api.adzuna.com/robots.txt",
             robots_target_url="https://api.adzuna.com/v1/api/jobs/gb/search/1",
             robots_check_status="allowed",
-            robots_checked_at=__import__("datetime").datetime.now(
-                __import__("datetime").UTC
-            ),
+            robots_checked_at=datetime.now(UTC),
             robots_checked_path="https://api.adzuna.com/v1/api/jobs/gb/search/1",
             enabled=True,
             compliance_status="approved",
