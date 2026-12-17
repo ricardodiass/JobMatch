@@ -507,6 +507,13 @@
                 {% else %}
                   <a class="button-primary button-apply" href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Ver oportunidade <span aria-hidden="true">↗</span></a>
                 {% endif %}
+                {% if item.application %}
+                  <a class="button-quiet" href="/applications">Acompanhar · {{ application_statuses[item.application.status] }}</a>
+                {% else %}
+                  <form action="/applications/{{ item.posting.id }}/save" method="post">
+                    <button class="button-quiet" type="submit">＋ Salvar na minha jornada</button>
+                  </form>
+                {% endif %}
               </div>
             </div>
 

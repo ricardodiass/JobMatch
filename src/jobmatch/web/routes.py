@@ -17,12 +17,18 @@ from jobmatch.config import settings
 from jobmatch.database import get_db
 from jobmatch.models import (
     AvailabilityCheckRun,
+    JobApplication,
     JobMatchResult,
     JobPosting,
     JobSource,
     Profile,
     SearchBatch,
     SearchRun,
+)
+from jobmatch.services.application_tracker import (
+    APPLICATION_STATUSES,
+    save_application,
+    update_application,
 )
 from jobmatch.services.batch_search import run_multi_source_search
 from jobmatch.services.github_importer import import_public_github_profile
@@ -53,6 +59,111 @@ templates = Jinja2Templates(directory=str(PROJECT_ROOT / "templates"))
 
 def _latest_profile(db: Session) -> Profile | None:
     return db.scalar(select(Profile).order_by(Profile.id.desc()).limit(1))
+
+
+@router.get("/applications", response_class=HTMLResponse)
+def applications_page(
+    request: Request,
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    """Show the private application pipeline for the currently approved profile."""
+    profile = _latest_profile(db)
+    rows = []
+    application_counts = {status: 0 for status in APPLICATION_STATUSES}
+    if profile is not None:
+        rows = db.execute(
+            select(JobApplication, JobPosting, JobSource)
+            .join(JobPosting, JobApplication.job_posting_id == JobPosting.id)
+            .join(JobSource, JobPosting.source_id == JobSource.id)
+            .where(JobApplication.profile_id == profile.id)
+            .order_by(JobApplication.updated_at.desc(), JobApplication.id.desc())
+        ).all()
+        for application, _, _ in rows:
+            if application.status in application_counts:
+                application_counts[application.status] += 1
+
+    return templates.TemplateResponse(
+        request=request,
+        name="applications.html",
+        context={
+            "profile": profile,
+            "application_rows": [
+                {"application": application, "posting": posting, "source": source}
+                for application, posting, source in rows
+            ],
+            "application_statuses": APPLICATION_STATUSES,
+            "application_counts": application_counts,
+            "message": request.query_params.get("message"),
+            "error": request.query_params.get("error"),
+        },
+    )
+
+
+@router.post("/applications/{posting_id}/save")
+def save_posting_for_follow_up(
+    posting_id: int,
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    """Save a vacancy for private follow-up without downgrading an existing record."""
+    profile = _latest_profile(db)
+    if profile is None or profile.review_status != "approved":
+        message = quote("Aprove seu perfil antes de acompanhar oportunidades.")
+        return RedirectResponse(url=f"/dashboard?search_error={message}", status_code=303)
+    try:
+        application, created = save_application(
+            db,
+            profile_id=profile.id,
+            posting_id=posting_id,
+        )
+        db.commit()
+        message = (
+            "Oportunidade adicionada à sua jornada."
+            if created
+            else "Esta oportunidade já está salva na sua jornada."
+        )
+        return RedirectResponse(
+            url=f"/applications?message={quote(message)}",
+            status_code=303,
+        )
+    except ValueError as exc:
+        db.rollback()
+        return RedirectResponse(
+            url=f"/applications?error={quote(str(exc)[:220])}",
+            status_code=303,
+        )
+
+
+@router.post("/applications/{application_id}/update")
+def update_application_status(
+    application_id: int,
+    status: str = Form(...),
+    notes: str = Form(""),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    """Persist a status transition and private notes for the current profile."""
+    profile = _latest_profile(db)
+    if profile is None or profile.review_status != "approved":
+        message = quote("Aprove seu perfil para gerenciar candidaturas.")
+        return RedirectResponse(url=f"/applications?error={message}", status_code=303)
+    try:
+        update_application(
+            db,
+            application_id=application_id,
+            profile_id=profile.id,
+            status=status,
+            notes=notes,
+        )
+        db.commit()
+        return RedirectResponse(
+            url=f"/applications?message={quote('Acompanhamento atualizado.')}",
+            status_code=303,
+        )
+    except ValueError as exc:
+        db.rollback()
+        return RedirectResponse(
+            url=f"/applications?error={quote(str(exc)[:220])}",
+            status_code=303,
+        )
 
 
 def _render_index(
@@ -380,7 +491,14 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
         ).all()
 
     match_rows = []
+    applications_by_posting = {}
     if profile is not None and profile.review_status == "approved":
+        applications_by_posting = {
+            application.job_posting_id: application
+            for application in db.scalars(
+                select(JobApplication).where(JobApplication.profile_id == profile.id)
+            ).all()
+        }
         match_query = (
             select(JobMatchResult, JobPosting, JobSource)
             .join(JobPosting, JobMatchResult.job_posting_id == JobPosting.id)
@@ -416,7 +534,12 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             .limit(100)
         ).all()
         match_rows = [
-            {"result": result, "posting": posting, "source": source}
+            {
+                "result": result,
+                "posting": posting,
+                "source": source,
+                "application": applications_by_posting.get(posting.id),
+            }
             for result, posting, source in rows
         ]
 
@@ -483,6 +606,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             "automation_settings": automation_settings,
             "scheduled_runs": scheduled_runs,
             "recent_search_batches": recent_search_batches,
+            "application_statuses": APPLICATION_STATUSES,
             "automation_message": request.query_params.get("automation_message"),
             "automation_error": request.query_params.get("automation_error"),
             "readiness_message": readiness_message,

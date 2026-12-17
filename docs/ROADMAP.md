@@ -45,7 +45,8 @@
 ## Fase 3 — Acompanhamento
 
 - [ ] Priorização de candidaturas
-- [ ] Status: interessado, candidatado e descartado
+- [x] Pipeline privado de candidaturas com interessado, preparando candidatura, candidatado, entrevista, oferta, não selecionado e desistiu
+- [x] Observações privadas, data da primeira candidatura e histórico local por oportunidade
 - [ ] Alertas por e-mail ou Telegram, mediante autorização
 - [ ] Indicadores de sinais públicos de recrutamento sem afirmar atividade não comprovada
 
