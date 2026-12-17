@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from jobmatch.models import JobMatchResult, JobPosting, JobSource
 from jobmatch.services.source_policy import ensure_source_collection_allowed
 from jobmatch.services.vacancy_identity import (
+    are_likely_duplicates,
     build_duplicate_fingerprint,
     classify_recruiter_signal,
     normalize_job_url,
@@ -214,6 +215,43 @@ def upsert_vacancy(
         .order_by(JobPosting.id.asc())
         .limit(1)
     )
+    if duplicate is None:
+        # Different providers often wrap the same opening in different URLs.
+        # Compare only a bounded set of canonical records and require strong
+        # company/title agreement before linking the new listing.
+        candidate_payload = {
+            "title": title,
+            "company_name": company_name,
+            "location_label": location_label,
+            "locations": locations,
+            "published_at": published_at,
+        }
+        candidates = session.scalars(
+            select(JobPosting)
+            .where(
+                JobPosting.duplicate_of_id.is_(None),
+                JobPosting.source_id != source.id,
+            )
+            .order_by(JobPosting.last_seen_at.desc())
+            .limit(500)
+        ).all()
+        duplicate = next(
+            (
+                candidate
+                for candidate in candidates
+                if are_likely_duplicates(
+                    candidate_payload,
+                    {
+                        "title": candidate.title,
+                        "company_name": candidate.company_name,
+                        "location_label": candidate.location_label,
+                        "locations": candidate.locations,
+                        "published_at": candidate.published_at,
+                    },
+                )
+            ),
+            None,
+        )
     posting = JobPosting(
         source_id=source.id,
         external_id=external_id,
