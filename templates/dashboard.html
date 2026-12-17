@@ -126,7 +126,8 @@
       {% elif not profile_approved %}
         <a class="button-primary" href="/profile/review">Revisar meu perfil <span aria-hidden="true">↗</span></a>
       {% elif total_postings > 0 %}
-        <form action="/dashboard/recalculate" method="post"><button class="button-primary" type="submit">Recalcular compatibilidade <span aria-hidden="true">↗</span></button></form>
+        <form action="/dashboard/recalculate" method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button-primary" type="submit">Recalcular compatibilidade <span aria-hidden="true">↗</span></button></form>
       {% endif %}
       <span class="readiness-note">A busca manual depende da aprovação do perfil e de pelo menos uma fonte compatível.</span>
     </div>
@@ -187,6 +188,7 @@
       </div>
     {% else %}
       <form class="manual-search-form" action="/dashboard/search" method="post" data-loading-form>
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <label>
           <span>Plataforma</span>
           <select name="source_name" required>
@@ -243,6 +245,7 @@
     {% if total_postings > 0 %}
       {% if status_check_ready %}
         <form class="availability-check-action" action="/dashboard/verify-statuses" method="post" data-loading-form>
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <span>As vagas salvas podem ter mudado de status desde a última busca.</span>
           <button class="button-secondary" type="submit" data-loading-label="Verificando vagas…">Verificar disponibilidade das vagas ↻</button>
         </form>
@@ -298,6 +301,7 @@
     {% endif %}
 
     <form class="automation-form" action="/dashboard/automation" method="post" data-automation-form>
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label for="automation-keywords">Palavras-chave, uma por linha</label>
       <textarea id="automation-keywords" name="keywords" rows="4" maxlength="500" required>{{ automation_settings.keywords|join('\n') }}</textarea>
       <div class="automation-actions">
@@ -511,6 +515,7 @@
                   <a class="button-quiet" href="/applications">Acompanhar · {{ application_statuses[item.application.status] }}</a>
                 {% else %}
                   <form action="/applications/{{ item.posting.id }}/save" method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <button class="button-quiet" type="submit">＋ Salvar na minha jornada</button>
                   </form>
                 {% endif %}

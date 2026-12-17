@@ -57,4 +57,5 @@
 - [ ] Sugestões de ajustes de currículo por vaga
 - [x] Alembic com migração de adoção para bancos SQLite existentes
 - [ ] PostgreSQL e Docker completo
-- [ ] Preparação para deploy seguro
+- [x] Proteção CSRF em rotas de alteração e HTTP Basic Auth obrigatório em APP_ENV=production
+- [ ] Preparação para deploy seguro (HTTPS, proxy confiável, backups e monitoramento)

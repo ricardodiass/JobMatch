@@ -178,15 +178,18 @@
 
             <div class="source-actions">
               {% if source.name == 'Jobicy' and source.status_robots_target_url %}
-                <form action="/sources/{{ source.id }}/inspect-status" method="post" data-loading-form><button class="button-secondary button-inline" type="submit" data-loading-label="Verificando…">Verificar robots do endpoint de status ↗</button></form>
+                <form action="/sources/{{ source.id }}/inspect-status" method="post" data-loading-form>
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button-secondary button-inline" type="submit" data-loading-label="Verificando…">Verificar robots do endpoint de status ↗</button></form>
               {% endif %}
               {% if source.enabled and source.compliance_status == 'approved' %}
                 <span class="state-label state-label-success">Revisão aprovada · fonte habilitada</span>
-                <form action="/sources/{{ source.id }}/disable" method="post" data-confirm="Desabilitar esta fonte?"><button class="button-danger button-inline" type="submit">Desabilitar fonte</button></form>
+                <form action="/sources/{{ source.id }}/disable" method="post" data-confirm="Desabilitar esta fonte?">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button-danger button-inline" type="submit">Desabilitar fonte</button></form>
               {% elif source.compliance_status == 'blocked_by_robots' %}
                 <span class="state-label state-label-blocked">Fonte bloqueada pelo robots.txt. Não há ação de habilitação disponível.</span>
               {% elif source.robots_check_status == 'allowed' and source.robots_checked_path == source.robots_target_url %}
                 <form action="/sources/{{ source.id }}/approve" method="post" class="approval-form" data-confirm="Confirmar que você leu a documentação e os Termos de Uso e deseja habilitar esta fonte?">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                   <div class="source-attestation">
                     <label><input type="checkbox" name="documentation_reviewed" value="true" required> Revisei a documentação oficial e confirmei que o método de consulta e o uso pretendido são permitidos.</label>
                     <label><input type="checkbox" name="terms_reviewed" value="true" required> Revisei os Termos de Uso, incluindo atribuição, limites e condições aplicáveis.</label>
@@ -194,7 +197,8 @@
                   <button class="button-primary button-inline" type="submit">Aprovar e habilitar <span aria-hidden="true">↗</span></button>
                 </form>
               {% elif source.robots_target_url %}
-                <form action="/sources/{{ source.id }}/inspect" method="post" data-loading-form><button class="button-secondary button-inline" type="submit" data-loading-label="Verificando…">Verificar robots.txt <span aria-hidden="true">↗</span></button></form>
+                <form action="/sources/{{ source.id }}/inspect" method="post" data-loading-form>
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button-secondary button-inline" type="submit" data-loading-label="Verificando…">Verificar robots.txt <span aria-hidden="true">↗</span></button></form>
                 <span class="state-label">Aguardando verificação e revisão manual</span>
               {% elif source.name != 'CIEE' %}
                 <span class="state-label">Aguardando definição do endpoint de consulta.</span>

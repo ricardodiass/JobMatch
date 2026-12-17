@@ -10,6 +10,7 @@ from jobmatch.database import Base, get_db
 from jobmatch.main import app
 from jobmatch.models import JobSource
 from jobmatch.services.robots_inspector import RobotsInspection
+from security_helpers import post_with_csrf
 
 
 @pytest.fixture
@@ -87,7 +88,7 @@ def test_inspection_disables_source_when_robots_blocks(
         )
 
     monkeypatch.setattr("jobmatch.web.routes.inspect_robots_policy", fake_inspect)
-    response = client.post(f"/sources/{source_id}/inspect", follow_redirects=False)
+    response = post_with_csrf(client, f"/sources/{source_id}/inspect", follow_redirects=False)
     assert response.status_code == 303
 
     with session_factory() as session:
@@ -108,7 +109,7 @@ def test_source_requires_both_manual_attestations(source_client) -> None:
         source.robots_checked_path = source.robots_target_url
         session.commit()
 
-    response = client.post(
+    response = post_with_csrf(client,
         f"/sources/{source_id}/approve",
         data={"documentation_reviewed": "true"},
         follow_redirects=False,
@@ -132,7 +133,8 @@ def test_source_approval_requires_same_checked_target(source_client) -> None:
         source.robots_checked_path = "https://jobs.example.com/api/not-the-configured-path"
         session.commit()
 
-    response = client.post(
+    response = post_with_csrf(
+        client,
         f"/sources/{source_id}/approve",
         data={"documentation_reviewed": "true", "terms_reviewed": "true"},
         follow_redirects=False,
@@ -156,7 +158,8 @@ def test_source_enables_only_after_robots_and_manual_review(source_client) -> No
         source.robots_check_details = "Endpoint permitido."
         session.commit()
 
-    response = client.post(
+    response = post_with_csrf(
+        client,
         f"/sources/{source_id}/approve",
         data={"documentation_reviewed": "true", "terms_reviewed": "true"},
         follow_redirects=False,
@@ -185,7 +188,7 @@ def test_source_can_be_disabled_from_interface(source_client) -> None:
         source.robots_checked_path = source.robots_target_url
         session.commit()
 
-    response = client.post(f"/sources/{source_id}/disable", follow_redirects=False)
+    response = post_with_csrf(client, f"/sources/{source_id}/disable", follow_redirects=False)
     assert response.status_code == 303
 
     with session_factory() as session:
@@ -229,7 +232,8 @@ def test_status_endpoint_robots_review_does_not_disable_feed_source(
         )
 
     monkeypatch.setattr("jobmatch.web.routes.inspect_robots_policy", fake_inspect)
-    response = client.post(
+    response = post_with_csrf(
+        client,
         f"/sources/{source_id}/inspect-status",
         follow_redirects=False,
     )
@@ -257,7 +261,7 @@ def test_retired_source_cannot_be_approved(source_client) -> None:
         source.robots_checked_path = source.robots_target_url
         session.commit()
 
-    response = client.post(
+    response = post_with_csrf(client, 
         f"/sources/{source_id}/approve",
         data={"documentation_reviewed": "true", "terms_reviewed": "true"},
         follow_redirects=False,
@@ -290,11 +294,14 @@ def test_ciee_without_official_endpoint_cannot_be_inspected_or_enabled(
 
     monkeypatch.setattr("jobmatch.web.routes.inspect_robots_policy", unexpected_inspection)
 
-    inspect_response = client.post(f"/sources/{source_id}/inspect", follow_redirects=False)
+    inspect_response = post_with_csrf(
+        client,
+        f"/sources/{source_id}/inspect", follow_redirects=False)
     assert inspect_response.status_code == 303
     assert "endpoint" in inspect_response.headers["location"].lower()
 
-    approve_response = client.post(
+    approve_response = post_with_csrf(
+        client,
         f"/sources/{source_id}/approve",
         data={"documentation_reviewed": "true", "terms_reviewed": "true"},
         follow_redirects=False,

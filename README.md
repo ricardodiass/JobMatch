@@ -89,6 +89,10 @@ pytest -q
 ruff check .
 ```
 
+## Segurança de ambiente
+
+O uso local padrão mantém `APP_ENV=development`. Para produção, defina `APP_ENV=production`, `AUTH_USERNAME` e `AUTH_PASSWORD`; a aplicação não inicia em produção sem essas credenciais. As rotas de alteração usam tokens CSRF em todos os formulários. Atrás de HTTPS, configure `CSRF_COOKIE_SECURE=true`. Não exponha Uvicorn diretamente à internet nem use HTTP Basic Auth sem TLS.
+
 ## Privacidade e limites
 
 - Currículos, banco SQLite, YAML gerado e arquivos de configuração locais não devem ser enviados ao Git.

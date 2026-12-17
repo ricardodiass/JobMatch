@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -20,6 +21,10 @@ class Settings(BaseSettings):
     max_resume_size_mb: int = 10
     github_api_base_url: str = "https://api.github.com"
     user_agent: str = "JobMatch/0.1.0 (local personal job matching application)"
+    auth_username: str = ""
+    auth_password: SecretStr = SecretStr("")
+    csrf_secret_key: SecretStr = SecretStr("")
+    csrf_cookie_secure: bool = False
 
     @property
     def max_resume_size_bytes(self) -> int:
