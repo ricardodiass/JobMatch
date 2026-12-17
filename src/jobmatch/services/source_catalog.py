@@ -70,8 +70,28 @@ def seed_candidate_sources(session: Session, path: Path | None = None) -> int:
     for item in load_source_catalog(path):
         existing = existing_sources.get(item["name"])
         if existing is not None:
-            if not existing.status_robots_target_url and item.get("status_robots_target_url"):
-                existing.status_robots_target_url = item["status_robots_target_url"]
+            configured_target = item["robots_target_url"]
+            if existing.robots_target_url != configured_target:
+                # A changed endpoint invalidates every prior review for that path.
+                existing.enabled = False
+                existing.compliance_status = item["compliance_status"]
+                existing.robots_target_url = configured_target
+                existing.robots_check_status = "not_checked"
+                existing.robots_checked_at = None
+                existing.robots_checked_path = None
+                existing.robots_check_details = (
+                    "O endpoint configurado mudou; uma nova revisão de robots.txt "
+                    "e dos Termos de Uso é obrigatória."
+                )
+                existing.last_compliance_check_at = None
+                existing.terms_reviewed_at = None
+            configured_status_target = item.get("status_robots_target_url", "")
+            if existing.status_robots_target_url != configured_status_target:
+                existing.status_robots_target_url = configured_status_target
+                existing.status_robots_check_status = "not_checked"
+                existing.status_robots_checked_at = None
+                existing.status_robots_checked_path = None
+                existing.status_robots_check_details = ""
             continue
         item.pop("key")
         session.add(
