@@ -1,5 +1,24 @@
 # Candidate sources only. No collector may run while enabled=false.
 sources:
+  ciee:
+    name: CIEE
+    access_method: api
+    base_url: https://portal.ciee.org.br
+    documentation_url: https://portal.ciee.org.br/ciee-conecta-2026/
+    terms_url: https://portal.ciee.org.br/politica-de-privacidade/
+    robots_url: https://portal.ciee.org.br/robots.txt
+    robots_target_url: ""
+    risk_level: medium
+    compliance_status: pending_institutional_access
+    enabled: false
+    attribution_text: CIEE
+    notes:
+      - O CIEE anuncia uma API de Vitrine de Vagas para integração em portais de Instituições de Ensino Superior.
+      - A oferta é institucional; não foi localizada documentação pública com endpoint, autenticação, schema ou credenciais para integradores independentes.
+      - O endpoint oficial e a autorização de uso devem ser solicitados pelo UniCEUB ao CIEE antes de qualquer consulta.
+      - A política de privacidade pública não substitui os termos, contrato ou autorização específicos da integração.
+      - Sem endpoint oficial, não há verificação de robots.txt, adaptador de coleta ou opção de habilitação.
+
   empregandobrasil:
     name: Empregando Brasil
     access_method: xml
