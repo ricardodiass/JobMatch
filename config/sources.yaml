@@ -2,7 +2,7 @@
 sources:
   empregandobrasil:
     name: Empregando Brasil
-    access_method: api
+    access_method: xml
     base_url: https://empregandobrasil.com.br
     documentation_url: https://empregandobrasil.com.br/parceiros/
     terms_url: https://empregandobrasil.com.br/termos/
