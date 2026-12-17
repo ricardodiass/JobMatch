@@ -27,7 +27,7 @@ def test_technology_evidence_gives_extra_weight_to_github_proof() -> None:
 
     result = score_job(profile, job)
 
-    assert result["criterion_scores"]["technologies"]["score"] == 62.5
+    assert result["criterion_scores"]["technologies"]["score"] == 55.0
     assert len(result["requirements_met"]) == 3
     assert result["requirements_missing"] == ["kubernetes"]
     assert result["score_is_compatibility_not_hiring_probability"] is True
@@ -52,7 +52,8 @@ def test_activity_synonyms_can_match_different_wording() -> None:
     result = score_job(profile, job)
 
     assert result["criterion_scores"]["activities"]["score"] == 100.0
-    assert result["activity_keywords_missing"] == []
+    assert result["activity_keywords_missing"] == ["deployment"]
+    assert result["criterion_scores"]["activities"]["score"] == pytest.approx(66.67)
 
 
 def test_level_location_and_work_mode_are_scored() -> None:
@@ -77,13 +78,17 @@ def test_level_location_and_work_mode_are_scored() -> None:
     assert result["criterion_scores"]["experience_level"]["score"] == 75.0
     assert result["criterion_scores"]["location_and_work_mode"]["score"] == 100.0
     assert result["criterion_scores"]["education"]["score"] == 100.0
+    assert result["data_coverage"] == 40.0
 
 
 def test_unspecified_job_criteria_do_not_reduce_compatibility() -> None:
     profile = {"skills": [], "preferences": {"desired_level": "indiferente"}}
     result = score_job(profile, {})
 
-    assert result["score"] == 100.0
+    assert result["score"] == 0.0
+    assert result["data_coverage"] == 0.0
+    assert "Dados insuficientes" in result["explanation"]
+    assert result["criterion_scores"]["technologies"]["available"] is False
     assert result["requirements_met"] == []
     assert result["requirements_missing"] == []
 
@@ -124,3 +129,38 @@ def test_default_matching_config_has_requested_weights() -> None:
         "location_and_work_mode": 15,
         "education": 10,
     }
+
+
+def test_career_goal_and_priorities_are_not_treated_as_experience() -> None:
+    profile = {
+        "skills": [],
+        "experience": [],
+        "activities": [],
+        "preferences": {
+            "career_goal": "Automação de infraestrutura",
+            "priorities": "Monitoramento e observabilidade",
+        },
+    }
+    result = score_job(
+        profile,
+        {"activities": ["automação", "monitoramento", "observabilidade"]},
+    )
+
+    assert result["criterion_scores"]["activities"]["score"] == 0.0
+    assert result["activity_keywords_matched"] == []
+    assert result["activity_keywords_missing"]
+
+
+def test_data_coverage_excludes_unspecified_criteria_from_score() -> None:
+    profile = {
+        "skills": [{"name": "Python", "classification": "declarada"}],
+        "experience": [],
+        "activities": [],
+        "preferences": {},
+    }
+    result = score_job(profile, {"technologies": ["Python", "Docker"]})
+
+    assert result["data_coverage"] == 35.0
+    assert result["score"] == 27.5
+    assert result["criterion_scores"]["activities"]["score"] is None
+    assert result["criterion_scores"]["activities"]["available"] is False
