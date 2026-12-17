@@ -156,3 +156,33 @@ def test_each_candidate_source_defines_an_exact_https_robots_target() -> None:
 
     assert all(source["robots_target_url"].startswith("https://") for source in sources)
     assert all(source["robots_url"].endswith("/robots.txt") for source in sources)
+
+
+def test_unknown_source_records_are_not_retired_automatically() -> None:
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+
+    with Session(engine) as session:
+        custom = JobSource(
+            name="Custom Source",
+            access_method="api",
+            base_url="https://jobs.example.com",
+            documentation_url="https://jobs.example.com/docs",
+            terms_url="https://jobs.example.com/terms",
+            robots_url="https://jobs.example.com/robots.txt",
+            robots_target_url="https://jobs.example.com/api/jobs",
+            enabled=False,
+            compliance_status="pending_robots_review",
+            compliance_notes="Fonte de teste.",
+        )
+        session.add(custom)
+        session.flush()
+        custom_id = custom.id
+
+        seed_candidate_sources(session)
+        session.commit()
+
+        stored = session.get(JobSource, custom_id)
+        assert stored is not None
+        assert stored.compliance_status == "pending_robots_review"
+        assert stored.compliance_notes == "Fonte de teste."
