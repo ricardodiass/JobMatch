@@ -188,7 +188,7 @@ def test_source_can_be_disabled_from_interface(source_client) -> None:
         source.robots_checked_path = source.robots_target_url
         session.commit()
 
-    response = client.post(f"/sources/{source_id}/disable", follow_redirects=False)
+    response = post_with_csrf(client, f"/sources/{source_id}/disable", follow_redirects=False)
     assert response.status_code == 303
 
     with session_factory() as session:
