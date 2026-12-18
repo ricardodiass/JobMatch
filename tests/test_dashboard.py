@@ -921,5 +921,7 @@ def test_automation_profile_prerequisite_notice_links_to_review() -> None:
     assert "PRÉ-REQUISITO PENDENTE" in response.text
     assert 'href="/profile/review"' in response.text
     assert "Enquanto isso, nenhum novo ciclo será executado." in response.text
-    assert "Aprove seu perfil profissional para habilitar a pesquisa automática." not in response.text
+    assert (
+        "Aprove seu perfil profissional para habilitar a pesquisa automática." not in response.text
+    )
     assert "automation-summary" not in response.text
