@@ -24,7 +24,7 @@ def automation_client(tmp_path: Path, monkeypatch):
     private_storage = tmp_path / "private"
     private_storage.mkdir()
     (private_storage / "profile.yaml").write_text(
-        "profile_status: approved\\n",
+        "profile_status: approved\n",
         encoding="utf-8",
     )
     monkeypatch.setattr(settings, "storage_dir", private_storage)
@@ -168,7 +168,7 @@ def test_automation_waits_for_profile_file_and_does_not_offer_activation(
     assert "Arquivo do perfil aprovado não encontrado" in response.text
     assert "Aguardando pré-requisito" in response.text
     assert 'data-search-countdown' not in response.text
-    assert re.search(r'data-automation-enable\\s+disabled', response.text)
+    assert re.search(r'data-automation-enable\s+disabled', response.text)
     assert "Desativar automação" in response.text
 
 
