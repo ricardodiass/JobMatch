@@ -1,11 +1,13 @@
 from datetime import UTC, datetime
 from decimal import Decimal
 
+import yaml
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from jobmatch.config import settings
 from jobmatch.database import Base, get_db
 from jobmatch.main import app
 from jobmatch.models import JobMatchResult, JobPosting, JobSource, Profile, SearchBatch
@@ -497,3 +499,129 @@ def test_dashboard_live_overview_refreshes_search_and_availability_metrics() -> 
     finally:
         app.dependency_overrides.pop(get_db, None)
         engine.dispose()
+
+
+def test_dashboard_recalculates_legacy_matches_with_new_model(
+    tmp_path,
+    monkeypatch,
+) -> None:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    test_session = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    monkeypatch.setattr(settings, "storage_dir", tmp_path)
+    profile_path = tmp_path / "profile.yaml"
+    profile_path.write_text(
+        yaml.safe_dump(
+            {
+                "schema_version": 1,
+                "profile_status": "approved",
+                "personal": {},
+                "preferences": {
+                    "career_goal": "DevOps e infraestrutura",
+                    "desired_level": "junior",
+                    "work_mode": "remoto",
+                    "locations": ["Brasília - DF"],
+                },
+                "skills": [
+                    {"name": "Kubernetes", "classification": "declarada"}
+                ],
+                "education": [],
+                "experience": ["Administração de infraestrutura Linux"],
+                "github": {"repositories": []},
+            },
+            allow_unicode=True,
+        ),
+        encoding="utf-8",
+    )
+
+    with test_session() as session:
+        profile = Profile(
+            github_url="https://github.com/example",
+            career_goal="DevOps e infraestrutura",
+            desired_level="junior",
+            work_mode="remoto",
+            locations="Brasília - DF",
+            priorities="Linux",
+            resume_original_name="cv.pdf",
+            resume_stored_name="resume.pdf",
+            review_status="approved",
+        )
+        source = JobSource(
+            name="Test source",
+            access_method="api",
+            base_url="https://example.com",
+            documentation_url="https://example.com/docs",
+            terms_url="https://example.com/terms",
+            robots_url="https://example.com/robots.txt",
+            compliance_status="pending_review",
+            enabled=False,
+        )
+        session.add_all([profile, source])
+        session.flush()
+        posting = JobPosting(
+            source_id=source.id,
+            external_id="legacy-devops-1",
+            duplicate_fingerprint="b" * 64,
+            title="DevOps Engineer",
+            company_name="Example",
+            description="Manage Linux infrastructure and Kubernetes workloads.",
+            job_url="https://example.com/jobs/devops-1",
+            technologies=["Kubernetes"],
+            activities=["monitoring infrastructure"],
+            level="junior",
+            work_mode="remoto",
+            locations=["Brazil"],
+            education_requirements=[],
+        )
+        session.add(posting)
+        session.flush()
+        session.add(
+            JobMatchResult(
+                profile_id=profile.id,
+                job_posting_id=posting.id,
+                score=Decimal("25.00"),
+                criterion_scores={
+                    "technologies": {"score": 25, "weight": 35, "available": True},
+                    "metadata": {
+                        "data_coverage": 35,
+                        "available_weight": 35,
+                        "total_weight": 100,
+                        "version": 2,
+                    },
+                },
+                requirements_met=["Kubernetes"],
+                requirements_missing=[],
+                activity_keywords_matched=[],
+                activity_keywords_missing=[],
+                explanation="Legacy compatibility.",
+            )
+        )
+        session.commit()
+
+    def override_get_db():
+        with test_session() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as client:
+            response = client.get("/dashboard")
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        engine.dispose()
+
+    assert response.status_code == 200
+    assert "Atualizamos automaticamente a compatibilidade de 1 vaga" in response.text
+    assert "Objetivo profissional" in response.text
+
+    with test_session() as session:
+        stored = session.query(JobMatchResult).one()
+        role_alignment = stored.criterion_scores["role_alignment"]
+        assert stored.criterion_scores["metadata"]["version"] == 3
+        assert role_alignment["available"] is True
+        assert role_alignment["score"] == 100.0
+        assert role_alignment["matched"] == ["devops", "infrastructure"]
