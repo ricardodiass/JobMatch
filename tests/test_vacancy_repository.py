@@ -92,10 +92,20 @@ def test_same_external_id_updates_existing_vacancy(db_engine) -> None:
             {**payload, "title": "Python Backend Developer"},
             now=NOW,
         )
+        third = upsert_vacancy(
+            session,
+            source,
+            {**payload, "title": "Python Backend Developer"},
+            now=NOW,
+        )
         session.commit()
 
-        assert first.posting.id == second.posting.id
+        assert first.posting.id == second.posting.id == third.posting.id
+        assert first.modified is False
         assert second.created is False
+        assert second.modified is True
+        assert third.created is False
+        assert third.modified is False
         assert second.posting.title == "Python Backend Developer"
         stored = session.scalar(
             select(JobPosting).where(JobPosting.source_id == source.id)
