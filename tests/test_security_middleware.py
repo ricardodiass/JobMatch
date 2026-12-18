@@ -73,7 +73,10 @@ def test_stale_csrf_cookie_is_rotated_after_signing_secret_changes() -> None:
     current_client = _app(
         Settings(app_env="development", csrf_secret_key="current-process-secret")
     )
-    current_client.cookies.set("jobmatch_csrf", stale_token)
+    current_client.cookies.clear()
+    current_client.cookies.set(
+        "jobmatch_csrf", stale_token, domain="testserver.local", path="/"
+    )
 
     rejected_stale_post = current_client.post(
         "/form",
