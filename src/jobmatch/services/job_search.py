@@ -136,11 +136,18 @@ def run_manual_search(
             for key, value in filters.items()
             if key not in {"location", "work_mode"}
         }
-        vacancies = selected_fetcher(
-            _source_policy_data(source),
-            filters=adapter_filters,
-            max_pages=max_pages,
-        )
+        fetch_options = {
+            "filters": adapter_filters,
+            "max_pages": max_pages,
+        }
+        if (
+            source_name == "Jobicy"
+            and triggered_by == "scheduled"
+            and selected_fetcher is fetch_jobicy_vacancies
+        ):
+            fetch_options["allow_partial"] = True
+        vacancies = selected_fetcher(_source_policy_data(source), **fetch_options)
+        collection_is_partial = bool(getattr(vacancies, "is_partial", False))
         vacancies = filter_vacancies(vacancies, filters)
 
         created_count = 0
@@ -150,7 +157,7 @@ def run_manual_search(
             result = upsert_vacancy(session, source, vacancy, now=current_time)
             if result.created:
                 created_count += 1
-            else:
+            elif result.modified:
                 updated_count += 1
 
             canonical_posting = result.posting
@@ -178,7 +185,12 @@ def run_manual_search(
         stored_run = session.get(SearchRun, run_id)
         if stored_run is None:
             raise RuntimeError("O registro da execução de busca desapareceu.")
-        stored_run.status = "completed"
+        stored_run.status = "partial" if collection_is_partial else "completed"
+        if collection_is_partial:
+            stored_run.error_message = (
+                "Coleta parcial: limite de páginas atingido; os anúncios recebidos "
+                "foram preservados e a próxima execução poderá continuar a atualização."
+            )
         stored_run.records_received = len(vacancies)
         stored_run.postings_created = created_count
         stored_run.postings_updated = updated_count

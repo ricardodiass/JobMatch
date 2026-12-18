@@ -73,6 +73,39 @@ templates = Jinja2Templates(
 STALE_UNAPPROVED_PROFILE_SUMMARY = "Perfil profissional ainda não aprovado."
 
 
+def _posting_freshness_metadata(posting: JobPosting, *, now: datetime) -> dict[str, str | int]:
+    """Separate publication age, first discovery and last source observation."""
+    first_seen = posting.first_seen_at
+    published_at = posting.published_at
+    last_seen = posting.last_seen_at
+    values = (first_seen, published_at, last_seen)
+    normalized = []
+    for value in values:
+        if value is None:
+            normalized.append(None)
+        elif value.tzinfo is None:
+            normalized.append(value.replace(tzinfo=UTC))
+        else:
+            normalized.append(value.astimezone(UTC))
+    first_seen, published_at, last_seen = normalized
+    current_time = now.astimezone(UTC) if now.tzinfo else now.replace(tzinfo=UTC)
+
+    discovery_days = max(0, (current_time - first_seen).days)
+    age_reference = published_at or first_seen
+    publication_age_days = max(0, (current_time - age_reference).days)
+    unseen_days = max(0, (current_time - last_seen).days)
+
+    return {
+        "discovery_label": (
+            "Recém-descoberta" if discovery_days <= 7 else "Já conhecida"
+        ),
+        "age_label": (
+            "Anúncio antigo" if publication_age_days >= 30 else "Anúncio recente"
+        ),
+        "unseen_days": unseen_days,
+    }
+
+
 def _latest_profile(db: Session) -> Profile | None:
     return db.scalar(select(Profile).order_by(Profile.id.desc()).limit(1))
 
@@ -171,6 +204,7 @@ def _dashboard_live_context(db: Session) -> dict:
     profile_saved = profile is not None
     profile_approved = profile_saved and profile.review_status == "approved"
     sources_ready = collectable_source_count > 0
+    automation_sources_ready = bool(searchable_sources)
     jobicy_source_ready = (
         jobicy_source is not None and _source_is_collectable(jobicy_source)
     )
@@ -215,6 +249,7 @@ def _dashboard_live_context(db: Session) -> dict:
         "searchable_sources": searchable_sources,
         "jobicy_source": jobicy_source,
         "jobicy_source_ready": jobicy_source_ready,
+        "automation_sources_ready": automation_sources_ready,
         "status_check_ready": status_check_ready,
         "availability_status_counts": availability_status_counts,
         "availability_next_check_at": availability_next_check_at,
@@ -244,7 +279,12 @@ def _recent_unique_scheduled_runs(
         parameters = run.query_parameters or {}
         raw_keyword = parameters.get("tag") if isinstance(parameters, dict) else None
         keyword = " ".join(str(raw_keyword or "").split())
-        key = keyword.casefold() if keyword else f"run:{run.id}"
+        source_name = str(parameters.get("source_name") or "Fonte")
+        key = (
+            f"{source_name.casefold()}:{keyword.casefold()}"
+            if keyword
+            else f"run:{run.id}"
+        )
         if key in seen_keywords:
             continue
         seen_keywords.add(key)
@@ -1028,7 +1068,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
                     JobPosting.last_seen_at <= run.finished_at,
                 )
                 for run in batch_runs
-                if run.status == "completed"
+                if run.status in {"completed", "partial"}
                 and run.source_id is not None
                 and run.started_at is not None
                 and run.finished_at is not None
@@ -1037,7 +1077,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
                 match_query = match_query.where(or_(*batch_windows))
             else:
                 match_query = match_query.where(JobPosting.id == -1)
-        elif search_run is not None and search_run.status == "completed":
+        elif search_run is not None and search_run.status in {"completed", "partial"}:
             match_query = match_query.where(
                 JobPosting.source_id == search_run.source_id,
                 JobPosting.last_seen_at >= search_run.started_at,
@@ -1048,15 +1088,17 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             .order_by(JobMatchResult.score.desc(), JobPosting.published_at.desc())
             .limit(100)
         ).all()
-        match_rows = [
-            {
-                "result": result,
-                "posting": posting,
-                "source": source,
-                "application": applications_by_posting.get(posting.id),
-            }
-            for result, posting, source in rows
-        ]
+        current_time = datetime.now(UTC)
+        for result, posting, source in rows:
+            match_rows.append(
+                {
+                    "result": result,
+                    "posting": posting,
+                    "source": source,
+                    "application": applications_by_posting.get(posting.id),
+                    **_posting_freshness_metadata(posting, now=current_time),
+                }
+            )
 
     latest_run = db.scalar(
         select(SearchRun).order_by(SearchRun.created_at.desc()).limit(1)
@@ -1296,12 +1338,19 @@ def update_automation_settings(
             success=False,
         )
 
-    source = db.scalar(select(JobSource).where(JobSource.name == "Jobicy"))
-    if source is None or not _source_is_collectable(source):
+    approved_automation_sources = [
+        source
+        for source in db.scalars(select(JobSource)).all()
+        if source.name in SOURCE_FETCHERS and _source_is_collectable(source)
+    ]
+    if not approved_automation_sources:
         db.rollback()
         return _automation_response(
             request,
-            message="A fonte Jobicy precisa estar aprovada e habilitada em Fontes.",
+            message=(
+                "Aprove e habilite ao menos uma fonte com integração automática "
+                "na seção Fontes."
+            ),
             enabled=automation.enabled,
             keywords=list(automation.keywords or []),
             success=False,

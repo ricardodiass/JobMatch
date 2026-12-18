@@ -50,6 +50,12 @@ class JobicyPaginationLimitError(JobicyAPIError):
     """Raised instead of silently returning an incomplete cursor traversal."""
 
 
+class JobicyPartialResults(list[dict[str, Any]]):
+    """A bounded page set explicitly marked as incomplete for scheduled collection."""
+
+    is_partial = True
+
+
 def _validate_source(source: Mapping[str, Any]) -> None:
     ensure_source_collection_allowed(dict(source))
     configured_url = str(source.get("base_url") or "").rstrip("/")
@@ -234,6 +240,7 @@ def fetch_jobicy_vacancies(
     max_pages: int = 5,
     client: httpx.Client | None = None,
     sleeper: Callable[[float], None] = sleep_seconds,
+    allow_partial: bool = False,
 ) -> list[dict[str, Any]]:
     """Fetch and normalize Jobicy listings after the source compliance gate.
 
@@ -367,6 +374,8 @@ def fetch_jobicy_vacancies(
             seen_cursors.add(next_cursor)
             cursor = next_cursor
 
+        if allow_partial:
+            return JobicyPartialResults(results)
         raise JobicyPaginationLimitError(
             "Limite de páginas atingido; a coleta foi interrompida para evitar "
             "resultado parcial."

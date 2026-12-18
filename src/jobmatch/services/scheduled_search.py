@@ -1,4 +1,4 @@
-"""Execute one auditable automatic Jobicy search pass per hour."""
+"""Execute auditable automatic searches across every approved source."""
 
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from jobmatch.config import settings
 from jobmatch.database import SessionLocal
 from jobmatch.models import AutomationSettings, JobSource, Profile, SearchRun
-from jobmatch.services.job_search import run_manual_search
+from jobmatch.services.job_search import SOURCE_FETCHERS, run_manual_search
 from jobmatch.services.source_policy import (
     CollectionBlockedError,
     ensure_source_collection_allowed,
@@ -25,7 +25,7 @@ MAX_KEYWORDS = 6
 
 
 def normalize_automation_keywords(values: list[str]) -> list[str]:
-    """Normalize and validate the bounded list of scheduled Jobicy query terms."""
+    """Normalize and validate the bounded list of scheduled query terms."""
     normalized: list[str] = []
     seen: set[str] = set()
     for raw_value in values:
@@ -114,21 +114,30 @@ def run_scheduled_search_cycle(
             session.commit()
             return "blocked"
 
-        source = session.scalar(select(JobSource).where(JobSource.name == "Jobicy"))
-        if source is None:
-            automation.last_run_status = "blocked"
-            automation.last_run_summary = "Fonte Jobicy não cadastrada."
-            session.commit()
-            return "blocked"
+        sources = [
+            source
+            for source in session.scalars(select(JobSource).order_by(JobSource.name)).all()
+            if source.name in SOURCE_FETCHERS
+        ]
+        eligible_sources: list[JobSource] = []
+        blocked_sources: list[str] = []
+        for source in sources:
+            try:
+                ensure_source_collection_allowed(
+                    _source_policy_data(source),
+                    now=current_time,
+                )
+            except CollectionBlockedError as exc:
+                blocked_sources.append(str(exc)[:180])
+                continue
+            eligible_sources.append(source)
 
-        try:
-            ensure_source_collection_allowed(
-                _source_policy_data(source),
-                now=current_time,
-            )
-        except CollectionBlockedError as exc:
+        if not eligible_sources:
             automation.last_run_status = "blocked"
-            automation.last_run_summary = str(exc)[:1000]
+            automation.last_run_summary = (
+                "Nenhuma fonte integrada está aprovada, habilitada e com revisão válida. "
+                + " | ".join(blocked_sources[:4])
+            )[:2000]
             session.commit()
             return "blocked"
 
@@ -169,38 +178,47 @@ def run_scheduled_search_cycle(
 
         successful_runs = 0
         failed_runs = 0
+        partial_runs = 0
         received = 0
         created = 0
         updated = 0
         failures: list[str] = []
 
-        for index, keyword in enumerate(keywords):
-            if index:
-                sleeper(1.0)
-            try:
-                run = search_runner(
-                    session,
-                    profile_path=current_profile_path,
-                    filters={"tag": keyword, "order": "match"},
-                    max_pages=AUTOMATED_MAX_PAGES,
-                    now=current_time,
-                    triggered_by="scheduled",
-                )
-                successful_runs += 1
-                received += run.records_received
-                created += run.postings_created
-                updated += run.postings_updated
-            except Exception as exc:
-                session.rollback()
-                failed_runs += 1
-                failures.append(f"{keyword}: {str(exc)[:180]}")
+        total_queries = len(eligible_sources) * len(keywords)
+        query_index = 0
+        for source in eligible_sources:
+            source_max_pages = AUTOMATED_MAX_PAGES if source.name == "Jobicy" else 1
+            for keyword in keywords:
+                if query_index:
+                    sleeper(1.0)
+                query_index += 1
+                try:
+                    run = search_runner(
+                        session,
+                        profile_path=current_profile_path,
+                        filters={"tag": keyword, "order": "match"},
+                        source_name=source.name,
+                        max_pages=source_max_pages,
+                        now=current_time,
+                        triggered_by="scheduled",
+                    )
+                    successful_runs += 1
+                    if getattr(run, "status", "completed") == "partial":
+                        partial_runs += 1
+                    received += run.records_received
+                    created += run.postings_created
+                    updated += run.postings_updated
+                except Exception as exc:
+                    session.rollback()
+                    failed_runs += 1
+                    failures.append(f"{source.name}/{keyword}: {str(exc)[:160]}")
 
         automation = session.get(AutomationSettings, AUTOMATION_SETTINGS_ID)
         if automation is None:
             session.rollback()
             return "settings_missing"
 
-        if failed_runs == 0:
+        if failed_runs == 0 and partial_runs == 0:
             automation.last_run_status = "completed"
         elif successful_runs:
             automation.last_run_status = "partial"
@@ -208,9 +226,10 @@ def run_scheduled_search_cycle(
             automation.last_run_status = "failed"
 
         summary = (
-            f"{successful_runs}/{len(keywords)} consultas concluídas; "
+            f"{successful_runs}/{total_queries} consultas concluídas em "
+            f"{len(eligible_sources)} fonte(s); "
             f"{received} anúncios recebidos; {created} novos; {updated} atualizados; "
-            f"{failed_runs} falha(s)."
+            f"{partial_runs} coleta(s) parcial(is); {failed_runs} falha(s)."
         )
         if failures:
             summary = f"{summary} " + " | ".join(failures)

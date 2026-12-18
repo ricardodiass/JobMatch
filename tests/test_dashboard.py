@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 
 import yaml
 from fastapi.testclient import TestClient
@@ -17,7 +18,9 @@ from jobmatch.models import (
     JobSource,
     Profile,
     SearchBatch,
+    SearchRun,
 )
+from jobmatch.web.routes import _posting_freshness_metadata
 
 
 def test_dashboard_page_renders() -> None:
@@ -247,6 +250,12 @@ def test_dashboard_offers_all_approved_sources_option() -> None:
                 "https://remoteok.com",
                 "https://remoteok.com/api",
             ),
+            (
+                "We Work Remotely",
+                "rss",
+                "https://weworkremotely.com",
+                "https://weworkremotely.com/categories/remote-devops-sysadmin-jobs.rss",
+            ),
         ]:
             session.add(
                 JobSource(
@@ -262,8 +271,10 @@ def test_dashboard_offers_all_approved_sources_option() -> None:
                     robots_checked_path=target,
                     terms_reviewed_at=checked_at,
                     last_compliance_check_at=checked_at,
-                    compliance_status="approved",
-                    enabled=True,
+                    compliance_status=(
+                        "pending_robots_review" if name == "Jobicy" else "approved"
+                    ),
+                    enabled=name != "Jobicy",
                 )
             )
         session.commit()
@@ -282,6 +293,8 @@ def test_dashboard_offers_all_approved_sources_option() -> None:
 
     assert response.status_code == 200
     assert "Todas as fontes aprovadas" in response.text
+    assert "FONTES NÃO LIBERADAS" not in response.text
+    assert "Nenhuma fonte integrada está pronta" not in response.text
     assert 'value="__all__"' in response.text
     assert 'data-manual-search-form' in response.text
     assert 'data-search-primary' in response.text
@@ -981,3 +994,116 @@ def test_dashboard_clears_stale_unapproved_profile_block_after_profile_approval(
     assert "Perfil profissional ainda não aprovado" not in response.text
     assert "Aguardando próximo ciclo" in response.text
     assert "Bloqueado por pré-requisito" not in response.text
+
+
+
+def test_dashboard_includes_vacancies_from_partial_search_run() -> None:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    test_session = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    started_at = datetime(2026, 12, 18, 12, 0, tzinfo=UTC)
+    finished_at = datetime(2026, 12, 18, 12, 5, tzinfo=UTC)
+
+    with test_session() as session:
+        profile = Profile(
+            github_url="https://github.com/example",
+            career_goal="Python e infraestrutura",
+            desired_level="junior",
+            work_mode="remoto",
+            locations="Brasília - DF",
+            priorities="Python Linux",
+            resume_original_name="cv.pdf",
+            resume_stored_name="cv.pdf",
+            review_status="approved",
+        )
+        source = JobSource(
+            name="Jobicy",
+            access_method="api",
+            base_url="https://jobicy.com/api/jobs",
+            documentation_url="https://jobicy.com/jobs-rss-feed",
+            terms_url="https://jobicy.com/jobs-rss-feed#fair-use",
+            robots_url="https://jobicy.com/robots.txt",
+            robots_target_url="https://jobicy.com/api/jobs",
+            compliance_status="pending_robots_review",
+            enabled=False,
+        )
+        session.add_all([profile, source])
+        session.flush()
+        posting = JobPosting(
+            source_id=source.id,
+            external_id="partial-opening",
+            duplicate_fingerprint="c" * 64,
+            title="Vaga preservada em coleta parcial",
+            company_name="Example",
+            description="Anúncio recebido antes do limite de paginação.",
+            job_url="https://jobicy.com/jobs/partial-opening",
+            first_seen_at=started_at,
+            last_seen_at=finished_at,
+            availability_status="unknown",
+        )
+        session.add(posting)
+        session.flush()
+        session.add(
+            JobMatchResult(
+                profile_id=profile.id,
+                job_posting_id=posting.id,
+                score=Decimal("88"),
+                criterion_scores={},
+                requirements_met=["Python"],
+                requirements_missing=["Kubernetes"],
+                activity_keywords_matched=[],
+                activity_keywords_missing=[],
+                explanation="Compatibilidade preservada durante uma coleta parcial.",
+            )
+        )
+        run = SearchRun(
+            source_id=source.id,
+            triggered_by="manual",
+            status="partial",
+            query_parameters={"tag": "python", "source_name": "Jobicy"},
+            records_received=1,
+            postings_created=1,
+            started_at=started_at,
+            finished_at=finished_at,
+        )
+        session.add(run)
+        session.commit()
+        run_id = run.id
+
+    def override_get_db():
+        with test_session() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as client:
+            response = client.get(f"/dashboard?search_run_id={run_id}")
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        engine.dispose()
+
+    assert response.status_code == 200
+    assert "Vaga preservada em coleta parcial" in response.text
+    assert "Compatibilidade preservada durante uma coleta parcial." in response.text
+
+
+
+def test_posting_freshness_separates_discovery_from_publication_age() -> None:
+    now = datetime(2026, 12, 18, 12, 0, tzinfo=UTC)
+    posting = SimpleNamespace(
+        first_seen_at=now - timedelta(days=1),
+        published_at=now - timedelta(days=40),
+        last_seen_at=now - timedelta(days=1),
+    )
+
+    freshness = _posting_freshness_metadata(posting, now=now)
+
+    assert freshness == {
+        "discovery_label": "Recém-descoberta",
+        "age_label": "Anúncio antigo",
+        "unseen_days": 1,
+    }

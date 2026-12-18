@@ -151,9 +151,7 @@
           <label class="search-source-field" for="manual-search-source">
             <span>Onde pesquisar?</span>
             <select id="manual-search-source" name="source_name" required>
-              {% if searchable_sources|length > 1 %}
-                <option value="__all__" {% if selected_search_filters.get('source_name') == '__all__' %}selected{% endif %}>Todas as fontes aprovadas</option>
-              {% endif %}
+              <option value="__all__" {% if selected_search_filters.get('source_name') == '__all__' %}selected{% endif %}>Todas as fontes aprovadas</option>
               {% for source in searchable_sources %}
                 <option value="{{ source.name }}" {% if selected_search_filters.get('source_name', 'Jobicy') == source.name %}selected{% endif %}>{{ source.name }}</option>
               {% endfor %}
@@ -283,13 +281,13 @@
           <span aria-hidden="true">↗</span>
         </a>
       </aside>
-    {% elif not jobicy_source_ready %}
+    {% elif not automation_sources_ready %}
       <aside class="automation-prerequisite-card automation-prerequisite-warning" role="status" aria-labelledby="automation-prerequisite-title">
         <span class="automation-prerequisite-icon" aria-hidden="true">!</span>
         <div class="automation-prerequisite-copy">
-          <span class="automation-prerequisite-kicker">FONTE NÃO LIBERADA</span>
-          <strong id="automation-prerequisite-title">A fonte Jobicy ainda não está pronta</strong>
-          <p>Conclua a revisão de conformidade e habilite a fonte para permitir novas pesquisas automáticas.</p>
+          <span class="automation-prerequisite-kicker">FONTES NÃO LIBERADAS</span>
+          <strong id="automation-prerequisite-title">Nenhuma fonte integrada está pronta</strong>
+          <p>Aprove e habilite ao menos uma fonte com integração automática na seção Fontes para liberar novas pesquisas.</p>
         </div>
         <a class="automation-prerequisite-action" href="/sources">
           Revisar fontes <span aria-hidden="true">↗</span>
@@ -354,7 +352,7 @@
           name="action"
           value="enable"
           data-automation-enable
-          {% if not profile_approved or not jobicy_source_ready %}disabled{% endif %}
+          {% if not profile_approved or not automation_sources_ready %}disabled{% endif %}
         >{% if automation_settings.enabled %}Salvar termos e manter ativa{% else %}Ativar pesquisa automática ↗{% endif %}</button>
         <button
           class="button-secondary"
@@ -368,13 +366,17 @@
       </div>
       <div class="notice" data-automation-feedback role="status" aria-live="polite" hidden></div>
     </form>
-    <p class="automation-footnote">A automação roda enquanto o JobMatch estiver aberto. Ela não executa pesquisas se o perfil ou a fonte perderem aprovação. A primeira coleta automática não substitui a busca manual de teste.</p>
+    <p class="automation-footnote">A automação roda enquanto o JobMatch estiver aberto e consulta todas as fontes integradas que estiverem aprovadas e habilitadas. A primeira coleta automática não substitui a busca manual de teste.</p>
   </article>
 
   {% include "partials/dashboard_availability_live.html" %}
   {% include "partials/automation_history.html" %}</section>
 
 <section class="matches-section" id="matches">
+  <p class="matches-freshness-note">
+    A data de publicação e a última aparição na fonte são informações distintas.
+    Um anúncio sem nova aparição pode continuar válido; o JobMatch não o encerra automaticamente.
+  </p>
   <div class="matches-heading">
     <div>
       <span class="section-kicker">🎯 MATCHING</span>
@@ -484,7 +486,13 @@
                   {% if item.posting.salary_max is not none %}{{ item.posting.salary_currency or 'BRL' }} {{ "%.0f"|format(item.posting.salary_max) }}{% endif %}
                 </span>
               {% endif %}
-              {% if item.posting.published_at %}<span><i aria-hidden="true">◷</i>{{ item.posting.published_at.strftime('%d/%m/%Y') }}</span>{% endif %}
+              {% if item.posting.published_at %}<span><i aria-hidden="true">◷</i>Publicado em {{ item.posting.published_at.strftime('%d/%m/%Y') }}</span>{% endif %}
+              <span class="match-age-indicator">{{ item.discovery_label }}</span>
+              <span class="match-age-indicator">{{ item.age_label }}</span>
+              <span title="Última vez em que o anúncio foi recebido da fonte">
+                Última aparição: {{ item.posting.last_seen_at.strftime('%d/%m/%Y') }}
+                {% if item.unseen_days > 0 %}· há {{ item.unseen_days }} dia(s){% endif %}
+              </span>
               {% set job_types = item.posting.raw_payload.get('jobType', []) if item.posting.raw_payload else [] %}
               {% if job_types %}
                 {% if job_types is string %}
