@@ -8,10 +8,8 @@ import shutil
 import sqlite3
 import sys
 import uuid
-from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -421,16 +419,20 @@ def _install_staged_private_files(
     target_private: Path,
 ) -> list[Path]:
     installed: list[Path] = []
-    for item in staging.iterdir():
-        destination = target_private / item.name
-        if destination.exists():
-            raise MigrationError(
-                f"Arquivo já existe no volume privado de destino: {destination.name}"
-            )
-        os.replace(item, destination)
-        installed.append(destination)
-    _secure_tree(target_private)
-    return installed
+    try:
+        for item in staging.iterdir():
+            destination = target_private / item.name
+            if destination.exists():
+                raise MigrationError(
+                    f"Arquivo já existe no volume privado de destino: {destination.name}"
+                )
+            os.replace(item, destination)
+            installed.append(destination)
+        _secure_tree(target_private)
+        return installed
+    except Exception:
+        _remove_installed_files(installed)
+        raise
 
 
 def _remove_installed_files(paths: list[Path]) -> None:
@@ -510,17 +512,40 @@ def _parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = _parse_args()
-    source_sqlite = args.sqlite.expanduser().resolve()
-    source_private = args.private_dir.expanduser().resolve()
-    target_private = args.target_private_dir.expanduser().resolve()
-    backup_root = args.backup_dir.expanduser().resolve()
+    source_sqlite_input = args.sqlite.expanduser()
+    source_private_input = args.private_dir.expanduser()
+    target_private_input = args.target_private_dir.expanduser()
+    backup_root_input = args.backup_dir.expanduser()
+    if source_sqlite_input.is_symlink() or source_private_input.is_symlink():
+        raise MigrationError("O banco ou o diretório privado de origem não pode ser symlink.")
+
+    source_sqlite = source_sqlite_input.resolve()
+    source_private = source_private_input.resolve()
+    target_private = target_private_input.resolve()
+    backup_root = backup_root_input.resolve()
     database_url = str(args.target_url).strip()
     project_root = Path(__file__).resolve().parents[1]
 
     if not source_sqlite.is_file():
         raise MigrationError("O arquivo SQLite de origem não foi encontrado.")
-    if source_sqlite.is_symlink() or not source_private.is_dir():
-        raise MigrationError("O banco ou o diretório privado de origem é inválido.")
+    if not source_private.is_dir():
+        raise MigrationError("O diretório privado de origem não foi encontrado.")
+    if target_private.is_symlink() or backup_root.is_symlink():
+        raise MigrationError("O destino de arquivos ou backup não pode ser symlink.")
+
+    def overlaps(first: Path, second: Path) -> bool:
+        return first == second or first in second.parents or second in first.parents
+
+    if overlaps(source_private, target_private):
+        raise MigrationError(
+            "A origem e o destino dos arquivos privados precisam ser diretórios distintos."
+        )
+    if overlaps(source_private, backup_root) or overlaps(target_private, backup_root):
+        raise MigrationError(
+            "O diretório de backup deve ficar fora das árvores de dados de origem e destino."
+        )
+    if source_sqlite == target_private or source_sqlite in target_private.parents:
+        raise MigrationError("O arquivo SQLite não pode ficar dentro do volume de destino.")
     if not database_url:
         raise MigrationError("Informe --target-url ou configure DATABASE_URL.")
     if not database_url.startswith(("postgresql://", "postgresql+psycopg://")):
