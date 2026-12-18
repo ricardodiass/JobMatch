@@ -1,13 +1,13 @@
 """Run one daily, opt-in Jobicy availability refresh with an atomic database claim."""
 
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from jobmatch.database import SessionLocal
-from jobmatch.models import AutomationSettings, JobSource
+from jobmatch.models import AvailabilityCheckRun, AutomationSettings, JobSource
 from jobmatch.services.jobicy_status_sync import (
     ensure_jobicy_status_collection_allowed,
     refresh_jobicy_availability,
@@ -23,7 +23,7 @@ def run_scheduled_availability_cycle(
     *,
     session_factory: sessionmaker[Session] = SessionLocal,
     now: datetime | None = None,
-    refresh_runner=refresh_jobicy_availability,
+    refresh_runner: Callable[..., AvailabilityCheckRun] = refresh_jobicy_availability,
 ) -> str:
     """Refresh stored Jobicy vacancy status no more than once every 24 hours.
 
