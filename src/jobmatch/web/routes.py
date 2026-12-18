@@ -518,6 +518,28 @@ def restart_profile_workflow(db: Session = Depends(get_db)) -> RedirectResponse:
     return RedirectResponse(url="/", status_code=303)
 
 
+@router.post("/profile/back")
+def go_to_previous_profile_step(
+    previous: str = Form(...),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    """Return to a previously completed wizard step without discarding its data."""
+    profile = _latest_profile(db)
+    if profile is None:
+        return RedirectResponse(url="/", status_code=303)
+    previous_status = {
+        "upload": "awaiting_upload",
+        "github": "awaiting_github",
+        "preferences": "awaiting_preferences",
+    }
+    status = previous_status.get(previous)
+    if status is None:
+        return RedirectResponse(url="/", status_code=303)
+    profile.review_status = status
+    db.commit()
+    return RedirectResponse(url="/", status_code=303)
+
+
 @router.post("/profile", response_class=HTMLResponse)
 async def save_profile(
     request: Request,
