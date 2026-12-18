@@ -151,9 +151,7 @@
           <label class="search-source-field" for="manual-search-source">
             <span>Onde pesquisar?</span>
             <select id="manual-search-source" name="source_name" required>
-              {% if searchable_sources|length > 1 %}
-                <option value="__all__" {% if selected_search_filters.get('source_name') == '__all__' %}selected{% endif %}>Todas as fontes aprovadas</option>
-              {% endif %}
+              <option value="__all__" {% if selected_search_filters.get('source_name') == '__all__' %}selected{% endif %}>Todas as fontes aprovadas</option>
               {% for source in searchable_sources %}
                 <option value="{{ source.name }}" {% if selected_search_filters.get('source_name', 'Jobicy') == source.name %}selected{% endif %}>{{ source.name }}</option>
               {% endfor %}
