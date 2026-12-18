@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 
 import yaml
 from fastapi.testclient import TestClient
@@ -10,6 +11,7 @@ from sqlalchemy.pool import StaticPool
 from jobmatch.config import settings
 from jobmatch.database import Base, get_db
 from jobmatch.main import app
+from jobmatch.web.routes import _posting_freshness_metadata
 from jobmatch.models import (
     AutomationSettings,
     JobMatchResult,
@@ -1087,3 +1089,21 @@ def test_dashboard_includes_vacancies_from_partial_search_run() -> None:
     assert response.status_code == 200
     assert "Vaga preservada em coleta parcial" in response.text
     assert "Compatibilidade preservada durante uma coleta parcial." in response.text
+
+
+
+def test_posting_freshness_separates_discovery_from_publication_age() -> None:
+    now = datetime(2026, 12, 18, 12, 0, tzinfo=UTC)
+    posting = SimpleNamespace(
+        first_seen_at=now - timedelta(days=1),
+        published_at=now - timedelta(days=40),
+        last_seen_at=now - timedelta(days=1),
+    )
+
+    freshness = _posting_freshness_metadata(posting, now=now)
+
+    assert freshness == {
+        "discovery_label": "Recém-descoberta",
+        "age_label": "Anúncio antigo",
+        "unseen_days": 1,
+    }
