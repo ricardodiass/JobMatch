@@ -2,7 +2,7 @@
 <div
   id="dashboard-automatic-search-live"
   data-dashboard-live-fragment
-  data-live-signature="{{ automation_settings.enabled }}:{{ automation_settings.last_run_at.isoformat() if automation_settings.last_run_at else 'never' }}:{{ automation_settings.last_run_status }}:{{ profile_approved }}:{{ jobicy_source_ready }}:{{ automation_next_run_at or 'first-run' }}"
+  data-live-signature="{{ automation_settings.enabled }}:{{ automation_settings.last_run_at.isoformat() if automation_settings.last_run_at else 'never' }}:{{ automation_settings.last_run_status }}:{{ profile_approved }}:{{ automation_sources_ready }}:{{ automation_next_run_at or 'first-run' }}"
 >
   {% if not profile_approved %}
     <div class="availability-countdown availability-countdown-blocked">
@@ -10,17 +10,17 @@
       <div class="availability-countdown-copy">
         <span>PRÓXIMA PESQUISA AUTOMÁTICA</span>
         <strong>Aguardando aprovação do perfil</strong>
-        <small>O contador começa quando o perfil estiver aprovado e a fonte Jobicy estiver liberada.</small>
+        <small>O contador começa quando o perfil estiver aprovado e houver ao menos uma fonte integrada liberada.</small>
       </div>
       <span class="availability-countdown-state">BLOQUEADA</span>
     </div>
-  {% elif not jobicy_source_ready %}
+  {% elif not automation_sources_ready %}
     <div class="availability-countdown availability-countdown-blocked">
       <span class="availability-countdown-symbol" aria-hidden="true">!</span>
       <div class="availability-countdown-copy">
         <span>PRÓXIMA PESQUISA AUTOMÁTICA</span>
-        <strong>Aguardando liberação da Jobicy</strong>
-        <small>Conclua a revisão da fonte e as verificações técnicas na seção Fontes.</small>
+        <strong>Aguardando liberação de uma fonte</strong>
+        <small>Aprove e habilite ao menos uma fonte integrada na seção Fontes.</small>
       </div>
       <span class="availability-countdown-state">BLOQUEADA</span>
     </div>
