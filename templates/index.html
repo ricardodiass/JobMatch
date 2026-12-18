@@ -88,20 +88,23 @@
       </li>
     </ol>
 
-    <form action="/profile" method="post" enctype="multipart/form-data" data-profile-form novalidate>
+    <form action="/profile" method="post" enctype="multipart/form-data" data-profile-form data-has-existing-resume="{{ 'true' if has_existing_resume else 'false' }}" novalidate>
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <fieldset class="profile-step-panel" data-step-panel="0">
         <legend class="step-legend">Currículo e projetos</legend>
         <p class="step-intro">Envie seu currículo para identificar as informações que ajudam a comparar seu perfil com as oportunidades.</p>
         <div class="profile-upload-summary">
           <span class="profile-upload-summary-icon" aria-hidden="true">↥</span>
-          <div><strong>Um arquivo para começar</strong><small>PDF ou DOCX · até 10 MB · processamento no ambiente local</small></div>
-          <span class="profile-upload-summary-badge">OBRIGATÓRIO</span>
+          <div>
+            <strong>{% if has_existing_resume %}Currículo já salvo{% else %}Um arquivo para começar{% endif %}</strong>
+            <small>{% if has_existing_resume %}{{ profile.resume_original_name }} · deixe sem arquivo novo para manter o atual{% else %}PDF ou DOCX · até 10 MB · processamento no ambiente local{% endif %}</small>
+          </div>
+          <span class="profile-upload-summary-badge">{% if has_existing_resume %}OPCIONAL{% else %}OBRIGATÓRIO{% endif %}</span>
         </div>
         <div class="field field-full">
-          <label for="resume">Currículo <span class="required-label">obrigatório</span></label>
+          <label for="resume">Currículo <span class="required-label">{% if has_existing_resume %}opcional{% else %}obrigatório{% endif %}</span></label>
           <div class="upload-wrap">
-            <input id="resume" name="resume" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required class="upload-input" aria-describedby="resume-help resume-error" data-resume-input>
+            <input id="resume" name="resume" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" {% if not has_existing_resume %}required{% endif %} class="upload-input" aria-describedby="resume-help resume-error" data-resume-input>
             <label class="upload-dropzone" for="resume" data-dropzone>
               <span class="upload-symbol" aria-hidden="true">↑</span>
               <span class="upload-copy"><strong>Escolha um arquivo ou arraste até aqui</strong><small>PDF ou DOCX · máximo de 10 MB</small></span>
@@ -112,7 +115,7 @@
               <button class="file-remove" type="button" data-clear-file>Remover</button>
             </div>
           </div>
-          <small id="resume-help" class="field-help">O currículo é processado localmente. O arquivo não será enviado ao GitHub.</small>
+          <small id="resume-help" class="field-help">{% if has_existing_resume %}Seu currículo atual será mantido. Selecione outro arquivo somente se quiser substituí-lo.{% else %}O currículo é obrigatório no primeiro cadastro e será processado localmente. O arquivo não será enviado ao GitHub.{% endif %}</small>
           <span id="resume-error" class="field-error" role="alert" hidden></span>
         </div>
 
