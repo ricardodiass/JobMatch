@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from urllib.parse import unquote
 
 import pytest
 from fastapi.testclient import TestClient
@@ -391,7 +392,7 @@ def test_daily_availability_automation_can_be_enabled_and_paused(
     )
     assert enabled.status_code == 303
     assert "availability_automation_message=" in enabled.headers["location"]
-    assert "primeira consulta foi agendada para agora" in enabled.headers["location"]
+    assert "primeira consulta foi agendada para agora" in unquote(enabled.headers["location"])
     assert len(scheduler.calls) == 1
     scheduled_job_id, scheduled_changes = scheduler.calls[0]
     assert scheduled_job_id == AVAILABILITY_SCHEDULER_JOB_ID
