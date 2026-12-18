@@ -332,8 +332,8 @@
   // Existing three-step profile form and its backend contract are preserved.
   const profileForm = $("[data-profile-form]");
   const stepPanels = $$("[data-step-panel]");
-  const stepIndicators = $("[data-step-indicator]");
-  const stepAsideIndicators = $("[data-step-aside]");
+  const stepIndicators = document.querySelectorAll("[data-step-indicator]");
+  const stepAsideIndicators = document.querySelectorAll("[data-step-aside]");
   const stepCount = $("[data-step-count]");
   const profileProgressNumber = $("[data-profile-progress-number]");
   const profileProgressCaption = $("[data-profile-progress-caption]");
@@ -483,7 +483,7 @@
     return true;
   }
 
-  $("[data-step-jump]").forEach(button => button.addEventListener("click", () => {
+  document.querySelectorAll("[data-step-jump]").forEach(button => button.addEventListener("click", () => {
     const targetStep = Number(button.dataset.stepJump);
     if (Number.isInteger(targetStep) && targetStep < currentStep) {
       goToStep(targetStep);
