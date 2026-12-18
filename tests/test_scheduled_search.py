@@ -206,7 +206,7 @@ def test_automatic_search_is_blocked_when_source_is_not_approved(
         session.commit()
 
     profile_path = tmp_path / "profile.yaml"
-    profile_path.write_text("profile_status: approved\\n", encoding="utf-8")
+    profile_path.write_text("profile_status: approved\n", encoding="utf-8")
 
     def unexpected_runner(*_args, **_kwargs):
         pytest.fail("A fonte desabilitada não deve provocar consulta.")
@@ -364,7 +364,7 @@ def test_scheduled_cycle_preserves_partial_source_results_in_cycle_status(
         seed_ready_automation(session)
 
     profile_path = tmp_path / "profile.yaml"
-    profile_path.write_text("profile_status: approved\\n", encoding="utf-8")
+    profile_path.write_text("profile_status: approved\n", encoding="utf-8")
     calls = []
 
     def fake_runner(session, *, filters, **_kwargs):
