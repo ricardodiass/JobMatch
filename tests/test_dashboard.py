@@ -783,6 +783,82 @@ def test_dashboard_javascript_keeps_match_load_more_and_countdown_initialization
         response = client.get("/static/js/app.js")
 
     assert response.status_code == 200
-    assert '$$("[data-availability-countdown]").forEach(element => {' in response.text
+    assert '$("[data-availability-countdown]").forEach(element => {' in response.text
+    assert '$("[data-step-next]").forEach' in response.text
+    assert '$("button[type=\'submit\']", automationForm).forEach' in response.text
+    assert "updateSearchCountdowns();" in response.text
+    assert 'matchLoadMore?.addEventListener("click"' in response.text
     assert 'matchLoadMore?.addEventListener("click"' in response.text
     assert "updateAvailabilityCountdowns();" in response.text
+
+
+def test_dashboard_automatic_search_countdown_uses_one_hour_interval() -> None:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    test_session = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    checked_at = datetime.now(UTC) - timedelta(minutes=30)
+
+    with test_session() as session:
+        session.add(
+            Profile(
+                github_url="https://github.com/example",
+                career_goal="DevOps",
+                desired_level="junior",
+                work_mode="remoto",
+                locations="Brasília - DF",
+                priorities="Linux Python",
+                resume_original_name="cv.pdf",
+                resume_stored_name="resume.pdf",
+                review_status="approved",
+            )
+        )
+        session.add(
+            JobSource(
+                name="Jobicy",
+                access_method="api",
+                base_url="https://jobicy.com/api/jobs",
+                documentation_url="https://jobicy.com/jobs-rss-feed",
+                terms_url="https://jobicy.com/jobs-rss-feed#fair-use",
+                robots_url="https://jobicy.com/robots.txt",
+                robots_target_url="https://jobicy.com/api/jobs",
+                robots_check_status="allowed",
+                robots_checked_at=checked_at,
+                robots_checked_path="https://jobicy.com/api/jobs",
+                terms_reviewed_at=checked_at,
+                last_compliance_check_at=checked_at,
+                compliance_status="approved",
+                enabled=True,
+            )
+        )
+        session.add(
+            AutomationSettings(
+                id=1,
+                enabled=True,
+                last_run_at=checked_at,
+                last_run_status="completed",
+            )
+        )
+        session.commit()
+
+    def override_get_db():
+        with test_session() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as client:
+            response = client.get("/dashboard/live-overview")
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        engine.dispose()
+
+    expected_next_run = (checked_at + timedelta(hours=1)).isoformat(timespec="seconds")
+    assert response.status_code == 200
+    assert "data-search-countdown" in response.text
+    assert f'data-next-check-at="{expected_next_run}"' in response.text
+    assert 'data-automation-enabled="true"' in response.text
+    assert "Próxima pesquisa automática em" in response.text
