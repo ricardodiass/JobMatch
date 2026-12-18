@@ -1035,7 +1035,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
                     JobPosting.last_seen_at <= run.finished_at,
                 )
                 for run in batch_runs
-                if run.status == "completed"
+                if run.status in {"completed", "partial"}
                 and run.source_id is not None
                 and run.started_at is not None
                 and run.finished_at is not None
@@ -1044,7 +1044,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
                 match_query = match_query.where(or_(*batch_windows))
             else:
                 match_query = match_query.where(JobPosting.id == -1)
-        elif search_run is not None and search_run.status == "completed":
+        elif search_run is not None and search_run.status in {"completed", "partial"}:
             match_query = match_query.where(
                 JobPosting.source_id == search_run.source_id,
                 JobPosting.last_seen_at >= search_run.started_at,
