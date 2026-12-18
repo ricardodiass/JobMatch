@@ -17,7 +17,7 @@ AVAILABILITY_SCHEDULER_JOB_ID = "jobmatch-daily-jobicy-availability"
 def create_automation_scheduler(
     *, session_factory: sessionmaker = SessionLocal
 ) -> BackgroundScheduler:
-    """Create a single-process scheduler that checks persisted settings every minute."""
+    """Create the local search poller and the hourly availability poller."""
     scheduler = BackgroundScheduler(timezone=UTC)
     scheduler.add_job(
         run_scheduled_search_cycle,
