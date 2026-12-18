@@ -656,7 +656,7 @@
 
   // Keep the dashboard counters and availability panel synchronized with background jobs.
   let refreshDashboardOverview = null;
-  const dashboardLiveFragments = $("[data-dashboard-live-fragment]");
+  const dashboardLiveFragments = document.querySelectorAll("[data-dashboard-live-fragment]");
   if (dashboardLiveFragments.length) {
     const liveOverviewUrl = "/dashboard/live-overview";
     let dashboardRefreshInFlight = false;
