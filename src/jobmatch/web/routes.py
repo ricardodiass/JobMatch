@@ -35,6 +35,7 @@ from jobmatch.services.batch_search import run_multi_source_search
 from jobmatch.services.github_importer import import_public_github_profile
 from jobmatch.services.job_search import SOURCE_FETCHERS, run_manual_search
 from jobmatch.services.jobicy_status_sync import refresh_jobicy_availability
+from jobmatch.services.scheduled_availability import MINIMUM_AVAILABILITY_INTERVAL
 from jobmatch.services.profile_builder import build_profile_draft, serialize_profile_yaml
 from jobmatch.services.profile_feedback import build_profile_feedback
 from jobmatch.services.profile_input import (
@@ -111,6 +112,17 @@ def _dashboard_live_context(db: Session) -> dict:
         "unknown": 0,
         "total": 0,
     }
+
+    availability_next_check_at = None
+    last_availability_check_at = automation_settings.last_availability_check_at
+    if last_availability_check_at is not None:
+        if last_availability_check_at.tzinfo is None:
+            last_availability_check_at = last_availability_check_at.replace(tzinfo=UTC)
+        else:
+            last_availability_check_at = last_availability_check_at.astimezone(UTC)
+        availability_next_check_at = (
+            last_availability_check_at + MINIMUM_AVAILABILITY_INTERVAL
+        ).isoformat(timespec="seconds")
     if jobicy_source is not None:
         status_rows = db.execute(
             select(JobPosting.availability_status, func.count(JobPosting.id))
@@ -172,6 +184,7 @@ def _dashboard_live_context(db: Session) -> dict:
         "jobicy_source_ready": jobicy_source_ready,
         "status_check_ready": status_check_ready,
         "availability_status_counts": availability_status_counts,
+        "availability_next_check_at": availability_next_check_at,
         "profile_saved": profile_saved,
         "profile_approved": profile_approved,
         "sources_ready": sources_ready,
