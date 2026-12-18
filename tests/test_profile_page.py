@@ -47,6 +47,11 @@ def test_profile_setup_page_renders_guided_three_step_experience() -> None:
 
     assert response.status_code == 200
     assert 'class="profile-hero-progress"' in response.text
+    assert response.text.count('data-step-panel="') == 3
+    assert response.text.count("data-step-next") == 2
+    assert response.text.count("data-step-prev") == 2
+    assert "profile-stepper" in response.text
+    assert 'data-profile-progress-fill' in response.text
     assert 'class="profile-guide-steps"' in response.text
     assert 'data-step-aside="0"' in response.text
     assert 'data-step-aside="1"' in response.text

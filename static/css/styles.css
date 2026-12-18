@@ -2730,3 +2730,168 @@ input[type="file"]::file-selector-button { min-height: 30px; padding: 0 10px; ma
     transition: none;
   }
 }
+
+
+/* Profile page typography: keep the three-step flow, improve small-text legibility. */
+.hero-profile .eyebrow {
+  font-size: 10px;
+}
+.hero-profile .hero-copy {
+  font-size: 13px;
+}
+.profile-guide-heading .section-index {
+  font-size: 10px;
+}
+.profile-guide-tag {
+  font-size: 8px;
+}
+.form-aside.profile-guide > p {
+  font-size: 11px;
+  line-height: 1.75;
+}
+.profile-guide-step strong {
+  font-size: 10px;
+}
+.profile-guide-step small {
+  font-size: 9px;
+  line-height: 1.5;
+}
+.profile-guide-privacy strong {
+  font-size: 10px;
+}
+.profile-guide-privacy small {
+  font-size: 9px;
+  line-height: 1.65;
+}
+.profile-guide-progress {
+  font-size: 8px;
+}
+.profile-guide-progress strong {
+  font-size: 9px;
+}
+.profile-form-heading .mode-state {
+  font-size: 10px;
+}
+.profile-form-heading p {
+  font-size: 10px;
+  line-height: 1.65;
+}
+.profile-stepper .stepper-label {
+  font-size: 10px;
+}
+.profile-stepper .stepper-copy small {
+  font-size: 8px;
+}
+.profile-stepper .stepper-index {
+  font-size: 11px;
+}
+.profile-form-main .step-legend {
+  font-size: 17px;
+}
+.profile-form-main .step-intro {
+  font-size: 11px;
+  line-height: 1.7;
+}
+.profile-upload-summary strong {
+  font-size: 10px;
+}
+.profile-upload-summary small {
+  font-size: 9px;
+  line-height: 1.55;
+}
+.profile-upload-summary-badge {
+  font-size: 8px;
+}
+.profile-form-main .field label {
+  font-size: 11px;
+}
+.profile-form-main .required-label {
+  font-size: 9px;
+}
+.profile-form-main .field small,
+.profile-form-main .field-help {
+  font-size: 10px;
+  line-height: 1.65;
+}
+.profile-form-main .field-error {
+  font-size: 10px;
+}
+.profile-form-main .upload-copy strong {
+  font-size: 11px;
+}
+.profile-form-main .upload-copy small {
+  font-size: 10px !important;
+}
+.profile-form-main .upload-action {
+  font-size: 10px;
+}
+.profile-form-main .file-name {
+  font-size: 11px;
+}
+.profile-form-main .file-size {
+  font-size: 10px;
+}
+.profile-extraction-grid strong {
+  font-size: 9px;
+}
+.profile-extraction-grid small {
+  font-size: 8px;
+  line-height: 1.55;
+}
+.profile-privacy-note strong,
+.profile-final-note strong {
+  font-size: 10px;
+}
+.profile-privacy-note p,
+.profile-final-note p {
+  font-size: 10px;
+  line-height: 1.7;
+}
+.profile-form-main .suggestion-chip {
+  font-size: 9px;
+}
+.profile-form-main .draft-status,
+.profile-form-main .text-button {
+  font-size: 10px;
+}
+.profile-form-main .counter-line {
+  font-size: 10px;
+}
+.profile-next-step .next-step-copy p {
+  font-size: 11px;
+  line-height: 1.65;
+}
+.profile-next-actions .status-pill {
+  font-size: 9px;
+}
+
+@media (max-width: 600px) {
+  .profile-stepper .stepper-label {
+    font-size: 9px;
+  }
+  .profile-stepper .stepper-copy small {
+    display: none;
+  }
+  .profile-form-main .step-intro {
+    font-size: 11px;
+  }
+  .profile-form-main .field label {
+    font-size: 11px;
+  }
+  .profile-form-main .field small,
+  .profile-form-main .field-help {
+    font-size: 10px;
+  }
+  .profile-guide-step strong {
+    font-size: 10px;
+  }
+  .profile-guide-step small {
+    font-size: 9px;
+  }
+  .profile-extraction-grid strong {
+    font-size: 9px;
+  }
+  .profile-extraction-grid small {
+    font-size: 8px;
+  }
+}
