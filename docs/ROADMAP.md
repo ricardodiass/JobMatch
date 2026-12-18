@@ -60,7 +60,8 @@
 - [x] Imagem Docker não-root e Compose local com PostgreSQL, volumes e healthchecks
 - [x] Driver Psycopg e runtime PostgreSQL compatível com as migrações Alembic
 - [x] Override de produção com autenticação obrigatória e cookie CSRF Secure
-- [ ] Migração assistida de dados locais SQLite/arquivos privados para PostgreSQL/volumes
+- [x] Ferramenta backup-first para migrar SQLite e arquivos privados para PostgreSQL/volume Docker, com plano dry-run e validação do destino
+- [ ] Executar a migração da instalação local e validar os dados reais no PostgreSQL
 - [x] Proteção CSRF em rotas de alteração e HTTP Basic Auth obrigatório em APP_ENV=production
 - [ ] Preparação para deploy seguro (HTTPS, proxy confiável, backups e monitoramento)
 - [x] CI com gate de cobertura mínima, auditoria de dependências e Dependabot semanal
