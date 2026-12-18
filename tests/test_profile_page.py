@@ -67,7 +67,7 @@ def test_profile_setup_page_renders_guided_three_step_experience() -> None:
     assert 'name="desired_level"' in response.text
     assert 'name="work_mode"' in response.text
     assert 'name="github_url"' in response.text
-    assert 'value="DevOps e infraestrutura"' in response.text
+    assert ">DevOps e infraestrutura</textarea>" in response.text
     assert 'value="https://github.com/example"' in response.text
     assert "Analisar currículo e GitHub" in response.text
     assert "Perfil aprovado" in response.text
