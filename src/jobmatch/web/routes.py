@@ -47,6 +47,7 @@ from jobmatch.services.resume_parser import extract_resume_text
 from jobmatch.services.robots_inspector import inspect_robots_policy
 from jobmatch.services.scheduled_availability import MINIMUM_AVAILABILITY_INTERVAL
 from jobmatch.services.scheduled_search import (
+    MINIMUM_INTERVAL,
     ensure_automation_settings,
     normalize_automation_keywords,
 )
@@ -112,6 +113,17 @@ def _dashboard_live_context(db: Session) -> dict:
         "unknown": 0,
         "total": 0,
     }
+
+    automation_next_run_at = None
+    last_automatic_run_at = automation_settings.last_run_at
+    if last_automatic_run_at is not None:
+        if last_automatic_run_at.tzinfo is None:
+            last_automatic_run_at = last_automatic_run_at.replace(tzinfo=UTC)
+        else:
+            last_automatic_run_at = last_automatic_run_at.astimezone(UTC)
+        automation_next_run_at = (
+            last_automatic_run_at + MINIMUM_INTERVAL
+        ).isoformat(timespec="seconds")
 
     availability_next_check_at = None
     last_availability_check_at = automation_settings.last_availability_check_at
@@ -185,6 +197,7 @@ def _dashboard_live_context(db: Session) -> dict:
         "status_check_ready": status_check_ready,
         "availability_status_counts": availability_status_counts,
         "availability_next_check_at": availability_next_check_at,
+        "automation_next_run_at": automation_next_run_at,
         "profile_saved": profile_saved,
         "profile_approved": profile_approved,
         "sources_ready": sources_ready,
