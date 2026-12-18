@@ -259,3 +259,20 @@ def test_brazil_wide_remote_listing_matches_brazilian_city_preference() -> None:
     )
 
     assert result["criterion_scores"]["location_and_work_mode"]["score"] == 100.0
+
+
+def test_role_synonyms_match_equivalent_portuguese_and_english_titles() -> None:
+    profile = {
+        "skills": [],
+        "preferences": {"career_goal": "Engenheiro de software"},
+    }
+    result = score_job(
+        profile,
+        {"title": "Software Engineer", "description": "Build and maintain software."},
+    )
+
+    role = result["criterion_scores"]["role_alignment"]
+    assert role["available"] is True
+    assert role["score"] == 100.0
+    assert role["matched"] == ["softwaredevelopment"]
+    assert role["missing"] == []
