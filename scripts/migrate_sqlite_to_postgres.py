@@ -10,6 +10,7 @@ import sys
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -473,6 +474,77 @@ def _mask_database_url(database_url: str) -> str:
     return f"{parsed.scheme}://{hostname}{port}/{database_name}"
 
 
+def _dry_run(
+    *,
+    source_sqlite: Path,
+    source_private: Path,
+    target_private: Path,
+    database_url: str,
+    project_root: Path,
+) -> None:
+    """Validate source data and target capacity without changing either database."""
+    with TemporaryDirectory(prefix="jobmatch-migration-check-") as temporary:
+        snapshot = Path(temporary) / "jobmatch-check.sqlite"
+        _sqlite_snapshot(source_sqlite, snapshot)
+        source_engine = _upgrade_sqlite_snapshot(
+            snapshot,
+            project_root=project_root,
+        )
+        try:
+            with source_engine.connect() as connection:
+                source_counts = {
+                    table_name: _row_count(connection, _table(Base.metadata, table_name))
+                    for table_name in TABLE_ORDER
+                }
+        finally:
+            source_engine.dispose()
+
+    target_engine = create_engine(database_url, pool_pre_ping=True)
+    try:
+        with target_engine.connect() as connection:
+            table_names = set(
+                connection.execute(
+                    text(
+                        "SELECT tablename FROM pg_tables "
+                        "WHERE schemaname = current_schema()"
+                    )
+                ).scalars()
+            )
+            managed_tables = set(Base.metadata.tables)
+            existing_managed = table_names & managed_tables
+            if existing_managed and existing_managed != managed_tables:
+                missing = managed_tables - existing_managed
+                raise MigrationError(
+                    "O schema PostgreSQL está parcialmente criado. Tabelas ausentes: "
+                    + ", ".join(sorted(missing))
+                )
+            if existing_managed == managed_tables:
+                _validate_target_empty(connection, Base.metadata)
+            elif table_names - {"alembic_version"}:
+                raise MigrationError(
+                    "O banco PostgreSQL contém tabelas não reconhecidas; "
+                    "use um banco exclusivo para a migração."
+                )
+    finally:
+        target_engine.dispose()
+
+    if target_private.exists():
+        if not target_private.is_dir() or any(target_private.iterdir()):
+            raise MigrationError(
+                "O volume privado de destino não está vazio ou não é um diretório."
+            )
+    file_count, file_bytes = _private_statistics(source_private)
+    print("PLANO DE MIGRAÇÃO — validação concluída; nenhum dado foi gravado.")
+    print(f"SQLite de origem: {source_sqlite}")
+    print(f"PostgreSQL de destino: {_mask_database_url(database_url)}")
+    print("Registros na origem:")
+    for table_name in TABLE_ORDER:
+        print(f"  {table_name}: {source_counts[table_name]}")
+    print(f"Arquivos privados: {file_count} ({file_bytes} bytes)")
+    print(f"Volume privado de destino: {target_private} (vazio)")
+    print("O comando com --apply fará backup antes de iniciar a gravação.")
+
+
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
@@ -501,7 +573,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--backup-dir",
         type=Path,
-        required=True,
+        default=Path("migration-backups"),
         help="Diretório local protegido onde serão criados os backups.",
     )
     parser.add_argument(
@@ -561,14 +633,13 @@ def main() -> int:
 
     private_file_count, private_bytes = _private_statistics(source_private)
     if not args.apply:
-        print("PLANO DE MIGRAÇÃO — nenhum arquivo ou banco será alterado.")
-        print(f"SQLite de origem: {source_sqlite}")
-        print(f"Arquivos privados: {private_file_count}")
-        print(f"Tamanho dos arquivos privados: {private_bytes} bytes")
-        print(f"PostgreSQL de destino: {_mask_database_url(database_url)}")
-        print(f"Volume privado de destino: {target_private}")
-        print("A migração exige destino PostgreSQL sem dados de usuário e volume privado vazio.")
-        print("Execute novamente com --apply para criar backups e executar a transferência.")
+        _dry_run(
+            source_sqlite=source_sqlite,
+            source_private=source_private,
+            target_private=target_private,
+            database_url=database_url,
+            project_root=project_root,
+        )
         return 0
 
     backup, sqlite_backup = _make_backups(
