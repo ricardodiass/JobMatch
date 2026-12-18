@@ -118,8 +118,8 @@ def test_scheduled_cycle_runs_terms_and_respects_one_hour_interval(
     calls = []
     delays = []
 
-    def fake_runner(session, *, profile_path, filters, max_pages, now, triggered_by):
-        calls.append((filters["tag"], max_pages, triggered_by))
+    def fake_runner(session, *, profile_path, filters, source_name, max_pages, now, triggered_by):
+        calls.append((source_name, filters["tag"], max_pages, triggered_by))
         return SimpleNamespace(
             records_received=3,
             postings_created=2,
@@ -136,8 +136,8 @@ def test_scheduled_cycle_runs_terms_and_respects_one_hour_interval(
 
     assert result == "completed"
     assert calls == [
-        ("python", 2, "scheduled"),
-        ("devops", 2, "scheduled"),
+        ("Jobicy", "python", 2, "scheduled"),
+        ("Jobicy", "devops", 2, "scheduled"),
     ]
     assert delays == [1.0]
 
@@ -147,7 +147,7 @@ def test_scheduled_cycle_runs_terms_and_respects_one_hour_interval(
         assert automation.last_run_status == "completed"
         assert automation.last_run_at is not None
         assert automation.last_run_summary == (
-            "2/2 consultas concluídas; 6 anúncios recebidos; "
+            "2/2 consultas concluídas em 1 fonte(s); 6 anúncios recebidos; "
             "4 novos; 2 atualizados; 0 falha(s)."
         )
 
@@ -260,6 +260,67 @@ def test_automatic_search_records_partial_failures(
         assert automation.last_run_status == "partial"
         assert "1 falha(s)" in automation.last_run_summary
         assert "API temporariamente indisponível" in automation.last_run_summary
+
+
+
+def test_scheduled_cycle_searches_every_approved_integrated_source(
+    automation_session_factory,
+    tmp_path: Path,
+) -> None:
+    with automation_session_factory() as session:
+        seed_ready_automation(session)
+        session.add(
+            JobSource(
+                name="Remote OK",
+                access_method="api",
+                base_url="https://remoteok.com",
+                documentation_url="https://remoteok.com/faq",
+                terms_url="https://remoteok.com/legal",
+                robots_url="https://remoteok.com/robots.txt",
+                robots_target_url="https://remoteok.com/api",
+                compliance_status="approved",
+                enabled=True,
+                last_compliance_check_at=NOW,
+                robots_check_status="allowed",
+                robots_checked_at=NOW,
+                robots_checked_path="https://remoteok.com/api",
+                terms_reviewed_at=NOW,
+            )
+        )
+        session.commit()
+
+    profile_path = tmp_path / "profile.yaml"
+    profile_path.write_text("profile_status: approved\n", encoding="utf-8")
+    calls = []
+
+    def fake_runner(session, *, filters, source_name, max_pages, **_kwargs):
+        calls.append((source_name, filters["tag"], max_pages))
+        return SimpleNamespace(
+            records_received=1,
+            postings_created=1,
+            postings_updated=0,
+        )
+
+    result = run_scheduled_search_cycle(
+        session_factory=automation_session_factory,
+        profile_path=profile_path,
+        now=NOW,
+        search_runner=fake_runner,
+        sleeper=lambda _delay: None,
+    )
+
+    assert result == "completed"
+    assert calls == [
+        ("Jobicy", "python", 2),
+        ("Jobicy", "devops", 2),
+        ("Remote OK", "python", 1),
+        ("Remote OK", "devops", 1),
+    ]
+    with automation_session_factory() as session:
+        automation = session.get(AutomationSettings, 1)
+        assert automation is not None
+        assert "4/4 consultas concluídas em 2 fonte(s)" in automation.last_run_summary
+
 
 
 def test_apscheduler_polls_every_minute_with_one_instance(
