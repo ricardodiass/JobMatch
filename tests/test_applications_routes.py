@@ -88,7 +88,12 @@ def test_application_routes_save_and_update_private_pipeline() -> None:
         app.dependency_overrides.pop(get_db, None)
 
     assert initial.status_code == 200
-    assert "Nenhuma oportunidade salva ainda" in initial.text
+    assert 'class="applications-empty-state"' in initial.text
+    assert "Sua próxima candidatura começa com uma vaga salva" in initial.text
+    assert "Encontre uma vaga" in initial.text
+    assert "Salve na sua jornada" in initial.text
+    assert "Acompanhe as etapas" in initial.text
+    assert 'class="empty-match-state"' not in initial.text
     assert saved.status_code == 200
     assert "Oportunidade adicionada à sua jornada." in saved.text
     assert "Analista de Infraestrutura Júnior" in saved.text
