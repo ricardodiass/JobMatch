@@ -79,6 +79,9 @@ def test_dashboard_page_renders() -> None:
     assert "search-status-row-refined" in response.text
     assert "BUSCA MANUAL" in response.text
     assert "Pesquisa automática" in response.text
+    assert "automation-prerequisite-card" in response.text
+    assert "Revisar perfil" in response.text
+    assert "PRÉ-REQUISITO PENDENTE" in response.text
     assert "Pesquisar oportunidades" in response.text
     assert "Fonte não habilitada" in response.text
     assert "Navegação principal" in response.text
