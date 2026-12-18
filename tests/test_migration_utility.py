@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -13,7 +14,6 @@ from scripts.migrate_sqlite_to_postgres import (
     _make_backups,
     _normalize_row,
     _reject_symlinks,
-    _secure_tree,
     _sqlite_snapshot,
     _stage_private_files,
     _install_staged_private_files,
@@ -249,7 +249,7 @@ def test_automation_preferences_replace_only_the_seeded_singleton() -> None:
 def test_sqlite_timezone_values_are_normalized_to_utc() -> None:
     table = Base.metadata.tables["profiles"]
     column = table.c.created_at
-    naive = __import__("datetime").datetime(2026, 12, 18, 12, 0)
+    naive = datetime(2026, 12, 18, 12, 0)
 
     row = _normalize_row({"created_at": naive}, table)
 
