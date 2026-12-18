@@ -33,7 +33,7 @@ activity_synonyms:
   desenvolvimento_backend: backend_development
 
   monitoring: observability
-  monitoring infrastructure: observability
+  monitoring infrastructure: observability infrastructure
   system monitoring: observability
   infrastructure monitoring: observability
   infrastructure: infrastructure
@@ -77,6 +77,10 @@ role_synonyms:
   desenvolvimento de software: softwaredevelopment
   software developer: softwaredevelopment
   software development: softwaredevelopment
+  developer: softwaredevelopment
+  engineer: softwaredevelopment
+  engenheiro: softwaredevelopment
+  engenheira: softwaredevelopment
   programmer: softwaredevelopment
   programador: softwaredevelopment
   programadora: softwaredevelopment
