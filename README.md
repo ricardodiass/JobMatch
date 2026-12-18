@@ -88,14 +88,14 @@ Para subir um ambiente local isolado com PostgreSQL e Docker, consulte [docs/DEP
 
 A execução Docker começa com um banco PostgreSQL vazio. Ela não copia automaticamente o SQLite nem os currículos da instalação local existente. Não apague `data/jobmatch.db` ou `data/private/` durante a transição.
 
-O banco padrão é SQLite. Para desenvolvimento isolado com PostgreSQL e Docker, consulte [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). O Compose local usa volumes separados e mantém o app acessível apenas em `127.0.0.1`; o override de produção exige Basic Auth e cookie CSRF Secure, mas pressupõe um proxy HTTPS configurado externamente.
-
 ## Testes e qualidade
 
 ```bash
-pytest -q
+pytest -q --cov=jobmatch --cov-report=term-missing
 ruff check .
 ```
+
+O CI aplica um limite mínimo de 55% de cobertura de linhas, executa `pip-audit` e recebe atualizações semanais de dependências via Dependabot. O relatório de cobertura também é gerado em XML para uso posterior em análise de tendências.
 
 ## Segurança de ambiente
 
