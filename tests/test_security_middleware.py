@@ -60,6 +60,43 @@ def test_get_sets_csrf_cookie_and_form_post_requires_matching_token() -> None:
     assert rejected_invalid.status_code == 403
 
 
+def test_stale_csrf_cookie_is_rotated_after_signing_secret_changes() -> None:
+    previous_client = _app(
+        Settings(app_env="development", csrf_secret_key="previous-process-secret")
+    )
+    previous_page = previous_client.get("/")
+    stale_token = previous_client.cookies.get("jobmatch_csrf")
+
+    assert previous_page.status_code == 200
+    assert stale_token
+
+    current_client = _app(
+        Settings(app_env="development", csrf_secret_key="current-process-secret")
+    )
+    current_client.cookies.set("jobmatch_csrf", stale_token)
+
+    rejected_stale_post = current_client.post(
+        "/form",
+        data={"csrf_token": stale_token, "value": "must refresh first"},
+    )
+    assert rejected_stale_post.status_code == 403
+
+    refreshed_page = current_client.get("/")
+    current_token = current_client.cookies.get("jobmatch_csrf")
+
+    assert refreshed_page.status_code == 200
+    assert current_token
+    assert current_token != stale_token
+    assert "jobmatch_csrf=" in refreshed_page.headers["set-cookie"]
+
+    accepted_post = current_client.post(
+        "/form",
+        data={"csrf_token": current_token, "value": "saved after refresh"},
+    )
+    assert accepted_post.status_code == 200
+    assert accepted_post.json() == {"value": "saved after refresh"}
+
+
 def test_csrf_checks_origin_when_browser_supplies_it() -> None:
     client = _app(Settings(app_env="development"))
     client.get("/")
