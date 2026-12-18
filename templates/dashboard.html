@@ -283,13 +283,13 @@
           <span aria-hidden="true">↗</span>
         </a>
       </aside>
-    {% elif not jobicy_source_ready %}
+    {% elif not automation_sources_ready %}
       <aside class="automation-prerequisite-card automation-prerequisite-warning" role="status" aria-labelledby="automation-prerequisite-title">
         <span class="automation-prerequisite-icon" aria-hidden="true">!</span>
         <div class="automation-prerequisite-copy">
-          <span class="automation-prerequisite-kicker">FONTE NÃO LIBERADA</span>
-          <strong id="automation-prerequisite-title">A fonte Jobicy ainda não está pronta</strong>
-          <p>Conclua a revisão de conformidade e habilite a fonte para permitir novas pesquisas automáticas.</p>
+          <span class="automation-prerequisite-kicker">FONTES NÃO LIBERADAS</span>
+          <strong id="automation-prerequisite-title">Nenhuma fonte integrada está pronta</strong>
+          <p>Aprove e habilite ao menos uma fonte com integração automática na seção Fontes para liberar novas pesquisas.</p>
         </div>
         <a class="automation-prerequisite-action" href="/sources">
           Revisar fontes <span aria-hidden="true">↗</span>
