@@ -105,11 +105,11 @@ def run_scheduled_availability_cycle(
         )
         if automation is not None:
             automation.availability_last_run_status = "completed"
-            if not automation.availability_last_run_summary:
-                automation.availability_last_run_summary = (
-                    f"{run.checked_count} vaga(s) verificadas; "
-                    f"{run.active_count} ativa(s), {run.closed_count} encerrada(s), "
-                    f"{run.unknown_count} sem confirmação."
-                )
+            automation.availability_last_run_summary = (
+                f"{run.checked_count} vaga(s) verificadas; "
+                f"{run.active_count} ativa(s), {run.closed_count} encerrada(s), "
+                f"{run.unknown_count} sem confirmação e "
+                f"{run.skipped_count} ignorada(s)."
+            )
             session.commit()
     return "completed"
