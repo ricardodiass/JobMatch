@@ -73,6 +73,39 @@ templates = Jinja2Templates(
 STALE_UNAPPROVED_PROFILE_SUMMARY = "Perfil profissional ainda não aprovado."
 
 
+def _posting_freshness_metadata(posting: JobPosting, *, now: datetime) -> dict[str, str | int]:
+    """Separate publication age, first discovery and last source observation."""
+    first_seen = posting.first_seen_at
+    published_at = posting.published_at
+    last_seen = posting.last_seen_at
+    values = (first_seen, published_at, last_seen)
+    normalized = []
+    for value in values:
+        if value is None:
+            normalized.append(None)
+        elif value.tzinfo is None:
+            normalized.append(value.replace(tzinfo=UTC))
+        else:
+            normalized.append(value.astimezone(UTC))
+    first_seen, published_at, last_seen = normalized
+    current_time = now.astimezone(UTC) if now.tzinfo else now.replace(tzinfo=UTC)
+
+    discovery_days = max(0, (current_time - first_seen).days)
+    age_reference = published_at or first_seen
+    publication_age_days = max(0, (current_time - age_reference).days)
+    unseen_days = max(0, (current_time - last_seen).days)
+
+    return {
+        "discovery_label": (
+            "Recém-descoberta" if discovery_days <= 7 else "Já conhecida"
+        ),
+        "age_label": (
+            "Anúncio antigo" if publication_age_days >= 30 else "Anúncio recente"
+        ),
+        "unseen_days": unseen_days,
+    }
+
+
 def _latest_profile(db: Session) -> Profile | None:
     return db.scalar(select(Profile).order_by(Profile.id.desc()).limit(1))
 
@@ -1057,32 +1090,13 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
         ).all()
         current_time = datetime.now(UTC)
         for result, posting, source in rows:
-            first_seen = posting.first_seen_at
-            if first_seen.tzinfo is None:
-                first_seen = first_seen.replace(tzinfo=UTC)
-            published_at = posting.published_at
-            if published_at is not None and published_at.tzinfo is None:
-                published_at = published_at.replace(tzinfo=UTC)
-            age_reference = published_at or first_seen
-            age_days = max(0, (current_time - age_reference).days)
-            last_seen = posting.last_seen_at
-            if last_seen.tzinfo is None:
-                last_seen = last_seen.replace(tzinfo=UTC)
-            unseen_days = max(0, (current_time - last_seen).days)
             match_rows.append(
                 {
                     "result": result,
                     "posting": posting,
                     "source": source,
                     "application": applications_by_posting.get(posting.id),
-                    "age_label": (
-                        "Anúncio antigo"
-                        if age_days >= 30
-                        else "Recém-descoberta"
-                        if (current_time - first_seen).days <= 7
-                        else "Anúncio recente"
-                    ),
-                    "unseen_days": unseen_days,
+                    **_posting_freshness_metadata(posting, now=current_time),
                 }
             )
 
