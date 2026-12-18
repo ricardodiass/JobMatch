@@ -272,14 +272,19 @@ def _copy_automation_settings(
 def _copy_data(
     source_engine: Engine,
     target_engine: Engine,
-) -> dict[str, int]:
+    *,
+    private_staging: Path,
+    target_private: Path,
+) -> tuple[dict[str, int], list[Path]]:
     source_metadata = Base.metadata
     target_metadata = Base.metadata
     counts: dict[str, int] = {}
+    installed_files: list[Path] = []
 
-    with source_engine.connect() as source_connection:
-        with target_engine.begin() as target_connection:
-            _validate_target_empty(target_connection, target_metadata)
+    try:
+        with source_engine.connect() as source_connection:
+            with target_engine.begin() as target_connection:
+                _validate_target_empty(target_connection, target_metadata)
 
             sources = _table(source_metadata, "job_sources")
             source_id_map = _copy_sources(
@@ -345,9 +350,16 @@ def _copy_data(
                     .values(duplicate_of_id=duplicate_id)
                 )
 
-            _sync_postgres_sequences(target_connection, target_metadata)
+                _sync_postgres_sequences(target_connection, target_metadata)
+                installed_files = _install_staged_private_files(
+                    private_staging,
+                    target_private,
+                )
+    except Exception:
+        _remove_installed_files(installed_files)
+        raise
 
-    return counts
+    return counts, installed_files
 
 
 def _sync_postgres_sequences(
@@ -535,7 +547,6 @@ def main() -> int:
 
     source_engine: Engine | None = None
     target_engine: Engine | None = None
-    installed_files: list[Path] = []
     staging: Path | None = None
     try:
         source_engine = _upgrade_sqlite_snapshot(
@@ -545,8 +556,12 @@ def main() -> int:
         target_engine = _target_schema(database_url, project_root=project_root)
         staging = _stage_private_files(source_private, target_private)
 
-        counts = _copy_data(source_engine, target_engine)
-        installed_files = _install_staged_private_files(staging, target_private)
+        counts, _installed_files = _copy_data(
+            source_engine,
+            target_engine,
+            private_staging=staging,
+            target_private=target_private,
+        )
         shutil.rmtree(staging, ignore_errors=True)
         staging = None
 
@@ -561,7 +576,6 @@ def main() -> int:
         )
         return 0
     except Exception:
-        _remove_installed_files(installed_files)
         if staging is not None:
             shutil.rmtree(staging, ignore_errors=True)
         raise
