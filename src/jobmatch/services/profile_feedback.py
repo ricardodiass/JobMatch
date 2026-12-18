@@ -70,10 +70,8 @@ def build_profile_feedback(profile: dict[str, Any]) -> dict[str, Any]:
         )
     if resume_skill_names:
         resume_feedback.append(
-            (
-                f"Foram reconhecidas {len(resume_skill_names)} competência(s) "
-                "mencionada(s) no currículo."
-            )
+            f"Foram reconhecidas {len(resume_skill_names)} competência(s) "
+            "mencionada(s) no currículo."
         )
     else:
         resume_feedback.append(
@@ -91,10 +89,8 @@ def build_profile_feedback(profile: dict[str, Any]) -> dict[str, Any]:
         )
     if not languages:
         resume_feedback.append(
-            (
-                "Não foi identificada uma seção de idiomas. Inclua níveis como básico, "
-                "intermediário ou avançado."
-            )
+            "Não foi identificada uma seção de idiomas. Inclua níveis como básico, "
+            "intermediário ou avançado."
         )
     if text_characters < 200:
         resume_feedback.append(
@@ -176,10 +172,8 @@ def build_profile_feedback(profile: dict[str, Any]) -> dict[str, Any]:
         )
     if limit_reached:
         github_feedback.append(
-            (
-                "O limite de repositórios da importação foi atingido; a análise pode não "
-                "incluir toda a conta."
-            )
+            "O limite de repositórios da importação foi atingido; a análise pode não "
+            "incluir toda a conta."
         )
 
     return {
