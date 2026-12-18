@@ -1,5 +1,9 @@
 # Segurança e privacidade
 
+## Migração e backups locais
+
+A ferramenta `scripts/migrate_sqlite_to_postgres.py` cria backups locais do SQLite e dos arquivos privados antes de importar. Os diretórios `migration-input/` e `migration-backups/` são ignorados pelo Git e pelo Docker build context, mas continuam contendo dados pessoais no host; mantenha permissões restritas (`0700` em diretórios e `0600` em arquivos) e armazene cópias adicionais em local criptografado. Não envie esses diretórios para repositórios, serviços de compartilhamento ou imagens de container.
+
 ## Dados pessoais
 
 O currículo, o banco SQLite e os arquivos YAML derivados são dados pessoais. Por padrão, permanecem no dispositivo do usuário.
