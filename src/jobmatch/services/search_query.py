@@ -76,7 +76,7 @@ def parse_search_query(query: str) -> list[set[str]]:
 def is_native_single_tag_query(query: str) -> bool:
     """Whether each OR alternative is one API-safe tag rather than a phrase."""
     groups = parse_search_query(query)
-    return bool(groups) and all(len(group) == 1 for group in groups)
+    return len(groups) == 1 and len(groups[0]) == 1
 
 
 def search_query_matches(query: str, *fields: object) -> bool:
