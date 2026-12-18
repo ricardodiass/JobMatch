@@ -121,6 +121,7 @@ def test_scheduled_cycle_runs_terms_and_respects_one_hour_interval(
     def fake_runner(session, *, profile_path, filters, source_name, max_pages, now, triggered_by):
         calls.append((source_name, filters["tag"], max_pages, triggered_by))
         return SimpleNamespace(
+            status="completed",
             records_received=3,
             postings_created=2,
             postings_updated=1,
@@ -239,6 +240,7 @@ def test_automatic_search_records_partial_failures(
         if filters["tag"] == "devops":
             raise RuntimeError("API temporariamente indisponível")
         return SimpleNamespace(
+            status="completed",
             records_received=1,
             postings_created=1,
             postings_updated=0,
@@ -296,6 +298,7 @@ def test_scheduled_cycle_searches_every_approved_integrated_source(
     def fake_runner(session, *, filters, source_name, max_pages, **_kwargs):
         calls.append((source_name, filters["tag"], max_pages))
         return SimpleNamespace(
+            status="completed",
             records_received=1,
             postings_created=1,
             postings_updated=0,
@@ -320,6 +323,45 @@ def test_scheduled_cycle_searches_every_approved_integrated_source(
         automation = session.get(AutomationSettings, 1)
         assert automation is not None
         assert "4/4 consultas concluídas em 2 fonte(s)" in automation.last_run_summary
+
+
+
+def test_scheduled_cycle_preserves_partial_source_results_in_cycle_status(
+    automation_session_factory,
+    tmp_path: Path,
+) -> None:
+    with automation_session_factory() as session:
+        seed_ready_automation(session)
+
+    profile_path = tmp_path / "profile.yaml"
+    profile_path.write_text("profile_status: approved\\n", encoding="utf-8")
+    calls = []
+
+    def fake_runner(session, *, filters, **_kwargs):
+        calls.append(filters["tag"])
+        return SimpleNamespace(
+            status="partial" if filters["tag"] == "python" else "completed",
+            records_received=2,
+            postings_created=1,
+            postings_updated=1,
+        )
+
+    result = run_scheduled_search_cycle(
+        session_factory=automation_session_factory,
+        profile_path=profile_path,
+        now=NOW,
+        search_runner=fake_runner,
+        sleeper=lambda _delay: None,
+    )
+
+    assert result == "partial"
+    assert calls == ["python", "devops"]
+    with automation_session_factory() as session:
+        automation = session.get(AutomationSettings, 1)
+        assert automation is not None
+        assert automation.last_run_status == "partial"
+        assert "1 coleta(s) parcial(is)" in automation.last_run_summary
+        assert "4 anúncios recebidos" in automation.last_run_summary
 
 
 
