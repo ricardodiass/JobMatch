@@ -263,8 +263,10 @@ def test_dashboard_offers_all_approved_sources_option() -> None:
                     robots_checked_path=target,
                     terms_reviewed_at=checked_at,
                     last_compliance_check_at=checked_at,
-                    compliance_status="approved",
-                    enabled=True,
+                    compliance_status=(
+                        "pending_robots_review" if name == "Jobicy" else "approved"
+                    ),
+                    enabled=name == "Remote OK",
                 )
             )
         session.commit()
@@ -283,6 +285,8 @@ def test_dashboard_offers_all_approved_sources_option() -> None:
 
     assert response.status_code == 200
     assert "Todas as fontes aprovadas" in response.text
+    assert "FONTES NÃO LIBERADAS" not in response.text
+    assert "Nenhuma fonte integrada está pronta" not in response.text
     assert 'value="__all__"' in response.text
     assert 'data-manual-search-form' in response.text
     assert 'data-search-primary' in response.text
