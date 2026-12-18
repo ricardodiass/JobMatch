@@ -65,3 +65,48 @@ def test_profile_yaml_serialization_preserves_unicode() -> None:
     loaded = yaml.safe_load(serialized)
 
     assert loaded["education"] == ["Análise e Desenvolvimento de Sistemas"]
+
+
+def test_profile_builder_recognizes_infrastructure_and_observability_tools() -> None:
+    github = GitHubProfile(
+        username="infra-sample",
+        profile_url="https://github.com/infra-sample",
+        display_name="Infra Sample",
+        bio=None,
+        location=None,
+        public_repositories_count=0,
+        repository_limit_reached=False,
+        repositories=[],
+    )
+    resume_text = """Competências
+    Zabbix, VMware, Proxmox, Helm, GitLab CI, OpenSSL, LDAP,
+    Active Directory, OpenSearch, Loki, Alertmanager, HSM
+    """
+
+    draft = build_profile_draft(
+        resume_text=resume_text,
+        resume_filename="resume.pdf",
+        github=github,
+        preferences={"career_goal": "DevOps e infraestrutura"},
+    )
+
+    extracted = {item["name"] for item in draft["skills"]}
+    assert {
+        "Zabbix",
+        "VMware",
+        "Proxmox",
+        "Helm",
+        "GitLab CI",
+        "OpenSSL",
+        "LDAP",
+        "Active Directory",
+        "OpenSearch",
+        "Loki",
+        "Alertmanager",
+        "HSM",
+    } <= extracted
+    assert all(
+        item["classification"] == "declarada"
+        for item in draft["skills"]
+        if item["name"] in extracted
+    )
