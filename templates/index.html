@@ -7,7 +7,14 @@
     <h1>Seu talento tem uma história. <em>Vamos conectar os pontos.</em></h1>
     <p class="hero-copy">Reúna currículo, preferências e evidências públicas. Você revisa as informações importadas antes de aprovar seu perfil.</p>
   </div>
-  <div class="profile-index-art" aria-hidden="true"><span class="index-giant">01</span><span class="index-caption">PERFIL<br>EM CONSTRUÇÃO</span><span class="index-cross">+</span></div>
+  <div class="profile-hero-progress" aria-label="Progresso da configuração do perfil">
+    <div class="profile-hero-progress-top">
+      <span class="profile-hero-progress-number" data-profile-progress-number>01</span>
+      <span><strong>de 03 etapas</strong><small data-profile-progress-caption>Comece pelo currículo</small></span>
+    </div>
+    <div class="profile-hero-progress-track"><span data-profile-progress-fill></span></div>
+    <span class="profile-hero-progress-foot">CONFIGURAÇÃO DO PERFIL</span>
+  </div>
 </section>
 
 {% if request.query_params.get('saved') %}
@@ -20,34 +27,77 @@
 {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
 
 <section class="profile-form-scene">
-  <aside class="form-aside">
-    <div class="section-index">01 <span>—</span> SUA BASE</div>
-    <h2>Comece com<br>o que já existe.</h2>
-    <p>Avance em três etapas. Os dados ficam no seu ambiente local e você decide o que será aprovado.</p>
-    <div class="aside-rule"></div>
-    <div class="aside-note"><span>01</span> CURRÍCULO E PROJETOS</div>
-    <div class="aside-note"><span>02</span> PREFERÊNCIAS PROFISSIONAIS</div>
-    <div class="aside-note"><span>03</span> EVIDÊNCIAS DO GITHUB</div>
-    <div class="aside-progress"><span>FLUXO DO PERFIL</span><strong>03 etapas</strong></div>
+  <aside class="form-aside profile-guide">
+    <div class="profile-guide-heading">
+      <span class="section-index">01 <span>—</span> SUA BASE</span>
+      <span class="profile-guide-tag"><span></span> AMBIENTE LOCAL</span>
+    </div>
+    <h2>Uma história profissional. <em>Novas possibilidades.</em></h2>
+    <p>Organize suas informações em três etapas. Você controla o que será importado e revisa tudo antes de aprovar.</p>
+
+    <div class="profile-guide-steps" aria-label="Etapas de configuração">
+      <div class="profile-guide-step is-active" data-step-aside="0">
+        <span class="profile-guide-step-number">01</span>
+        <span><strong>Currículo e projetos</strong><small>Formação, experiências e competências.</small></span>
+        <span class="profile-guide-step-state" aria-hidden="true">●</span>
+      </div>
+      <div class="profile-guide-step" data-step-aside="1">
+        <span class="profile-guide-step-number">02</span>
+        <span><strong>Preferências profissionais</strong><small>Objetivo, nível, localidade e formato.</small></span>
+        <span class="profile-guide-step-state" aria-hidden="true">●</span>
+      </div>
+      <div class="profile-guide-step" data-step-aside="2">
+        <span class="profile-guide-step-number">03</span>
+        <span><strong>Evidências do GitHub</strong><small>Projetos e repositórios públicos.</small></span>
+        <span class="profile-guide-step-state" aria-hidden="true">●</span>
+      </div>
+    </div>
+
+    <div class="profile-guide-privacy">
+      <span class="profile-guide-privacy-icon" aria-hidden="true">⌑</span>
+      <div><strong>Privacidade em primeiro lugar</strong><small>Seu currículo permanece no ambiente local. Nenhum dado será aprovado sem sua revisão.</small></div>
+    </div>
+
+    <div class="profile-guide-progress">
+      <span>PROGRESSO DA CONFIGURAÇÃO</span>
+      <strong data-profile-progress-label>01 de 03</strong>
+    </div>
   </aside>
 
   <div class="profile-form-main">
-    <div class="form-heading">
-      <div><span class="mode-state">CONFIGURAÇÃO DO PERFIL</span><h2>Seu perfil profissional</h2></div>
+    <div class="form-heading profile-form-heading">
+      <div><span class="mode-state">CONFIGURAÇÃO DO PERFIL</span><h2>Monte seu perfil profissional</h2><p>Preencha cada etapa. Você poderá revisar os dados importados antes de aprovar.</p></div>
       <span class="step-pill" data-step-count>01 <span>/</span> 03</span>
     </div>
 
-    <ol class="stepper" aria-label="Etapas para configurar o perfil" data-stepper>
-      <li class="is-current" data-step-indicator="0" aria-current="step"><span class="stepper-index">01</span><span class="stepper-label">Currículo</span></li>
-      <li data-step-indicator="1"><span class="stepper-index">02</span><span class="stepper-label">Preferências</span></li>
-      <li data-step-indicator="2"><span class="stepper-index">03</span><span class="stepper-label">GitHub</span></li>
+    <ol class="stepper profile-stepper" aria-label="Etapas para configurar o perfil" data-stepper>
+      <li class="is-current" data-step-indicator="0" aria-current="step">
+        <button class="stepper-button" type="button" data-step-jump="0" aria-current="step">
+          <span class="stepper-index">01</span><span class="stepper-copy"><span class="stepper-label">Currículo</span><small>Experiência e formação</small></span>
+        </button>
+      </li>
+      <li data-step-indicator="1">
+        <button class="stepper-button" type="button" data-step-jump="1" disabled>
+          <span class="stepper-index">02</span><span class="stepper-copy"><span class="stepper-label">Preferências</span><small>Seu próximo passo</small></span>
+        </button>
+      </li>
+      <li data-step-indicator="2">
+        <button class="stepper-button" type="button" data-step-jump="2" disabled>
+          <span class="stepper-index">03</span><span class="stepper-copy"><span class="stepper-label">GitHub</span><small>Projetos públicos</small></span>
+        </button>
+      </li>
     </ol>
 
     <form action="/profile" method="post" enctype="multipart/form-data" data-profile-form novalidate>
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <fieldset class="profile-step-panel" data-step-panel="0">
-        <legend class="step-legend">01 · Currículo e projetos</legend>
-        <p class="step-intro">Comece pelo documento que reúne sua trajetória profissional e acadêmica.</p>
+        <legend class="step-legend">Currículo e projetos</legend>
+        <p class="step-intro">Envie seu currículo para identificar as informações que ajudam a comparar seu perfil com as oportunidades.</p>
+        <div class="profile-upload-summary">
+          <span class="profile-upload-summary-icon" aria-hidden="true">↥</span>
+          <div><strong>Um arquivo para começar</strong><small>PDF ou DOCX · até 10 MB · processamento no ambiente local</small></div>
+          <span class="profile-upload-summary-badge">OBRIGATÓRIO</span>
+        </div>
         <div class="field field-full">
           <label for="resume">Currículo <span class="required-label">obrigatório</span></label>
           <div class="upload-wrap">
@@ -66,9 +116,15 @@
           <span id="resume-error" class="field-error" role="alert" hidden></span>
         </div>
 
-        <div class="privacy-note" id="privacidade">
+        <div class="profile-extraction-grid" aria-label="Informações que o JobMatch procura no currículo">
+          <div><span>01</span><strong>Experiências</strong><small>Funções e atividades</small></div>
+          <div><span>02</span><strong>Formação</strong><small>Cursos e escolaridade</small></div>
+          <div><span>03</span><strong>Competências</strong><small>Tecnologias e ferramentas</small></div>
+          <div><span>04</span><strong>Complementos</strong><small>Idiomas e certificações</small></div>
+        </div>
+        <div class="privacy-note profile-privacy-note" id="privacidade">
           <span class="privacy-icon" aria-hidden="true">⌑</span>
-          <div><strong>Dados locais e sob seu controle</strong><p>O arquivo do currículo é armazenado e analisado no seu ambiente local. Somente dados públicos do GitHub são consultados pela API oficial, após sua ação.</p></div>
+          <div><strong>Seu currículo continua sob seu controle</strong><p>O documento é armazenado e analisado localmente. Você confere o resultado antes de qualquer aprovação.</p></div>
         </div>
         <div class="step-actions step-actions-end"><button class="button-primary" type="button" data-step-next>Continuar para preferências <span aria-hidden="true">→</span></button></div>
       </fieldset>
@@ -166,20 +222,22 @@
 </section>
 
 {% if profile %}
-<section class="next-step-scene">
+<section class="next-step-scene profile-next-step">
   <div class="next-step-number">02</div>
   <div class="next-step-copy">
-    <span class="mode-state">PRÓXIMO MOVIMENTO</span>
-    <h2>Transformar informações em evidências.</h2>
-    <p>Analise o currículo e os repositórios públicos para gerar um rascunho. Você poderá revisar tudo antes de aprovar.</p>
+    <span class="mode-state">PRÓXIMA ETAPA DO PERFIL</span>
+    <h2>{% if profile.review_status == 'approved' %}Seu perfil está aprovado.{% elif profile.review_status == 'awaiting_review' %}Seu perfil está pronto para revisão.{% else %}Transforme seus dados em evidências.{% endif %}</h2>
+    <p>{% if profile.review_status == 'approved' %}Você pode atualizar o currículo ou gerar uma nova análise quando quiser.{% else %}Analise o currículo e os repositórios públicos. Depois, confira cada informação antes de aprovar.{% endif %}</p>
   </div>
-  <div class="next-step-action">
-    {% if profile.review_status == 'approved' %}<span class="status-pill status-success">Perfil aprovado</span>
-    {% elif profile.review_status == 'awaiting_review' %}<a class="button-secondary button-inline" href="/profile/review">Continuar revisão</a>{% endif %}
+  <div class="next-step-action profile-next-actions">
+    {% if profile.review_status == 'approved' %}<span class="status-pill status-success">✓ Perfil aprovado</span>
+    {% elif profile.review_status == 'awaiting_review' %}<a class="button-secondary button-inline" href="/profile/review">Continuar revisão ↗</a>{% endif %}
     <form action="/profile/analyze" method="post" data-loading-form>
-<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button-primary" type="submit" data-loading-label="Analisando localmente…">Analisar currículo e GitHub <span aria-hidden="true">↗</span></button></form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="button-primary" type="submit" data-loading-label="Analisando localmente…">Analisar currículo e GitHub <span aria-hidden="true">↗</span></button>
+    </form>
   </div>
 </section>
 {% endif %}
-<p class="below-note">A busca por oportunidades só poderá avançar depois que você revisar e aprovar as informações importadas.</p>
+<div class="profile-final-note"><span aria-hidden="true">✓</span><p><strong>Você decide o que será usado.</strong> A busca por oportunidades só avança depois que as informações importadas forem revisadas e aprovadas.</p></div>
 {% endblock %}

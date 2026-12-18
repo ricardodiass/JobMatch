@@ -332,8 +332,13 @@
   // Existing three-step profile form and its backend contract are preserved.
   const profileForm = $("[data-profile-form]");
   const stepPanels = $$("[data-step-panel]");
-  const stepIndicators = $$("[data-step-indicator]");
+  const stepIndicators = document.querySelectorAll("[data-step-indicator]");
+  const stepAsideIndicators = document.querySelectorAll("[data-step-aside]");
   const stepCount = $("[data-step-count]");
+  const profileProgressNumber = $("[data-profile-progress-number]");
+  const profileProgressCaption = $("[data-profile-progress-caption]");
+  const profileProgressFill = $("[data-profile-progress-fill]");
+  const profileProgressLabel = $("[data-profile-progress-label]");
   let currentStep = 0;
 
   function fieldErrorTarget(control) {
@@ -406,15 +411,52 @@
   }
 
   function renderStep() {
+    const stepNumber = currentStep + 1;
+    const formattedStep = String(stepNumber).padStart(2, "0");
+    const progressCaptions = [
+      "Comece pelo currículo",
+      "Defina suas preferências",
+      "Conecte seu GitHub"
+    ];
+
     stepPanels.forEach((panel, index) => { panel.hidden = index !== currentStep; });
     stepIndicators.forEach((item, index) => {
-      item.classList.toggle("is-current", index === currentStep);
-      item.classList.toggle("is-complete", index < currentStep);
-      if (index === currentStep) item.setAttribute("aria-current", "step");
+      const isCurrent = index === currentStep;
+      const isComplete = index < currentStep;
+      const jumpButton = $("button[data-step-jump]", item);
+      item.classList.toggle("is-current", isCurrent);
+      item.classList.toggle("is-complete", isComplete);
+      if (isCurrent) item.setAttribute("aria-current", "step");
       else item.removeAttribute("aria-current");
+      if (jumpButton) {
+        jumpButton.disabled = index > currentStep;
+        if (isCurrent) jumpButton.setAttribute("aria-current", "step");
+        else jumpButton.removeAttribute("aria-current");
+      }
     });
+    stepAsideIndicators.forEach((item, index) => {
+      const isCurrent = index === currentStep;
+      const isComplete = index < currentStep;
+      item.classList.toggle("is-active", isCurrent);
+      item.classList.toggle("is-complete", isComplete);
+      const state = $(".profile-guide-step-state", item);
+      if (state) state.textContent = isComplete ? "✓" : isCurrent ? "●" : "";
+    });
+
     if (stepCount) {
-      stepCount.innerHTML = String(currentStep + 1).padStart(2, "0") + " <span>/</span> 03";
+      stepCount.innerHTML = formattedStep + " <span>/</span> " +
+        String(stepPanels.length).padStart(2, "0");
+    }
+    if (profileProgressNumber) profileProgressNumber.textContent = formattedStep;
+    if (profileProgressCaption) {
+      profileProgressCaption.textContent = progressCaptions[currentStep] || "Etapa do perfil";
+    }
+    if (profileProgressFill) {
+      profileProgressFill.style.width = (stepNumber / stepPanels.length) * 100 + "%";
+    }
+    if (profileProgressLabel) {
+      profileProgressLabel.textContent = formattedStep + " de " +
+        String(stepPanels.length).padStart(2, "0");
     }
   }
 
@@ -441,7 +483,14 @@
     return true;
   }
 
-  $$("[data-step-next]").forEach(button => button.addEventListener("click", () => {
+  document.querySelectorAll("[data-step-jump]").forEach(button => button.addEventListener("click", () => {
+    const targetStep = Number(button.dataset.stepJump);
+    if (Number.isInteger(targetStep) && targetStep < currentStep) {
+      goToStep(targetStep);
+    }
+  }));
+
+  $("[data-step-next]").forEach(button => button.addEventListener("click", () => {
     if (validatePanel(stepPanels[currentStep])) goToStep(currentStep + 1);
   }));
   $$("[data-step-prev]").forEach(button => button.addEventListener("click", () => goToStep(currentStep - 1)));
