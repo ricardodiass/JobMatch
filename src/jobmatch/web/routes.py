@@ -356,7 +356,16 @@ def _render_index(
 def index(request: Request, db: Session = Depends(get_db)) -> Response:
     profile = _latest_profile(db)
     if profile is not None and profile.review_status in {"awaiting_review", "approved"}:
-        return RedirectResponse(url="/profile/status", status_code=303)
+        report_path = (
+            settings.storage_dir / "profile.yaml"
+            if profile.review_status == "approved"
+            else settings.storage_dir / "profile-draft.yaml"
+        )
+        if report_path.is_file():
+            return RedirectResponse(url="/profile/status", status_code=303)
+        # Recover gracefully from older installations with a missing private YAML file.
+        profile.review_status = "awaiting_import"
+        db.commit()
     return _render_index(request, db)
 
 
