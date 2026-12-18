@@ -147,6 +147,7 @@ def test_automation_history_shows_latest_unique_keywords_and_is_not_cached(
                     query_parameters={"tag": " python ", "source_name": "Jobicy"},
                     records_received=28,
                     postings_created=5,
+                    postings_updated=3,
                     created_at=datetime(2026, 12, 18, 10, 0, tzinfo=UTC),
                 ),
                 SearchRun(
@@ -169,8 +170,9 @@ def test_automation_history_shows_latest_unique_keywords_and_is_not_cached(
     assert 'data-automation-history-refresh' in response.text
     assert "2" in response.text
     assert response.text.count("<strong> python  · Jobicy</strong>") == 1
-    assert "28 anúncio(s) · 5 novo(s)" in response.text
-    assert "7 anúncio(s) · 1 novo(s)" in response.text
+    assert "28 anúncio(s) · 5 novo(s) · 3 alterado(s)" in response.text
+    assert "7 anúncio(s) · 1 novo(s) · 0 alterado(s)" in response.text
+    assert "Parcial" in response.text
     assert "Atualiza automaticamente a cada minuto" in response.text
 
 
