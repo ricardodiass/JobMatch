@@ -776,3 +776,13 @@ def test_dashboard_availability_panel_shows_next_automatic_check_countdown() -> 
     assert f'data-next-check-at="{expected_next_check}"' in response.text
     assert 'data-automation-enabled="true"' in response.text
     assert "Próxima janela automática em" in response.text
+
+
+def test_dashboard_javascript_keeps_match_load_more_and_countdown_initialization() -> None:
+    with TestClient(app) as client:
+        response = client.get("/static/js/app.js")
+
+    assert response.status_code == 200
+    assert '$$("[data-availability-countdown]").forEach(element => {' in response.text
+    assert 'matchLoadMore?.addEventListener("click"' in response.text
+    assert "updateAvailabilityCountdowns();" in response.text
