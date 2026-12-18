@@ -13,7 +13,7 @@
       <h2>Execuções automáticas</h2>
     </div>
     <div class="automation-history-head-meta">
-      <span class="journey-count">{{ scheduled_runs|length }}<small>/ 8 termos</small></span>
+      <span class="journey-count">{{ scheduled_runs|length }}<small>/ 8 consultas</small></span>
       <span class="automation-history-updated" data-automation-history-updated>
         Atualizado às {{ history_updated_at.strftime('%H:%M:%S') }}
       </span>
@@ -28,7 +28,7 @@
       {% for run in scheduled_runs %}
         <div class="automation-history-row">
           <div>
-            <strong>{{ run.query_parameters.get('tag', 'Consulta automática') }}</strong>
+            <strong>{{ run.query_parameters.get('tag', 'Consulta automática') }} · {{ run.query_parameters.get('source_name', 'Fonte') }}</strong>
             <small>{% if run.created_at %}{{ run.created_at.strftime('%d/%m/%Y às %H:%M') }}{% endif %}</small>
           </div>
           <div class="automation-history-result">
