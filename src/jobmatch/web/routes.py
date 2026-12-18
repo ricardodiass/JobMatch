@@ -704,7 +704,6 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             "availability_automation_error": request.query_params.get(
                 "availability_automation_error"
             ),
-            "automation_settings": automation_settings,
             "scheduled_runs": scheduled_runs,
             "history_updated_at": datetime.now(UTC),
             "recent_search_batches": recent_search_batches,
