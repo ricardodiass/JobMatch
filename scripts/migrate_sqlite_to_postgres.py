@@ -273,7 +273,7 @@ def _copy_data(
     *,
     private_staging: Path,
     target_private: Path,
-) -> tuple[dict[str, int], list[Path]]:
+) -> dict[str, int]:
     """Copy database rows and private files as one recoverable operation."""
     source_metadata = Base.metadata
     target_metadata = Base.metadata
@@ -358,7 +358,7 @@ def _copy_data(
         _remove_installed_files(installed_files)
         raise
 
-    return counts, installed_files
+    return counts
 
 
 def _sync_postgres_sequences(
@@ -451,7 +451,9 @@ def _make_backups(
 ) -> tuple[Path, Path]:
     timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     backup = backup_root / f"jobmatch-migration-{timestamp}"
-    _secure_directory(backup)
+    _secure_directory(backup_root)
+    backup.mkdir(mode=0o700, exist_ok=False)
+    backup.chmod(0o700)
     sqlite_backup = backup / "jobmatch-original.sqlite"
     private_backup = backup / "private"
 
@@ -516,8 +518,13 @@ def main() -> int:
     source_private_input = args.private_dir.expanduser()
     target_private_input = args.target_private_dir.expanduser()
     backup_root_input = args.backup_dir.expanduser()
-    if source_sqlite_input.is_symlink() or source_private_input.is_symlink():
-        raise MigrationError("O banco ou o diretório privado de origem não pode ser symlink.")
+    if (
+        source_sqlite_input.is_symlink()
+        or source_private_input.is_symlink()
+        or target_private_input.is_symlink()
+        or backup_root_input.is_symlink()
+    ):
+        raise MigrationError("Os caminhos de dados e backup não podem ser symlinks.")
 
     source_sqlite = source_sqlite_input.resolve()
     source_private = source_private_input.resolve()
@@ -544,7 +551,7 @@ def main() -> int:
         raise MigrationError(
             "O diretório de backup deve ficar fora das árvores de dados de origem e destino."
         )
-    if source_sqlite == target_private or source_sqlite in target_private.parents:
+    if target_private in source_sqlite.parents:
         raise MigrationError("O arquivo SQLite não pode ficar dentro do volume de destino.")
     if not database_url:
         raise MigrationError("Informe --target-url ou configure DATABASE_URL.")
@@ -582,7 +589,7 @@ def main() -> int:
         target_engine = _target_schema(database_url, project_root=project_root)
         staging = _stage_private_files(source_private, target_private)
 
-        counts, _installed_files = _copy_data(
+        counts = _copy_data(
             source_engine,
             target_engine,
             private_staging=staging,
