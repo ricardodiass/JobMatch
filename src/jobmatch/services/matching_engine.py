@@ -8,11 +8,12 @@ from typing import Any
 import yaml
 
 DEFAULT_WEIGHTS = {
-    "technologies": 35,
-    "activities": 25,
+    "technologies": 30,
+    "activities": 20,
     "experience_level": 15,
     "location_and_work_mode": 15,
     "education": 10,
+    "role_alignment": 10,
 }
 DEFAULT_EVIDENCE_SCORES = {
     "github_verified": 1.0,
@@ -39,6 +40,14 @@ STOPWORDS = {
     "dos", "em", "no", "na", "nos", "nas", "por", "para", "com", "sem", "e",
     "ou", "que", "ao", "aos", "the", "and", "or", "of", "to", "in", "on", "with",
     "for", "from", "by", "an", "is", "are", "be", "at",
+}
+ROLE_GENERIC_TOKENS = {
+    "engineer", "engenheiro", "engenheira", "developer", "desenvolvedor",
+    "desenvolvedora", "programmer", "programador", "programadora",
+    "analyst", "analista", "specialist", "especialista", "junior", "jr",
+    "pleno", "mid", "senior", "sr", "intern", "internship", "estagio",
+    "estagiario", "estagiaria", "trainee", "lead", "tech", "technology",
+    "tecnologia", "profissional", "professional",
 }
 LEVEL_ALIASES = {
     "estagio": 0,
@@ -85,9 +94,12 @@ def load_matching_config(path: Path | None = None) -> dict[str, Any]:
     config = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
     weights = config.get("weights", DEFAULT_WEIGHTS)
     evidence = config.get("technology_evidence", DEFAULT_EVIDENCE_SCORES)
+    role_synonyms = config.get("role_synonyms", {})
 
     if set(weights) != set(DEFAULT_WEIGHTS):
-        raise ValueError("Os pesos devem conter exatamente os cinco critérios de compatibilidade.")
+        raise ValueError(
+            "Os pesos devem conter exatamente os seis critérios de compatibilidade."
+        )
     if any(not isinstance(value, (int, float)) or value < 0 for value in weights.values()):
         raise ValueError("Os pesos devem ser números não negativos.")
     if sum(weights.values()) != 100:
@@ -100,6 +112,7 @@ def load_matching_config(path: Path | None = None) -> dict[str, Any]:
         "weights": weights,
         "technology_evidence": evidence,
         "activity_synonyms": config.get("activity_synonyms", {}),
+        "role_synonyms": role_synonyms,
     }
 
 
@@ -174,15 +187,56 @@ def _skill_score(
     return sum(points) / len(points) * 100, met, missing
 
 
+def _canonicalize_phrases(text: str, synonyms: dict[str, str]) -> str:
+    """Apply longest phrase aliases first, with boundaries to avoid substrings."""
+    normalized = _plain_text(text)
+    for alias, canonical in sorted(
+        synonyms.items(),
+        key=lambda item: len(item[0]),
+        reverse=True,
+    ):
+        pattern = r"(?<![a-z0-9])" + re.escape(alias) + r"(?![a-z0-9])"
+        normalized = re.sub(pattern, canonical, normalized)
+    return normalized
+
+
 def _activity_tokens(values: list[str], synonyms: dict[str, str]) -> set[str]:
-    text = _plain_text(" ".join(values))
+    text = _canonicalize_phrases(" ".join(values), synonyms)
     tokens = re.findall(r"[a-z0-9+#]+(?:\.[a-z0-9+#]+)*", text)
-    normalized_tokens = []
-    for token in tokens:
-        canonical = synonyms.get(token, token)
-        if canonical not in STOPWORDS and len(canonical) > 2:
-            normalized_tokens.append(canonical)
-    return set(normalized_tokens)
+    return {
+        token
+        for token in tokens
+        if token not in STOPWORDS and len(token) > 2
+    }
+
+
+def _role_alignment_score(
+    profile: dict,
+    job: dict,
+    synonyms: dict[str, str],
+) -> tuple[float, list[str], list[str], bool]:
+    """Compare professional intent with the job role, not demonstrated experience."""
+    preferences = profile.get("preferences") or {}
+    career_goal = str(
+        preferences.get("career_goal") or profile.get("career_goal") or ""
+    ).strip()
+    job_title = str(job.get("title") or "").strip()
+    if not career_goal or not job_title:
+        return 0.0, [], [], False
+
+    required = _activity_tokens([career_goal], synonyms) - ROLE_GENERIC_TOKENS
+    if not required:
+        return 0.0, [], [], False
+
+    role_text = [
+        job_title,
+        str(job.get("description") or ""),
+        *_items(job.get("activities")),
+    ]
+    available = _activity_tokens(role_text, synonyms) - ROLE_GENERIC_TOKENS
+    matched = sorted(required & available)
+    missing = sorted(required - available)
+    return len(matched) / len(required) * 100, matched, missing, True
 
 
 def _profile_activity_text(profile: dict) -> list[str]:
@@ -290,10 +344,16 @@ def _location_score(profile: dict, job: dict) -> float:
         for vacancy in normalized_jobs
     ):
         return 100.0
-    if any("brasil" in candidate for candidate in normalized_profile) and any(
-        "brasil" in vacancy for vacancy in normalized_jobs
-    ):
-        return 100.0
+    if any("brasil" in vacancy or "brazil" in vacancy for vacancy in normalized_jobs):
+        international_markers = {
+            "portugal", "usa", "united states", "canada", "germany",
+            "deutschland", "spain", "espanha", "uk", "united kingdom",
+            "france", "italy", "italia", "europe", "europa",
+        }
+        profile_text = " ".join(normalized_profile)
+        if not any(marker in profile_text for marker in international_markers):
+            # A Brazil-wide listing is eligible for city-specific Brazilian profiles.
+            return 100.0
     return 0.0
 
 
@@ -350,6 +410,10 @@ def score_job(
         _plain_text(key): _plain_text(value)
         for key, value in settings.get("activity_synonyms", {}).items()
     }
+    role_synonyms = {
+        _plain_text(key): _plain_text(value)
+        for key, value in settings.get("role_synonyms", {}).items()
+    }
 
     required_technologies = _items(job.get("technologies"))
     required_activities = _items(job.get("activities"))
@@ -358,6 +422,9 @@ def score_job(
         _items(job.get("locations")) or str(job.get("work_mode") or "").strip()
     )
     has_education = bool(_items(job.get("education_requirements")))
+    role_score, role_matched, role_missing, has_role_alignment = (
+        _role_alignment_score(profile, job, role_synonyms)
+    )
 
     technology_score, requirements_met, requirements_missing = _skill_score(
         profile,
@@ -379,6 +446,7 @@ def score_job(
         "experience_level": (level_score, has_level),
         "location_and_work_mode": (location_mode_score, has_location_or_mode),
         "education": (education_score, has_education),
+        "role_alignment": (role_score, has_role_alignment),
     }
     criterion_scores: dict[str, dict[str, Any]] = {}
     applicable_weight = 0.0
@@ -391,6 +459,9 @@ def score_job(
             "weight": weight,
             "available": available,
         }
+        if key == "role_alignment":
+            criterion_scores[key]["matched"] = role_matched
+            criterion_scores[key]["missing"] = role_missing
         if available:
             applicable_weight += weight
             weighted_total += criterion_score * weight
@@ -405,7 +476,7 @@ def score_job(
         "data_coverage": data_coverage,
         "available_weight": round(applicable_weight, 2),
         "total_weight": 100.0,
-        "version": 2,
+        "version": 3,
     }
 
     met_count = len(requirements_met)
@@ -431,7 +502,9 @@ def score_job(
         "requirements_missing": requirements_missing,
         "activity_keywords_matched": activity_matched,
         "activity_keywords_missing": activity_missing,
+        "role_alignment_matched": role_matched,
+        "role_alignment_missing": role_missing,
         "explanation": explanation,
-        "matching_version": 2,
+        "matching_version": 3,
         "score_is_compatibility_not_hiring_probability": True,
     }
