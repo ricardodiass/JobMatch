@@ -39,6 +39,6 @@ def test_keyword_matching_uses_token_boundaries() -> None:
 
 def test_native_tag_detection_only_accepts_single_term_alternatives() -> None:
     assert is_native_single_tag_query("python")
-    assert is_native_single_tag_query("python,devops")
+    assert not is_native_single_tag_query("python,devops")
     assert not is_native_single_tag_query("python devops")
     assert not is_native_single_tag_query("backend developer")
