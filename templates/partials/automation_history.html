@@ -4,7 +4,7 @@
   data-automation-history
   data-refresh-url="/dashboard/automation-history"
   data-refresh-interval="60000"
-  data-history-signature="{% for run in scheduled_runs %}{{ run.id }}:{{ run.status }}:{{ run.records_received }}:{{ run.postings_created }};{% endfor %}"
+  data-history-signature="{% for run in scheduled_runs %}{{ run.id }}:{{ run.status }}:{{ run.records_received }}:{{ run.postings_created }}:{{ run.postings_updated }};{% endfor %}"
   aria-label="Histórico de execuções automáticas"
 >
   <div class="journey-heading">
@@ -32,8 +32,8 @@
             <small>{% if run.created_at %}{{ run.created_at.strftime('%d/%m/%Y às %H:%M') }}{% endif %}</small>
           </div>
           <div class="automation-history-result">
-            <span class="automation-run-state automation-run-{{ run.status }}">{{ run.status|title }}</span>
-            <small>{{ run.records_received }} anúncio(s) · {{ run.postings_created }} novo(s)</small>
+            <span class="automation-run-state automation-run-{{ run.status }}">{% if run.status == 'completed' %}Concluída{% elif run.status == 'partial' %}Parcial{% elif run.status == 'failed' %}Falhou{% elif run.status == 'blocked' %}Bloqueada{% else %}{{ run.status|title }}{% endif %}</span>
+            <small>{{ run.records_received }} anúncio(s) · {{ run.postings_created }} novo(s) · {{ run.postings_updated }} alterado(s)</small>
           </div>
         </div>
       {% endfor %}
