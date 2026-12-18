@@ -62,3 +62,4 @@
 - [ ] Migração assistida de dados locais SQLite/arquivos privados para PostgreSQL/volumes
 - [x] Proteção CSRF em rotas de alteração e HTTP Basic Auth obrigatório em APP_ENV=production
 - [ ] Preparação para deploy seguro (HTTPS, proxy confiável, backups e monitoramento)
+- [x] CI com gate de cobertura mínima, auditoria de dependências e Dependabot semanal
