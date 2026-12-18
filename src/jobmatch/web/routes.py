@@ -246,7 +246,12 @@ def _recent_unique_scheduled_runs(
         parameters = run.query_parameters or {}
         raw_keyword = parameters.get("tag") if isinstance(parameters, dict) else None
         keyword = " ".join(str(raw_keyword or "").split())
-        key = keyword.casefold() if keyword else f"run:{run.id}"
+        source_name = str(parameters.get("source_name") or "Fonte")
+        key = (
+            f"{source_name.casefold()}:{keyword.casefold()}"
+            if keyword
+            else f"run:{run.id}"
+        )
         if key in seen_keywords:
             continue
         seen_keywords.add(key)
