@@ -178,6 +178,7 @@ def run_scheduled_search_cycle(
 
         successful_runs = 0
         failed_runs = 0
+        partial_runs = 0
         received = 0
         created = 0
         updated = 0
@@ -202,6 +203,8 @@ def run_scheduled_search_cycle(
                         triggered_by="scheduled",
                     )
                     successful_runs += 1
+                    if run.status == "partial":
+                        partial_runs += 1
                     received += run.records_received
                     created += run.postings_created
                     updated += run.postings_updated
@@ -215,7 +218,7 @@ def run_scheduled_search_cycle(
             session.rollback()
             return "settings_missing"
 
-        if failed_runs == 0:
+        if failed_runs == 0 and partial_runs == 0:
             automation.last_run_status = "completed"
         elif successful_runs:
             automation.last_run_status = "partial"
@@ -226,7 +229,7 @@ def run_scheduled_search_cycle(
             f"{successful_runs}/{total_queries} consultas concluídas em "
             f"{len(eligible_sources)} fonte(s); "
             f"{received} anúncios recebidos; {created} novos; {updated} atualizados; "
-            f"{failed_runs} falha(s)."
+            f"{partial_runs} coleta(s) parcial(is); {failed_runs} falha(s)."
         )
         if failures:
             summary = f"{summary} " + " | ".join(failures)
