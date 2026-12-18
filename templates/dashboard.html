@@ -375,6 +375,10 @@
   {% include "partials/automation_history.html" %}</section>
 
 <section class="matches-section" id="matches">
+  <p class="matches-freshness-note">
+    A data de publicação e a última aparição na fonte são informações distintas.
+    Um anúncio sem nova aparição pode continuar válido; o JobMatch não o encerra automaticamente.
+  </p>
   <div class="matches-heading">
     <div>
       <span class="section-kicker">🎯 MATCHING</span>
@@ -484,7 +488,12 @@
                   {% if item.posting.salary_max is not none %}{{ item.posting.salary_currency or 'BRL' }} {{ "%.0f"|format(item.posting.salary_max) }}{% endif %}
                 </span>
               {% endif %}
-              {% if item.posting.published_at %}<span><i aria-hidden="true">◷</i>{{ item.posting.published_at.strftime('%d/%m/%Y') }}</span>{% endif %}
+              {% if item.posting.published_at %}<span><i aria-hidden="true">◷</i>Publicado em {{ item.posting.published_at.strftime('%d/%m/%Y') }}</span>{% endif %}
+              <span class="match-age-indicator">{{ item.age_label }}</span>
+              <span title="Última vez em que o anúncio foi recebido da fonte">
+                Última aparição: {{ item.posting.last_seen_at.strftime('%d/%m/%Y') }}
+                {% if item.unseen_days > 0 %}· há {{ item.unseen_days }} dia(s){% endif %}
+              </span>
               {% set job_types = item.posting.raw_payload.get('jobType', []) if item.posting.raw_payload else [] %}
               {% if job_types %}
                 {% if job_types is string %}
