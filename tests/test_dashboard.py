@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
 from types import SimpleNamespace
 
 import yaml
@@ -812,7 +813,10 @@ def test_dashboard_javascript_keeps_match_load_more_and_countdown_initialization
     assert "updateAvailabilityCountdowns();" in response.text
 
 
-def test_dashboard_automatic_search_countdown_uses_one_hour_interval() -> None:
+def test_dashboard_automatic_search_countdown_uses_one_hour_interval(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -821,6 +825,13 @@ def test_dashboard_automatic_search_countdown_uses_one_hour_interval() -> None:
     Base.metadata.create_all(engine)
     test_session = sessionmaker(bind=engine, autoflush=False, autocommit=False)
     checked_at = datetime.now(UTC) - timedelta(minutes=30)
+    private_storage = tmp_path / "private"
+    private_storage.mkdir()
+    (private_storage / "profile.yaml").write_text(
+        "profile_status: approved\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(settings, "storage_dir", private_storage)
 
     with test_session() as session:
         session.add(
@@ -940,7 +951,10 @@ def test_automation_profile_prerequisite_notice_links_to_review() -> None:
     assert "automation-summary" not in response.text
 
 
-def test_dashboard_clears_stale_unapproved_profile_block_after_profile_approval() -> None:
+def test_dashboard_clears_stale_unapproved_profile_block_after_profile_approval(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -948,6 +962,14 @@ def test_dashboard_clears_stale_unapproved_profile_block_after_profile_approval(
     )
     Base.metadata.create_all(engine)
     test_session = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    checked_at = datetime.now(UTC)
+    private_storage = tmp_path / "private"
+    private_storage.mkdir()
+    (private_storage / "profile.yaml").write_text(
+        "profile_status: approved\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(settings, "storage_dir", private_storage)
 
     with test_session() as session:
         session.add(
@@ -961,6 +983,24 @@ def test_dashboard_clears_stale_unapproved_profile_block_after_profile_approval(
                 resume_original_name="cv.pdf",
                 resume_stored_name="resume-approved.pdf",
                 review_status="approved",
+            )
+        )
+        session.add(
+            JobSource(
+                name="Jobicy",
+                access_method="api",
+                base_url="https://jobicy.com/api/jobs",
+                documentation_url="https://jobicy.com/jobs-rss-feed",
+                terms_url="https://jobicy.com/jobs-rss-feed#fair-use",
+                robots_url="https://jobicy.com/robots.txt",
+                robots_target_url="https://jobicy.com/api/jobs",
+                robots_check_status="allowed",
+                robots_checked_at=checked_at,
+                robots_checked_path="https://jobicy.com/api/jobs",
+                terms_reviewed_at=checked_at,
+                last_compliance_check_at=checked_at,
+                compliance_status="approved",
+                enabled=True,
             )
         )
         session.add(
