@@ -7,7 +7,11 @@ from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from jobmatch.database import SessionLocal
-from jobmatch.models import AvailabilityCheckRun, AutomationSettings, JobSource
+from jobmatch.models import (
+    AutomationSettings,
+    AvailabilityCheckRun,
+    JobSource,
+)
 from jobmatch.services.jobicy_status_sync import (
     ensure_jobicy_status_collection_allowed,
     refresh_jobicy_availability,
