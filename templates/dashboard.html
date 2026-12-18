@@ -265,19 +265,54 @@
       <div class="automation-config">
         <span class="automation-label">ÚLTIMO CICLO</span>
         <strong data-automation-last-run>{% if automation_settings.last_run_at %}{{ automation_settings.last_run_at.strftime('%d/%m/%Y às %H:%M') }} UTC{% else %}Ainda não executado{% endif %}</strong>
-        <small>{% if automation_settings.last_run_status == 'running' %}Em execução{% elif automation_settings.last_run_status == 'completed' %}Concluído{% elif automation_settings.last_run_status == 'partial' %}Concluído com falhas{% elif automation_settings.last_run_status == 'failed' %}Falhou{% elif automation_settings.last_run_status == 'blocked' %}Bloqueado por pré-requisito{% else %}Aguardando ativação{% endif %}</small>
+        <small>{% if automation_settings.last_run_status == 'running' %}Em execução{% elif automation_settings.last_run_status == 'completed' %}Concluído{% elif automation_settings.last_run_status == 'partial' %}Concluído com falhas{% elif automation_settings.last_run_status == 'failed' %}Falhou{% elif automation_settings.last_run_status == 'blocked' %}Bloqueado por pré-requisito{% elif automation_settings.enabled %}Aguardando próximo ciclo{% else %}Aguardando ativação{% endif %}</small>
       </div>
     </div>
     {% include "partials/dashboard_automatic_search_live.html" %}
 
-    {% if automation_settings.last_run_summary %}
-      <p class="automation-summary">{{ automation_settings.last_run_summary }}</p>
-    {% endif %}
-
     {% if not profile_approved %}
-      <div class="automation-gate">Aprove seu perfil profissional para habilitar a pesquisa automática.</div>
+      <aside class="automation-prerequisite-card automation-prerequisite-warning" role="status" aria-labelledby="automation-prerequisite-title">
+        <span class="automation-prerequisite-icon" aria-hidden="true">!</span>
+        <div class="automation-prerequisite-copy">
+          <span class="automation-prerequisite-kicker">PRÉ-REQUISITO PENDENTE</span>
+          <strong id="automation-prerequisite-title">Perfil profissional ainda não aprovado</strong>
+          <p>Revise as informações importadas do currículo e do GitHub para liberar as pesquisas automáticas. Enquanto isso, nenhum novo ciclo será executado.</p>
+        </div>
+        <a class="automation-prerequisite-action" href="{% if profile_saved %}/profile/review{% else %}/{% endif %}">
+          {% if profile_saved %}Revisar perfil{% else %}Configurar perfil{% endif %}
+          <span aria-hidden="true">↗</span>
+        </a>
+      </aside>
     {% elif not jobicy_source_ready %}
-      <div class="automation-gate">Aprove e habilite a fonte Jobicy na tela <a href="/sources">Fontes</a> antes de ativar a automação.</div>
+      <aside class="automation-prerequisite-card automation-prerequisite-warning" role="status" aria-labelledby="automation-prerequisite-title">
+        <span class="automation-prerequisite-icon" aria-hidden="true">!</span>
+        <div class="automation-prerequisite-copy">
+          <span class="automation-prerequisite-kicker">FONTE NÃO LIBERADA</span>
+          <strong id="automation-prerequisite-title">A fonte Jobicy ainda não está pronta</strong>
+          <p>Conclua a revisão de conformidade e habilite a fonte para permitir novas pesquisas automáticas.</p>
+        </div>
+        <a class="automation-prerequisite-action" href="/sources">
+          Revisar fontes <span aria-hidden="true">↗</span>
+        </a>
+      </aside>
+    {% elif automation_settings.last_run_status == 'blocked' and automation_settings.last_run_summary %}
+      <aside class="automation-prerequisite-card automation-prerequisite-warning" role="status">
+        <span class="automation-prerequisite-icon" aria-hidden="true">!</span>
+        <div class="automation-prerequisite-copy">
+          <span class="automation-prerequisite-kicker">ÚLTIMO CICLO BLOQUEADO</span>
+          <strong>É necessário revisar um pré-requisito</strong>
+          <p>{{ automation_settings.last_run_summary }}</p>
+        </div>
+        <a class="automation-prerequisite-action" href="/sources">Verificar fontes <span aria-hidden="true">↗</span></a>
+      </aside>
+    {% elif automation_settings.last_run_summary %}
+      <div class="automation-run-feedback automation-run-feedback-{{ automation_settings.last_run_status }}" role="status">
+        <span class="automation-run-feedback-dot" aria-hidden="true"></span>
+        <div>
+          <strong>{% if automation_settings.last_run_status == 'completed' %}Último ciclo concluído{% elif automation_settings.last_run_status == 'partial' %}Último ciclo concluído parcialmente{% elif automation_settings.last_run_status == 'failed' %}O último ciclo encontrou um erro{% else %}Informação do último ciclo{% endif %}</strong>
+          <p>{{ automation_settings.last_run_summary }}</p>
+        </div>
+      </div>
     {% endif %}
 
     <form class="automation-form" action="/dashboard/automation" method="post" data-automation-form>

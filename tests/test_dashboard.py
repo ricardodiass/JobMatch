@@ -79,6 +79,9 @@ def test_dashboard_page_renders() -> None:
     assert "search-status-row-refined" in response.text
     assert "BUSCA MANUAL" in response.text
     assert "Pesquisa automática" in response.text
+    assert "automation-prerequisite-card" in response.text
+    assert "Configurar perfil" in response.text
+    assert "PRÉ-REQUISITO PENDENTE" in response.text
     assert "Pesquisar oportunidades" in response.text
     assert "Fonte não habilitada" in response.text
     assert "Navegação principal" in response.text
@@ -866,3 +869,115 @@ def test_dashboard_automatic_search_countdown_uses_one_hour_interval() -> None:
     assert f'data-next-check-at="{expected_next_run}"' in response.text
     assert 'data-automation-enabled="true"' in response.text
     assert "Próxima pesquisa automática em" in response.text
+
+
+def test_automation_profile_prerequisite_notice_links_to_review() -> None:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    test_session = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+
+    with test_session() as session:
+        session.add(
+            Profile(
+                github_url="https://github.com/example",
+                career_goal="DevOps",
+                desired_level="junior",
+                work_mode="remoto",
+                locations="Brasília - DF",
+                priorities="Linux Python",
+                resume_original_name="cv.pdf",
+                resume_stored_name="resume-review.pdf",
+                review_status="awaiting_review",
+            )
+        )
+        session.add(
+            AutomationSettings(
+                id=1,
+                enabled=True,
+                last_run_status="blocked",
+                last_run_summary="Perfil profissional ainda não aprovado.",
+            )
+        )
+        session.commit()
+
+    def override_get_db():
+        with test_session() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as client:
+            response = client.get("/dashboard")
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        engine.dispose()
+
+    assert response.status_code == 200
+    assert "Perfil profissional ainda não aprovado" in response.text
+    assert "PRÉ-REQUISITO PENDENTE" in response.text
+    assert 'href="/profile/review"' in response.text
+    assert "Enquanto isso, nenhum novo ciclo será executado." in response.text
+    assert (
+        "Aprove seu perfil profissional para habilitar a pesquisa automática." not in response.text
+    )
+    assert "automation-summary" not in response.text
+
+
+def test_dashboard_clears_stale_unapproved_profile_block_after_profile_approval() -> None:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    test_session = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+
+    with test_session() as session:
+        session.add(
+            Profile(
+                github_url="https://github.com/example",
+                career_goal="DevOps",
+                desired_level="junior",
+                work_mode="remoto",
+                locations="Brasília - DF",
+                priorities="Linux Python",
+                resume_original_name="cv.pdf",
+                resume_stored_name="resume-approved.pdf",
+                review_status="approved",
+            )
+        )
+        session.add(
+            AutomationSettings(
+                id=1,
+                enabled=True,
+                last_run_status="blocked",
+                last_run_summary="Perfil profissional ainda não aprovado.",
+            )
+        )
+        session.commit()
+
+    def override_get_db():
+        with test_session() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as client:
+            response = client.get("/dashboard")
+        with test_session() as session:
+            automation = session.get(AutomationSettings, 1)
+            assert automation is not None
+            assert automation.last_run_status == "never"
+            assert automation.last_run_summary == ""
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        engine.dispose()
+
+    assert response.status_code == 200
+    assert "Perfil profissional ainda não aprovado" not in response.text
+    assert "Aguardando próximo ciclo" in response.text
+    assert "Bloqueado por pré-requisito" not in response.text
