@@ -459,14 +459,18 @@ def _stage_private_files(source_private: Path, target_private: Path) -> Path:
 
     staging = target_private / f".jobmatch-migration-{uuid.uuid4().hex}"
     staging.mkdir(mode=0o700)
-    for item in source_private.iterdir():
-        destination = staging / item.name
-        if item.is_dir():
-            shutil.copytree(item, destination, copy_function=shutil.copy2)
-        else:
-            shutil.copy2(item, destination)
-    _secure_tree(staging)
-    return staging
+    try:
+        for item in source_private.iterdir():
+            destination = staging / item.name
+            if item.is_dir():
+                shutil.copytree(item, destination, copy_function=shutil.copy2)
+            else:
+                shutil.copy2(item, destination)
+        _secure_tree(staging)
+        return staging
+    except Exception:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
 
 
 def _install_staged_private_files(
