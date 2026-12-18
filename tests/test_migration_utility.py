@@ -2,11 +2,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from sqlalchemy import create_engine, select
-from sqlalchemy.orm import Session
-
-from jobmatch.database import Base
-from jobmatch.models import AutomationSettings, JobSource, Profile
 from scripts.migrate_sqlite_to_postgres import (
     MigrationError,
     _copy_automation_settings,
@@ -20,6 +15,11 @@ from scripts.migrate_sqlite_to_postgres import (
     _upgrade_sqlite_snapshot,
     _validate_target_empty,
 )
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session
+
+from jobmatch.database import Base
+from jobmatch.models import AutomationSettings, JobSource, Profile
 
 
 def _source(name: str, *, source_id: int | None = None) -> JobSource:
@@ -61,7 +61,10 @@ def test_sqlite_snapshot_preserves_source_database(tmp_path: Path) -> None:
                 == "preserved"
             )
         with backup.connect() as connection:
-            assert connection.exec_driver_sql("SELECT value FROM sample").scalar_one() == "preserved"
+            assert (
+                connection.exec_driver_sql("SELECT value FROM sample").scalar_one()
+                == "preserved"
+            )
     finally:
         source.dispose()
         backup.dispose()
@@ -257,7 +260,6 @@ def test_automation_preferences_replace_only_the_seeded_singleton() -> None:
 
 def test_sqlite_timezone_values_are_normalized_to_utc() -> None:
     table = Base.metadata.tables["profiles"]
-    column = table.c.created_at
     naive = datetime(2026, 12, 18, 12, 0)
 
     row = _normalize_row({"created_at": naive}, table)
