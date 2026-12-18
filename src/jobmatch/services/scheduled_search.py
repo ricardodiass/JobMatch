@@ -203,7 +203,7 @@ def run_scheduled_search_cycle(
                         triggered_by="scheduled",
                     )
                     successful_runs += 1
-                    if run.status == "partial":
+                    if getattr(run, "status", "completed") == "partial":
                         partial_runs += 1
                     received += run.records_received
                     created += run.postings_created
