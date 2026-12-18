@@ -197,7 +197,7 @@ class JobPosting(Base):
 
 
 class AutomationSettings(Base):
-    """Persistent configuration and last-run state for automatic Jobicy searches."""
+    """Persistent configuration and last-run state for Jobicy search and status automation."""
 
     __tablename__ = "automation_settings"
 
