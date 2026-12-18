@@ -150,7 +150,7 @@ def run_manual_search(
             result = upsert_vacancy(session, source, vacancy, now=current_time)
             if result.created:
                 created_count += 1
-            else:
+            elif result.modified:
                 updated_count += 1
 
             canonical_posting = result.posting
