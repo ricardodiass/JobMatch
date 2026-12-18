@@ -1,0 +1,24 @@
+<div
+  class="automation-actions"
+  id="dashboard-automation-controls-live"
+  data-dashboard-live-fragment
+  data-live-signature="{{ automation_settings.enabled }}:{{ automation_operational }}:{{ automation_profile_ready }}:{{ automation_sources_ready }}"
+>
+  <button
+    class="button-primary"
+    type="submit"
+    name="action"
+    value="enable"
+    data-automation-enable
+    {% if not automation_profile_ready or not automation_sources_ready %}disabled{% endif %}
+  >{% if automation_settings.enabled and not automation_operational %}Aguardando pré-requisito{% elif automation_settings.enabled %}Salvar termos e manter ativa{% else %}Ativar pesquisa automática ↗{% endif %}</button>
+  <button
+    class="button-secondary"
+    type="submit"
+    name="action"
+    value="disable"
+    data-automation-disable
+    formnovalidate
+    {% if not automation_settings.enabled %}hidden{% endif %}
+  >{% if automation_operational %}Pausar automação{% else %}Desativar automação{% endif %}</button>
+</div>
