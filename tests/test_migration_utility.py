@@ -11,12 +11,12 @@ from scripts.migrate_sqlite_to_postgres import (
     MigrationError,
     _copy_automation_settings,
     _copy_sources,
+    _install_staged_private_files,
     _make_backups,
     _normalize_row,
     _reject_symlinks,
     _sqlite_snapshot,
     _stage_private_files,
-    _install_staged_private_files,
     _validate_target_empty,
 )
 
@@ -43,7 +43,9 @@ def test_sqlite_snapshot_preserves_source_database(tmp_path: Path) -> None:
     backup_path = tmp_path / "backup.sqlite"
     engine = create_engine(f"sqlite:///{source_path}")
     with engine.begin() as connection:
-        connection.exec_driver_sql("CREATE TABLE sample (id INTEGER PRIMARY KEY, value TEXT)")
+        connection.exec_driver_sql(
+            "CREATE TABLE sample (id INTEGER PRIMARY KEY, value TEXT)"
+        )
         connection.exec_driver_sql("INSERT INTO sample (id, value) VALUES (1, 'preserved')")
     engine.dispose()
 
@@ -53,7 +55,10 @@ def test_sqlite_snapshot_preserves_source_database(tmp_path: Path) -> None:
     backup = create_engine(f"sqlite:///{backup_path}")
     try:
         with source.connect() as connection:
-            assert connection.exec_driver_sql("SELECT value FROM sample").scalar_one() == "preserved"
+            assert (
+                connection.exec_driver_sql("SELECT value FROM sample").scalar_one()
+                == "preserved"
+            )
         with backup.connect() as connection:
             assert connection.exec_driver_sql("SELECT value FROM sample").scalar_one() == "preserved"
     finally:
@@ -84,7 +89,10 @@ def test_backup_first_copies_database_and_private_files(tmp_path: Path) -> None:
     )
 
     assert sqlite_backup.is_file()
-    assert (backup / "private" / "resumes" / "resume.pdf").read_bytes() == b"%PDF-1.7 private test"
+    assert (
+        (backup / "private" / "resumes" / "resume.pdf").read_bytes()
+        == b"%PDF-1.7 private test"
+    )
     assert (backup / "private" / "profile.yaml").read_text(encoding="utf-8") == (
         "profile_status: approved\n"
     )
