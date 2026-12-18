@@ -705,6 +705,46 @@
     });
   }
 
+  // Show the exact remaining cooldown before the next automatic availability check.
+  function updateAvailabilityCountdowns() {
+    $("[data-availability-countdown]").forEach(element => {
+      const nextCheckAt = Date.parse(element.dataset.nextCheckAt || "");
+      const value = $("[data-availability-countdown-value]", element);
+      const label = $("[data-availability-countdown-label]", element);
+      const hint = $("[data-availability-countdown-hint]", element);
+      const state = $("[data-availability-countdown-state]", element);
+      if (!Number.isFinite(nextCheckAt) || !value || !label || !hint || !state) return;
+
+      const remaining = Math.max(0, Math.ceil((nextCheckAt - Date.now()) / 1000));
+      const enabled = element.dataset.automationEnabled === "true";
+      if (remaining > 0) {
+        const hours = Math.floor(remaining / 3600);
+        const minutes = Math.floor((remaining % 3600) / 60);
+        const seconds = remaining % 60;
+        value.textContent = String(hours).padStart(2, "0") + "h "
+          + String(minutes).padStart(2, "0") + "min "
+          + String(seconds).padStart(2, "0") + "s";
+        label.textContent = "Próxima janela automática em";
+        hint.textContent = enabled
+          ? "Ao completar 24 horas, o JobMatch tentará novamente no próximo ciclo horário."
+          : "A automação está pausada. Ao reativar, aguardará o fim deste intervalo.";
+        state.textContent = "INTERVALO ATIVO";
+        element.classList.remove("is-ready");
+      } else {
+        value.textContent = "Liberada";
+        label.textContent = enabled ? "Janela liberada" : "Pronta para reativar";
+        hint.textContent = enabled
+          ? "O próximo ciclo horário pode iniciar a verificação (o agendador consulta a cada hora)."
+          : "Intervalo cumprido. Ative a verificação diária para retomar as consultas.";
+        state.textContent = enabled ? "LIBERADA" : "PAUSADA";
+        element.classList.add("is-ready");
+      }
+    });
+  }
+
+  updateAvailabilityCountdowns();
+  window.setInterval(updateAvailabilityCountdowns, 1000);
+
   // Keep the dashboard counters and availability panel synchronized with background jobs.
   let refreshDashboardOverview = null;
   const dashboardLiveFragments = document.querySelectorAll("[data-dashboard-live-fragment]");

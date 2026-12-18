@@ -3231,3 +3231,42 @@ input[type="file"]::file-selector-button { min-height: 30px; padding: 0 10px; ma
   .manual-search-card .availability-check-action { align-items:stretch; flex-direction:column; }
   .manual-search-card .availability-check-action .button-secondary { width:100%; }
 }
+
+
+/* Daily availability countdown. */
+.availability-countdown {
+  display:flex; align-items:center; gap:13px; min-width:0;
+  padding:14px 15px; margin:14px 0 13px;
+  border:1px solid var(--border-hover); border-radius:13px;
+  background:linear-gradient(115deg,var(--accent-soft),var(--surface));
+}
+.availability-countdown-symbol {
+  display:grid; flex:0 0 38px; width:38px; height:38px; place-items:center;
+  border:1px solid var(--border-hover); border-radius:11px;
+  color:var(--accent-indigo); background:var(--surface); font-size:22px; font-weight:700;
+}
+.availability-countdown-copy { display:grid; flex:1 1 auto; min-width:0; gap:3px; }
+.availability-countdown-copy > span {
+  color:var(--text-secondary); font-size:9px; font-weight:800; letter-spacing:.07em; text-transform:uppercase;
+}
+.availability-countdown-copy strong {
+  color:var(--text-primary); font-size:21px; font-weight:760; font-variant-numeric:tabular-nums; letter-spacing:-.035em; line-height:1.25;
+}
+.availability-countdown-copy small { color:var(--text-secondary); font-size:10px; line-height:1.45; }
+.availability-countdown-state {
+  flex:0 0 auto; padding:6px 9px; border:1px solid var(--border); border-radius:999px;
+  color:var(--text-tertiary); background:var(--surface); font-size:8px; font-weight:800; letter-spacing:.05em;
+}
+.availability-countdown.is-ready { border-color:rgba(16,185,129,.3); background:linear-gradient(115deg,var(--match-excellent-soft),var(--surface)); }
+.availability-countdown.is-ready .availability-countdown-symbol { color:var(--success); border-color:rgba(16,185,129,.3); }
+.availability-countdown.is-ready .availability-countdown-state { color:var(--success); border-color:rgba(16,185,129,.3); }
+.availability-countdown-blocked { border-color:rgba(245,158,11,.25); background:rgba(245,158,11,.06); }
+.availability-countdown-blocked .availability-countdown-symbol { color:var(--warning); border-color:rgba(245,158,11,.3); }
+.availability-countdown-running .availability-countdown-symbol { color:var(--info); }
+.availability-countdown-ready .availability-countdown-symbol { color:var(--success); }
+@media (max-width:640px) {
+  .availability-countdown { align-items:flex-start; gap:10px; padding:12px; }
+  .availability-countdown-symbol { flex-basis:34px; width:34px; height:34px; }
+  .availability-countdown-copy strong { font-size:18px; }
+  .availability-countdown-state { display:none; }
+}
