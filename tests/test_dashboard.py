@@ -80,7 +80,8 @@ def test_dashboard_page_renders() -> None:
     assert "Ainda não há oportunidades para comparar" in response.text
 
 
-def test_dashboard_renders_real_match_card_and_skills() -> None:
+def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(settings, "storage_dir", tmp_path)
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
