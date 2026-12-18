@@ -10,6 +10,7 @@ from sqlalchemy.pool import StaticPool
 from jobmatch.database import Base
 from jobmatch.models import AutomationSettings, JobSource, Profile
 from jobmatch.services.automation_scheduler import (
+    AVAILABILITY_SCHEDULER_JOB_ID,
     SCHEDULER_JOB_ID,
     create_automation_scheduler,
 )
@@ -274,3 +275,10 @@ def test_apscheduler_polls_every_minute_with_one_instance(
     assert job.max_instances == 1
     assert job.coalesce is True
     assert job.misfire_grace_time == 60
+
+    availability_job = scheduler.get_job(AVAILABILITY_SCHEDULER_JOB_ID)
+    assert availability_job is not None
+    assert availability_job.trigger.interval == timedelta(hours=1)
+    assert availability_job.max_instances == 1
+    assert availability_job.coalesce is True
+    assert availability_job.misfire_grace_time == 3600

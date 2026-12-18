@@ -125,6 +125,7 @@ O Dockerfile executa o FastAPI como usuário não-root. O Compose local usa Post
 - O APScheduler é iniciado e encerrado no lifespan do FastAPI. Ele verifica a configuração a cada minuto, mas a reivindicação atômica persistida permite no máximo um ciclo automático por hora, mesmo após reinícios ou tentativas concorrentes.
 - A automação começa desativada, exige perfil aprovado e fonte Jobicy coletável e pesquisa os termos configurados sequencialmente. Ela só executa enquanto o processo da aplicação está ativo.
 - O painel exibe as oito execuções automáticas mais recentes; todos os registros permanecem no SQLite.
+- A revalidação automática da disponibilidade Jobicy é uma configuração separada, desativada por padrão, com no máximo uma execução a cada 24 horas. O scheduler verifica a elegibilidade uma vez por hora e usa uma reivindicação atômica persistida. A coleta exige a aprovação da fonte e a revisão independente do caminho exato do endpoint de status em robots.txt. Uma verificação manual bem-sucedida também atualiza o horário da última consulta, evitando repetição automática desnecessária.
 - A verificação periódica de disponibilidade via `/api/jobs/status` continua manual e exige revisão independente do robots.txt desse endpoint.
 
 

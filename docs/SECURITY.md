@@ -42,6 +42,7 @@ Não contornar login, CAPTCHA, bloqueios técnicos, paywalls ou limites de requi
 - O horário do último ciclo é persistido antes das chamadas externas para evitar repetição após reinício ou execução concorrente.
 - O APScheduler roda dentro do processo FastAPI; a aplicação precisa permanecer aberta para executar ciclos.
 - Pausar a automação impede novos ciclos. Uma consulta já iniciada pode terminar.
+- A verificação automática de disponibilidade Jobicy é separada da pesquisa automática de anúncios, começa desativada e respeita um intervalo mínimo de 24 horas. Ela só consulta o endpoint de status depois de validar novamente a aprovação da fonte e a revisão de robots.txt para o caminho exato desse endpoint. A consulta manual bem-sucedida também reinicia esse intervalo.
 
 ## Proteção CSRF e autenticação de produção
 

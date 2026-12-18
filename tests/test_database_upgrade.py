@@ -37,6 +37,16 @@ def test_alembic_creates_current_jobmatch_schema(tmp_path: Path) -> None:
         }
         assert "robots_target_url" in columns
         assert "status_robots_check_details" in columns
+        automation_columns = {
+            column["name"]
+            for column in inspect(engine).get_columns("automation_settings")
+        }
+        assert {
+            "availability_auto_enabled",
+            "last_availability_check_at",
+            "availability_last_run_status",
+            "availability_last_run_summary",
+        }.issubset(automation_columns)
     finally:
         engine.dispose()
 
@@ -55,6 +65,32 @@ def test_alembic_adopts_legacy_sqlite_and_adds_source_review_columns(
                     id INTEGER PRIMARY KEY,
                     name VARCHAR(100) NOT NULL
                 )
+                """
+            )
+        )
+        connection.execute(
+            text(
+                """
+                CREATE TABLE automation_settings (
+                    id INTEGER PRIMARY KEY,
+                    enabled BOOLEAN NOT NULL,
+                    keywords JSON NOT NULL,
+                    last_run_at DATETIME,
+                    last_run_status VARCHAR(30) NOT NULL,
+                    last_run_summary TEXT NOT NULL,
+                    updated_at DATETIME NOT NULL
+                )
+                """
+            )
+        )
+        connection.execute(
+            text(
+                """
+                INSERT INTO automation_settings
+                    (id, enabled, keywords, last_run_status, last_run_summary, updated_at)
+                VALUES
+                    (1, 1, '["python", "devops"]', 'completed', 'Busca antiga preservada',
+                     CURRENT_TIMESTAMP)
                 """
             )
         )
@@ -97,5 +133,19 @@ def test_alembic_adopts_legacy_sqlite_and_adds_source_review_columns(
         assert row.robots_check_details == ""
         assert row.status_robots_check_status == "not_checked"
         assert row.status_robots_check_details == ""
+        with engine.connect() as connection:
+            automation = connection.execute(
+                text(
+                    "SELECT enabled, keywords, availability_auto_enabled, "
+                    "last_availability_check_at, availability_last_run_status, "
+                    "availability_last_run_summary FROM automation_settings WHERE id = 1"
+                )
+            ).one()
+        assert automation.enabled == 1
+        assert automation.keywords == '["python", "devops"]'
+        assert automation.availability_auto_enabled == 0
+        assert automation.last_availability_check_at is None
+        assert automation.availability_last_run_status == "never"
+        assert automation.availability_last_run_summary == ""
     finally:
         engine.dispose()

@@ -6,7 +6,12 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from jobmatch.database import Base
-from jobmatch.models import AvailabilityCheckRun, JobPosting, JobSource
+from jobmatch.models import (
+    AutomationSettings,
+    AvailabilityCheckRun,
+    JobPosting,
+    JobSource,
+)
 from jobmatch.services.jobicy_status_adapter import JobicyStatusBatch
 from jobmatch.services.jobicy_status_sync import refresh_jobicy_availability
 from jobmatch.services.source_policy import CollectionBlockedError
@@ -77,6 +82,8 @@ def add_posting(session: Session, source_id: int, external_id: str) -> JobPostin
 
 def test_refresh_updates_active_closed_and_unknown_statuses(sync_session: Session) -> None:
     source = approved_source(sync_session)
+    automation = AutomationSettings(id=1, availability_auto_enabled=True)
+    sync_session.add(automation)
     active = add_posting(sync_session, source.id, "101")
     closed = add_posting(sync_session, source.id, "202")
     unknown = add_posting(sync_session, source.id, "303")
@@ -106,6 +113,9 @@ def test_refresh_updates_active_closed_and_unknown_statuses(sync_session: Sessio
     assert unknown.availability_status == "unknown"
     assert active.last_verified_at is not None
     assert "active" in active.availability_evidence
+    assert automation.last_availability_check_at is not None
+    assert automation.availability_last_run_status == "completed"
+    assert "1 ativa(s)" in automation.availability_last_run_summary
     assert delays == []
 
 

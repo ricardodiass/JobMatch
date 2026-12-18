@@ -328,6 +328,58 @@
     <p class="automation-footnote">A automação roda enquanto o JobMatch estiver aberto. Ela não executa pesquisas se o perfil ou a fonte perderem aprovação. A primeira coleta automática não substitui a busca manual de teste.</p>
   </article>
 
+  <article class="journey-card automation-card" id="availability-automation">
+    <div class="journey-heading automation-heading">
+      <div>
+        <span class="section-kicker">VALIDAÇÃO DE VAGAS</span>
+        <h2>Verificação diária de disponibilidade</h2>
+        <p>Consulta o endpoint público de status da Jobicy para atualizar vagas já armazenadas, sem repetir a busca por anúncios.</p>
+      </div>
+      {% if automation_settings.availability_auto_enabled %}
+        <span class="automation-state automation-state-on"><span></span><span>Ativa</span></span>
+      {% else %}
+        <span class="automation-state automation-state-off"><span></span><span>Pausada</span></span>
+      {% endif %}
+    </div>
+
+    <div class="automation-config-grid">
+      <div class="automation-config">
+        <span class="automation-label">FREQUÊNCIA</span>
+        <strong>No máximo uma vez a cada 24 horas</strong>
+        <small>A aplicação verifica o horário a cada hora.</small>
+      </div>
+      <div class="automation-config">
+        <span class="automation-label">ÚLTIMA VERIFICAÇÃO</span>
+        <strong>{% if automation_settings.last_availability_check_at %}{{ automation_settings.last_availability_check_at.strftime('%d/%m/%Y às %H:%M') }} UTC{% else %}Ainda não executada{% endif %}</strong>
+        <small>{% if automation_settings.availability_last_run_status == 'running' %}Em execução{% elif automation_settings.availability_last_run_status == 'completed' %}Concluída{% elif automation_settings.availability_last_run_status == 'failed' %}Falhou{% elif automation_settings.availability_last_run_status == 'blocked' %}Bloqueada por conformidade{% else %}Aguardando ativação{% endif %}</small>
+      </div>
+    </div>
+
+    {% if automation_settings.availability_last_run_summary %}
+      <p class="automation-summary">{{ automation_settings.availability_last_run_summary }}</p>
+    {% endif %}
+    {% if availability_automation_message %}
+      <div class="notice success" role="status">{{ availability_automation_message }}</div>
+    {% endif %}
+    {% if availability_automation_error %}
+      <div class="notice error" role="alert">{{ availability_automation_error }}</div>
+    {% endif %}
+
+    {% if not status_check_ready %}
+      <div class="automation-gate">Para ativar, aprove a fonte Jobicy e verifique separadamente o robots.txt do endpoint de status em <a href="/sources">Fontes</a>.</div>
+    {% endif %}
+
+    <form class="automation-form" action="/dashboard/availability-automation" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {% if automation_settings.availability_auto_enabled %}
+        <button class="button-secondary" type="submit" name="action" value="disable">Pausar verificação diária</button>
+      {% else %}
+        <button class="button-primary" type="submit" name="action" value="enable" {% if not status_check_ready %}disabled{% endif %}>Ativar verificação diária ↗</button>
+      {% endif %}
+    </form>
+    <p class="automation-footnote">A verificação manual também atualiza o horário da última consulta. Vagas sem confirmação continuam com status desconhecido; a ausência de um anúncio no feed não é interpretada como encerramento.</p>
+  </article>
+
   <article class="journey-card automation-history-card">
     <div class="journey-heading">
       <div><span class="section-kicker">HISTÓRICO</span><h2>Execuções automáticas</h2></div>

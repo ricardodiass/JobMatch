@@ -9,7 +9,12 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from jobmatch.models import AvailabilityCheckRun, JobPosting, JobSource
+from jobmatch.models import (
+    AutomationSettings,
+    AvailabilityCheckRun,
+    JobPosting,
+    JobSource,
+)
 from jobmatch.services.jobicy_status_adapter import (
     JobicyStatusBatch,
     fetch_jobicy_statuses,
@@ -61,6 +66,18 @@ def _ensure_status_collection_allowed(
     )
     ensure_source_collection_allowed(status_policy, now=now)
     return policy
+
+
+def ensure_jobicy_status_collection_allowed(
+    source: JobSource,
+    *,
+    now: datetime | None = None,
+) -> None:
+    """Validate both feed and status endpoint policy before enabling auto-checks."""
+    current_time = now or datetime.now(UTC)
+    if current_time.tzinfo is None:
+        current_time = current_time.replace(tzinfo=UTC)
+    _ensure_status_collection_allowed(source, now=current_time)
 
 
 def refresh_jobicy_availability(
@@ -156,6 +173,17 @@ def refresh_jobicy_availability(
         stored_run.closed_count = counts["closed"]
         stored_run.unknown_count = counts["unknown"]
         stored_run.finished_at = datetime.now(UTC)
+        automation = session.get(AutomationSettings, 1)
+        if automation is not None:
+            automation.last_availability_check_at = stored_run.finished_at
+            automation.availability_last_run_status = "completed"
+            automation.availability_last_run_summary = (
+                f"{stored_run.checked_count} vaga(s) verificadas; "
+                f"{stored_run.active_count} ativa(s), "
+                f"{stored_run.closed_count} encerrada(s), "
+                f"{stored_run.unknown_count} sem confirmação e "
+                f"{stored_run.skipped_count} ignorada(s)."
+            )
         session.commit()
         return stored_run
     except Exception as exc:
@@ -165,5 +193,9 @@ def refresh_jobicy_availability(
             stored_run.status = "failed"
             stored_run.error_message = str(exc)[:2000]
             stored_run.finished_at = datetime.now(UTC)
-            session.commit()
+        automation = session.get(AutomationSettings, 1)
+        if automation is not None:
+            automation.availability_last_run_status = "failed"
+            automation.availability_last_run_summary = str(exc)[:1000]
+        session.commit()
         raise

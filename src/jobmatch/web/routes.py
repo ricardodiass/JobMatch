@@ -611,6 +611,12 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             "status_check_ready": status_check_ready,
             "availability_run": availability_run,
             "availability_error": request.query_params.get("availability_error"),
+            "availability_automation_message": request.query_params.get(
+                "availability_automation_message"
+            ),
+            "availability_automation_error": request.query_params.get(
+                "availability_automation_error"
+            ),
             "automation_settings": automation_settings,
             "scheduled_runs": scheduled_runs,
             "recent_search_batches": recent_search_batches,
@@ -818,6 +824,53 @@ def update_automation_settings(
         enabled=True,
         keywords=normalized_keywords,
         success=True,
+    )
+
+
+@router.post("/dashboard/availability-automation")
+def update_availability_automation(
+    action: str = Form(...),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    """Enable or pause the opt-in daily Jobicy availability refresh."""
+    automation = ensure_automation_settings(db)
+
+    if action == "disable":
+        automation.availability_auto_enabled = False
+        db.commit()
+        message = "Verificação diária de disponibilidade pausada."
+        return RedirectResponse(
+            url=f"/dashboard?availability_automation_message={quote(message)}#availability-automation",
+            status_code=303,
+        )
+
+    if action != "enable":
+        message = "Ação de verificação automática inválida."
+        return RedirectResponse(
+            url=f"/dashboard?availability_automation_error={quote(message)}#availability-automation",
+            status_code=303,
+        )
+
+    source = db.scalar(select(JobSource).where(JobSource.name == "Jobicy"))
+    if source is None or not _source_status_is_collectable(source):
+        message = (
+            "A fonte Jobicy e o endpoint de status precisam estar aprovados em Fontes "
+            "antes de ativar a verificação diária."
+        )
+        return RedirectResponse(
+            url=f"/dashboard?availability_automation_error={quote(message)}#availability-automation",
+            status_code=303,
+        )
+
+    automation.availability_auto_enabled = True
+    db.commit()
+    message = (
+        "Verificação diária ativada. O JobMatch verificará a disponibilidade no máximo "
+        "uma vez a cada 24 horas enquanto estiver aberto."
+    )
+    return RedirectResponse(
+        url=f"/dashboard?availability_automation_message={quote(message)}#availability-automation",
+        status_code=303,
     )
 
 

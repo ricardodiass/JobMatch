@@ -197,7 +197,7 @@ class JobPosting(Base):
 
 
 class AutomationSettings(Base):
-    """Persistent configuration and last-run state for automatic Jobicy searches."""
+    """Persistent configuration and last-run state for Jobicy search and status automation."""
 
     __tablename__ = "automation_settings"
 
@@ -215,6 +215,18 @@ class AutomationSettings(Base):
         String(30), nullable=False, default="never"
     )
     last_run_summary: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    availability_auto_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    last_availability_check_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    availability_last_run_status: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="never"
+    )
+    availability_last_run_summary: Mapped[str] = mapped_column(
+        Text, nullable=False, default=""
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
