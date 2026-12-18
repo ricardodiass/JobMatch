@@ -366,7 +366,7 @@ def _sync_postgres_sequences(
     connection: Connection,
     metadata: MetaData,
 ) -> None:
-    for table in metadata.sorted_tables:
+    for table in metadata.tables.values():
         primary_key = list(table.primary_key.columns)
         if len(primary_key) != 1:
             continue
@@ -520,9 +520,9 @@ def _dry_run(
                 )
             if existing_managed == managed_tables:
                 _validate_target_empty(connection, Base.metadata)
-            elif table_names - {"alembic_version"}:
+            elif table_names:
                 raise MigrationError(
-                    "O banco PostgreSQL contém tabelas não reconhecidas; "
+                    "O banco PostgreSQL contém um schema parcial ou tabelas não reconhecidas; "
                     "use um banco exclusivo para a migração."
                 )
     finally:
