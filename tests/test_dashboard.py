@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import yaml
@@ -10,7 +10,14 @@ from sqlalchemy.pool import StaticPool
 from jobmatch.config import settings
 from jobmatch.database import Base, get_db
 from jobmatch.main import app
-from jobmatch.models import JobMatchResult, JobPosting, JobSource, Profile, SearchBatch
+from jobmatch.models import (
+    AutomationSettings,
+    JobMatchResult,
+    JobPosting,
+    JobSource,
+    Profile,
+    SearchBatch,
+)
 
 
 def test_dashboard_page_renders() -> None:
@@ -706,3 +713,66 @@ def test_dashboard_search_form_explains_boolean_query_semantics(
     assert "Espaço exige todos os termos" in response.text
     assert "python devops" in response.text
     assert "python, devops" in response.text
+
+
+def test_dashboard_availability_panel_shows_next_automatic_check_countdown() -> None:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    test_session = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    checked_at = datetime.now(UTC) - timedelta(hours=23, minutes=15)
+
+    with test_session() as session:
+        session.add(
+            AutomationSettings(
+                id=1,
+                availability_auto_enabled=True,
+                last_availability_check_at=checked_at,
+                availability_last_run_status="completed",
+            )
+        )
+        session.add(
+            JobSource(
+                name="Jobicy",
+                access_method="api",
+                base_url="https://jobicy.com/api/jobs",
+                documentation_url="https://jobicy.com/jobs-rss-feed",
+                terms_url="https://jobicy.com/jobs-rss-feed#fair-use",
+                robots_url="https://jobicy.com/robots.txt",
+                robots_target_url="https://jobicy.com/api/jobs",
+                robots_check_status="allowed",
+                robots_checked_at=checked_at,
+                robots_checked_path="https://jobicy.com/api/jobs",
+                status_robots_target_url="https://jobicy.com/api/jobs/status",
+                status_robots_check_status="allowed",
+                status_robots_checked_at=checked_at,
+                status_robots_checked_path="https://jobicy.com/api/jobs/status",
+                terms_reviewed_at=checked_at,
+                last_compliance_check_at=checked_at,
+                compliance_status="approved",
+                enabled=True,
+            )
+        )
+        session.commit()
+
+    def override_get_db():
+        with test_session() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as client:
+            response = client.get("/dashboard/live-overview")
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        engine.dispose()
+
+    expected_next_check = (checked_at + timedelta(hours=24)).isoformat(timespec="seconds")
+    assert response.status_code == 200
+    assert "data-availability-countdown" in response.text
+    assert f'data-next-check-at="{expected_next_check}"' in response.text
+    assert 'data-automation-enabled="true"' in response.text
+    assert "Próxima janela automática em" in response.text
