@@ -1,0 +1,73 @@
+{% set profile_approved = profile is not none and profile.review_status == 'approved' %}
+<div
+  id="dashboard-automatic-search-live"
+  data-dashboard-live-fragment
+  data-live-signature="{{ automation_settings.enabled }}:{{ automation_settings.last_run_at.isoformat() if automation_settings.last_run_at else 'never' }}:{{ automation_settings.last_run_status }}:{{ profile_approved }}:{{ jobicy_source_ready }}:{{ automation_next_run_at or 'first-run' }}"
+>
+  {% if not profile_approved %}
+    <div class="availability-countdown availability-countdown-blocked">
+      <span class="availability-countdown-symbol" aria-hidden="true">!</span>
+      <div class="availability-countdown-copy">
+        <span>PRÓXIMA PESQUISA AUTOMÁTICA</span>
+        <strong>Aguardando aprovação do perfil</strong>
+        <small>O contador começa quando o perfil estiver aprovado e a fonte Jobicy estiver liberada.</small>
+      </div>
+      <span class="availability-countdown-state">BLOQUEADA</span>
+    </div>
+  {% elif not jobicy_source_ready %}
+    <div class="availability-countdown availability-countdown-blocked">
+      <span class="availability-countdown-symbol" aria-hidden="true">!</span>
+      <div class="availability-countdown-copy">
+        <span>PRÓXIMA PESQUISA AUTOMÁTICA</span>
+        <strong>Aguardando liberação da Jobicy</strong>
+        <small>Conclua a revisão da fonte e as verificações técnicas na seção Fontes.</small>
+      </div>
+      <span class="availability-countdown-state">BLOQUEADA</span>
+    </div>
+  {% elif automation_settings.last_run_status == 'running' %}
+    <div class="availability-countdown availability-countdown-running">
+      <span class="availability-countdown-symbol" aria-hidden="true">↻</span>
+      <div class="availability-countdown-copy">
+        <span>PESQUISA AUTOMÁTICA</span>
+        <strong>Ciclo em andamento</strong>
+        <small>O JobMatch está consultando as palavras-chave configuradas.</small>
+      </div>
+      <span class="availability-countdown-state">EM CURSO</span>
+    </div>
+  {% elif automation_next_run_at %}
+    <div
+      class="availability-countdown availability-countdown-search"
+      data-search-countdown
+      data-next-check-at="{{ automation_next_run_at }}"
+      data-automation-enabled="{{ 'true' if automation_settings.enabled else 'false' }}"
+    >
+      <span class="availability-countdown-symbol" aria-hidden="true">◷</span>
+      <div class="availability-countdown-copy">
+        <span data-search-countdown-label>Próxima pesquisa automática em</span>
+        <strong data-search-countdown-value>--h --min --s</strong>
+        <small data-search-countdown-hint>Calculando o intervalo mínimo de uma hora.</small>
+      </div>
+      <span class="availability-countdown-state" data-search-countdown-state>CONTAGEM</span>
+    </div>
+  {% elif automation_settings.enabled %}
+    <div class="availability-countdown availability-countdown-ready">
+      <span class="availability-countdown-symbol" aria-hidden="true">◷</span>
+      <div class="availability-countdown-copy">
+        <span>PRÓXIMA PESQUISA AUTOMÁTICA</span>
+        <strong>Primeira consulta em até 1 minuto</strong>
+        <small>O agendador verifica a cada minuto e inicia o primeiro ciclo quando os pré-requisitos estão liberados.</small>
+      </div>
+      <span class="availability-countdown-state">AGENDADA</span>
+    </div>
+  {% else %}
+    <div class="availability-countdown availability-countdown-blocked">
+      <span class="availability-countdown-symbol" aria-hidden="true">Ⅱ</span>
+      <div class="availability-countdown-copy">
+        <span>PRÓXIMA PESQUISA AUTOMÁTICA</span>
+        <strong>Automação pausada</strong>
+        <small>Ative a pesquisa automática para agendar o próximo ciclo.</small>
+      </div>
+      <span class="availability-countdown-state">PAUSADA</span>
+    </div>
+  {% endif %}
+</div>

@@ -243,6 +243,7 @@
         <small>{% if automation_settings.last_run_status == 'running' %}Em execução{% elif automation_settings.last_run_status == 'completed' %}Concluído{% elif automation_settings.last_run_status == 'partial' %}Concluído com falhas{% elif automation_settings.last_run_status == 'failed' %}Falhou{% elif automation_settings.last_run_status == 'blocked' %}Bloqueado por pré-requisito{% else %}Aguardando ativação{% endif %}</small>
       </div>
     </div>
+    {% include "partials/dashboard_automatic_search_live.html" %}
 
     {% if automation_settings.last_run_summary %}
       <p class="automation-summary">{{ automation_settings.last_run_summary }}</p>

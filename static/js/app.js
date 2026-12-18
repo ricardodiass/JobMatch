@@ -492,7 +492,7 @@
     }
   }));
 
-  $("[data-step-next]").forEach(button => button.addEventListener("click", () => {
+  $$("[data-step-next]").forEach(button => button.addEventListener("click", () => {
     if (validatePanel(stepPanels[currentStep])) goToStep(currentStep + 1);
   }));
   $$("[data-step-prev]").forEach(button => button.addEventListener("click", () => goToStep(currentStep - 1)));
@@ -745,6 +745,46 @@
   updateAvailabilityCountdowns();
   window.setInterval(updateAvailabilityCountdowns, 1000);
 
+  // Update the automatic-search countdown using the persisted one-hour cooldown.
+  function updateSearchCountdowns() {
+    $$("[data-search-countdown]").forEach(element => {
+      const nextCheckAt = Date.parse(element.dataset.nextCheckAt || "");
+      const value = $("[data-search-countdown-value]", element);
+      const label = $("[data-search-countdown-label]", element);
+      const hint = $("[data-search-countdown-hint]", element);
+      const state = $("[data-search-countdown-state]", element);
+      if (!Number.isFinite(nextCheckAt) || !value || !label || !hint || !state) return;
+
+      const remaining = Math.max(0, Math.ceil((nextCheckAt - Date.now()) / 1000));
+      const enabled = element.dataset.automationEnabled === "true";
+      if (remaining > 0) {
+        const hours = Math.floor(remaining / 3600);
+        const minutes = Math.floor((remaining % 3600) / 60);
+        const seconds = remaining % 60;
+        value.textContent = String(hours).padStart(2, "0") + "h "
+          + String(minutes).padStart(2, "0") + "min "
+          + String(seconds).padStart(2, "0") + "s";
+        label.textContent = "Próxima pesquisa automática em";
+        hint.textContent = enabled
+          ? "Ao completar uma hora, o JobMatch tentará novamente no próximo ciclo do agendador (consulta a cada minuto)."
+          : "A automação está pausada. Ao reativar, aguardará o fim deste intervalo.";
+        state.textContent = enabled ? "INTERVALO ATIVO" : "PAUSADA";
+        element.classList.remove("is-ready");
+      } else {
+        value.textContent = "Liberada";
+        label.textContent = enabled ? "Janela liberada" : "Pronta para reativar";
+        hint.textContent = enabled
+          ? "O agendador consulta a cada minuto e tentará iniciar o próximo ciclo."
+          : "Intervalo cumprido. Ative a pesquisa automática para retomar os ciclos.";
+        state.textContent = enabled ? "LIBERADA" : "PAUSADA";
+        element.classList.add("is-ready");
+      }
+    });
+  }
+
+  updateSearchCountdowns();
+  window.setInterval(updateSearchCountdowns, 1000);
+
   // Keep the dashboard counters and availability panel synchronized with background jobs.
   let refreshDashboardOverview = null;
   const dashboardLiveFragments = document.querySelectorAll("[data-dashboard-live-fragment]");
@@ -892,7 +932,7 @@
       }
     });
     renderAutomationKeywordChips();
-    $("button[type='submit']", automationForm).forEach(button => {
+    $$("button[type='submit']", automationForm).forEach(button => {
       button.addEventListener("click", () => {
         automationForm.dataset.action = button.value;
       });
