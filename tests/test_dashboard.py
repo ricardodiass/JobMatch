@@ -248,6 +248,12 @@ def test_dashboard_offers_all_approved_sources_option() -> None:
                 "https://remoteok.com",
                 "https://remoteok.com/api",
             ),
+            (
+                "We Work Remotely",
+                "rss",
+                "https://weworkremotely.com",
+                "https://weworkremotely.com/categories/remote-devops-sysadmin-jobs.rss",
+            ),
         ]:
             session.add(
                 JobSource(
