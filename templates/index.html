@@ -83,7 +83,8 @@
         <div><strong>O que será analisado</strong><p>Repositórios públicos, linguagens principais, tópicos, descrições e informações públicas dos projetos. Repositórios privados não serão acessados.</p></div>
       </div>
       <div class="profile-flow-actions">
-        <form action="/profile/back" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="previous" value="upload"><button class="button-secondary" type="submit">Voltar</button></form>
+        <input type="hidden" name="previous" value="upload">
+        <button class="button-secondary" type="submit" formaction="/profile/back">Voltar</button>
         <button class="button-primary" type="submit">Confirmar GitHub e continuar <span aria-hidden="true">→</span></button>
       </div>
     </form>
@@ -133,7 +134,8 @@
         </div>
       </div>
       <div class="profile-flow-actions">
-        <form action="/profile/back" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="previous" value="github"><button class="button-secondary" type="submit">Voltar</button></form>
+        <input type="hidden" name="previous" value="github">
+        <button class="button-secondary" type="submit" formaction="/profile/back">Voltar</button>
         <button class="button-primary" type="submit">Confirmar preferências <span aria-hidden="true">→</span></button>
       </div>
     </form>
