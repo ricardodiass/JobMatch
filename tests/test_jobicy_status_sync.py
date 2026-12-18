@@ -6,7 +6,12 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from jobmatch.database import Base
-from jobmatch.models import AvailabilityCheckRun, AutomationSettings, JobPosting, JobSource
+from jobmatch.models import (
+    AutomationSettings,
+    AvailabilityCheckRun,
+    JobPosting,
+    JobSource,
+)
 from jobmatch.services.jobicy_status_adapter import JobicyStatusBatch
 from jobmatch.services.jobicy_status_sync import refresh_jobicy_availability
 from jobmatch.services.source_policy import CollectionBlockedError
