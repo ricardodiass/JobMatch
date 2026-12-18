@@ -7,8 +7,8 @@ from sqlalchemy.pool import StaticPool
 
 from jobmatch.database import Base
 from jobmatch.models import (
-    AvailabilityCheckRun,
     AutomationSettings,
+    AvailabilityCheckRun,
     JobSource,
 )
 from jobmatch.services.scheduled_availability import run_scheduled_availability_cycle
