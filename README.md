@@ -64,6 +64,8 @@ As fontes candidatas são carregadas inicialmente como **desativadas**. A tela `
 
 A pesquisa automática é controlada no próprio dashboard e começa **desativada**. Depois de aprovar o perfil e habilitar a Jobicy, escolha de uma a seis palavras-chave e ative a automação. O APScheduler verifica a configuração a cada minuto, mas executa no máximo um ciclo automático por hora. Cada ciclo consulta os termos sequencialmente, até duas páginas por termo, registra cada execução como `scheduled` e mantém o histórico no SQLite. A automação só roda enquanto a aplicação estiver aberta; pode ser pausada a qualquer momento. Não há vagas fictícias ou resultados simulados.
 
+A verificação automática de disponibilidade é independente e também começa **desativada**. Depois de habilitar a fonte Jobicy e aprovar em separado o caminho do endpoint de status no `robots.txt`, ative a verificação diária no mesmo painel. Ela roda no máximo uma vez a cada 24 horas; uma verificação manual bem-sucedida atualiza o mesmo horário e evita uma segunda chamada automática no mesmo período. Essa automação também só executa enquanto a aplicação estiver aberta.
+
 ## Fontes e conformidade
 
 As fontes estão documentadas em [docs/SOURCES.md](docs/SOURCES.md) e em `config/sources.yaml`. Nenhum coletor é executado por padrão.
