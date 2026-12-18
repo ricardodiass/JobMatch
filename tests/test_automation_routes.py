@@ -172,6 +172,27 @@ def test_automation_waits_for_profile_file_and_does_not_offer_activation(
     assert "Desativar automação" in response.text
 
 
+def test_live_overview_refreshes_automation_badge_and_controls(
+    automation_client,
+) -> None:
+    client, factory = automation_client
+    add_ready_state(factory, enabled=True)
+
+    with factory() as session:
+        automation = session.get(AutomationSettings, 1)
+        assert automation is not None
+        automation.enabled = False
+        session.commit()
+
+    response = client.get("/dashboard/live-overview")
+
+    assert response.status_code == 200
+    assert 'id="dashboard-automation-state-live"' in response.text
+    assert 'data-automation-state-label>Pausada</span>' in response.text
+    assert 'id="dashboard-automation-controls-live"' in response.text
+    assert re.search(r'data-automation-disable[^>]*hidden', response.text, re.DOTALL)
+
+
 def test_automation_history_shows_latest_unique_keywords_and_is_not_cached(
     automation_client,
 ) -> None:
