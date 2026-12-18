@@ -37,6 +37,16 @@ def test_alembic_creates_current_jobmatch_schema(tmp_path: Path) -> None:
         }
         assert "robots_target_url" in columns
         assert "status_robots_check_details" in columns
+        automation_columns = {
+            column["name"]
+            for column in inspect(engine).get_columns("automation_settings")
+        }
+        assert {
+            "availability_auto_enabled",
+            "last_availability_check_at",
+            "availability_last_run_status",
+            "availability_last_run_summary",
+        }.issubset(automation_columns)
     finally:
         engine.dispose()
 
