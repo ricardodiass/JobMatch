@@ -384,6 +384,26 @@ def _copy_data(
                         .values(duplicate_of_id=duplicate_id)
                     )
 
+                for table_name in TABLE_ORDER:
+                    if table_name in SAFE_PRESEEDED_TABLES:
+                        continue
+                    target_count = _row_count(
+                        target_connection,
+                        _table(target_metadata, table_name),
+                    )
+                    if target_count != counts[table_name]:
+                        raise MigrationError(
+                            f"Validação de contagem falhou em {table_name}: "
+                            f"esperados {counts[table_name]}, encontrados {target_count}."
+                        )
+                if len(source_id_map) != _row_count(
+                    source_connection,
+                    sources,
+                ):
+                    raise MigrationError(
+                        "Nem todas as fontes de origem foram associadas ao PostgreSQL."
+                    )
+
                 _sync_postgres_sequences(target_connection, target_metadata)
                 installed_files = _install_staged_private_files(
                     private_staging,
