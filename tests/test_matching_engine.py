@@ -98,11 +98,12 @@ def test_matching_weights_must_sum_to_one_hundred(tmp_path: Path) -> None:
         yaml.safe_dump(
             {
                 "weights": {
-                    "technologies": 35,
-                    "activities": 25,
+                    "technologies": 30,
+                    "activities": 20,
                     "experience_level": 15,
                     "location_and_work_mode": 15,
                     "education": 9,
+                    "role_alignment": 10,
                 },
                 "technology_evidence": {
                     "github_verified": 1.0,
@@ -127,11 +128,12 @@ def test_default_matching_config_has_requested_weights() -> None:
         "resume_declared": 0.55,
     }
     assert config["weights"] == {
-        "technologies": 35,
-        "activities": 25,
+        "technologies": 30,
+        "activities": 20,
         "experience_level": 15,
         "location_and_work_mode": 15,
         "education": 10,
+        "role_alignment": 10,
     }
 
 
@@ -164,7 +166,7 @@ def test_data_coverage_excludes_unspecified_criteria_from_score() -> None:
     }
     result = score_job(profile, {"technologies": ["Python", "Docker"]})
 
-    assert result["data_coverage"] == 35.0
+    assert result["data_coverage"] == 30.0
     assert result["score"] == 27.5
     assert result["criterion_scores"]["activities"]["score"] is None
     assert result["criterion_scores"]["activities"]["available"] is False
