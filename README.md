@@ -88,7 +88,7 @@ O esquema do banco é versionado pelo Alembic. Na inicialização, o JobMatch ap
 
 Para subir um ambiente local isolado com PostgreSQL e Docker, consulte [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). O Compose local mantém a aplicação em `127.0.0.1:8000`; ele cria volumes separados para o banco e os arquivos privados.
 
-A execução Docker começa com um banco PostgreSQL vazio. Ela não copia automaticamente o SQLite nem os currículos da instalação local existente. Não apague `data/jobmatch.db` ou `data/private/` durante a transição.
+A execução Docker começa com um banco PostgreSQL vazio. Ela não importa automaticamente o SQLite nem os currículos da instalação local. Para transferir os dados com backup, plano de validação e preservação dos IDs, siga a seção **Migração da instalação SQLite para Docker/PostgreSQL** em [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Não apague `data/jobmatch.db`, `data/private/` ou os backups durante a transição.
 
 ## Testes e qualidade
 

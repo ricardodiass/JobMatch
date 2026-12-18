@@ -112,6 +112,12 @@ A comparação sem URL idêntica considera até 500 anúncios canônicos recente
 
 SQLite continua sendo o banco padrão da execução Python local. O projeto também oferece runtime PostgreSQL por `DATABASE_URL` com o driver Psycopg no Compose. O esquema é gerenciado por Alembic, aplicado automaticamente em `init_db()` antes do seed do catálogo. A revisão `0001_baseline` adota bancos SQLite anteriores sem apagar perfis, vagas ou buscas e acrescenta os campos históricos de revisão de fontes quando faltarem. Novas alterações estruturais devem ser feitas em revisões incrementais; `Base.metadata.create_all` fica restrito à migração de adoção inicial.
 
+## Migração entre bancos
+
+A ferramenta `scripts/migrate_sqlite_to_postgres.py` migra a instalação SQLite e `data/private/` para PostgreSQL/volume Docker. Primeiro cria um snapshot consistente do SQLite e aplica as revisões Alembic somente nessa cópia. O modo padrão é somente leitura e mostra as contagens e os pré-requisitos. `--apply` cria backup local do SQLite e dos arquivos privados antes de gravar.
+
+O destino precisa estar sem dados de usuário; apenas fontes padrão e a configuração singleton de automação podem existir previamente. As fontes são conciliadas pelo nome e os respectivos IDs estrangeiros são remapeados; os IDs das demais tabelas são preservados. As referências autorrelacionadas de duplicatas são inseridas em duas fases. A importação dos registros é transacional; a instalação dos arquivos privados é preparada em staging e ocorre dentro da operação de importação. O SQLite de origem nunca é alterado. Não interrompa o comando durante a importação; os backups permanecem disponíveis para recuperação.
+
 ## Containers
 
 O Dockerfile executa o FastAPI como usuário não-root. O Compose local usa PostgreSQL e volumes persistentes para banco e arquivos privados, sem publicar o serviço do banco e vinculando o app ao loopback do host. O override de produção liga Basic Auth e exige cookie Secure; o TLS é responsabilidade de um proxy reverso confiável no host.
