@@ -67,28 +67,53 @@
   {% endif %}
 {% endif %}
 
-{% if recent_search_batches %}
-  <article class="journey-card automation-history-card batch-search-history">
-    <div class="journey-heading">
-      <div><span class="section-kicker">BUSCA UNIFICADA</span><h2>Pesquisas recentes em todas as fontes</h2></div>
-      <span class="journey-count">{{ recent_search_batches|length }}<small>/ 6</small></span>
-    </div>
-    <div class="automation-history-list">
-      {% for batch in recent_search_batches %}
-        <a class="automation-history-row" href="/dashboard?search_batch_id={{ batch.id }}#matches">
-          <div>
-            <strong>{{ batch.query_parameters.get('tag', 'Consulta unificada') }}</strong>
-            <small>{% if batch.created_at %}{{ batch.created_at.strftime('%d/%m/%Y às %H:%M') }}{% endif %} · {{ batch.source_names|join(', ') }}</small>
-          </div>
-          <div class="automation-history-result">
-            <span class="automation-run-state automation-run-{{ batch.status }}">{{ batch.status|title }}</span>
-            <small>{{ batch.successful_source_names|length }}/{{ batch.source_names|length }} fontes · {{ batch.records_received }} anúncios</small>
-          </div>
-        </a>
-      {% endfor %}
-    </div>
+<section class="recent-searches-section" aria-labelledby="recent-searches-title">
+  <article class="journey-card recent-searches-card">
+    <header class="recent-searches-header">
+      <div>
+        <span class="section-kicker">BUSCA UNIFICADA</span>
+        <h2 id="recent-searches-title">Pesquisas recentes</h2>
+        <p>Retome uma consulta para revisar os anúncios encontrados nas fontes.</p>
+      </div>
+      <div class="recent-searches-counter" aria-label="{{ recent_search_batches|length }} de 6 pesquisas recentes">
+        <strong>{{ "%02d"|format(recent_search_batches|length) }}</strong>
+        <span><b>/ 06</b><small>consultas</small></span>
+      </div>
+    </header>
+
+    {% if recent_search_batches %}
+      <div class="recent-searches-grid">
+        {% for batch in recent_search_batches %}
+          <a class="recent-search-item" href="/dashboard?search_batch_id={{ batch.id }}#matches">
+            <div class="recent-search-item-head">
+              <strong>{{ batch.query_parameters.get('tag', 'Consulta unificada') }}</strong>
+              <span class="recent-search-state recent-search-state-{{ batch.status }}">
+                {% if batch.status == 'completed' %}Concluída{% elif batch.status == 'partial' %}Parcial{% elif batch.status == 'failed' %}Falhou{% elif batch.status == 'running' %}Em andamento{% else %}{{ batch.status|title }}{% endif %}
+              </span>
+            </div>
+            <div class="recent-search-item-meta">
+              <span>{% if batch.created_at %}{{ batch.created_at.strftime('%d/%m/%Y · %H:%M') }} UTC{% else %}Data indisponível{% endif %}</span>
+              <span title="{{ batch.source_names|join(', ') }}">{{ batch.successful_source_names|length }}/{{ batch.source_names|length }} fontes</span>
+            </div>
+            <div class="recent-search-item-foot">
+              <span>{{ batch.records_received }} anúncios encontrados</span>
+              <span class="recent-search-open">Ver resultados <span aria-hidden="true">↗</span></span>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="recent-searches-empty">
+        <span class="recent-searches-empty-icon" aria-hidden="true">⌕</span>
+        <div>
+          <strong>Suas pesquisas aparecerão aqui</strong>
+          <p>Faça uma busca unificada para acompanhar consultas recentes em todas as fontes.</p>
+        </div>
+        <a href="#manual-search">Pesquisar oportunidades <span aria-hidden="true">↗</span></a>
+      </div>
+    {% endif %}
   </article>
-{% endif %}
+</section>
 
 {% include "partials/dashboard_overview_live.html" %}
 
