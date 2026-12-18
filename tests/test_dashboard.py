@@ -11,7 +11,6 @@ from sqlalchemy.pool import StaticPool
 from jobmatch.config import settings
 from jobmatch.database import Base, get_db
 from jobmatch.main import app
-from jobmatch.web.routes import _posting_freshness_metadata
 from jobmatch.models import (
     AutomationSettings,
     JobMatchResult,
@@ -21,6 +20,7 @@ from jobmatch.models import (
     SearchBatch,
     SearchRun,
 )
+from jobmatch.web.routes import _posting_freshness_metadata
 
 
 def test_dashboard_page_renders() -> None:
