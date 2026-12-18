@@ -783,11 +783,11 @@ def test_dashboard_javascript_keeps_match_load_more_and_countdown_initialization
         response = client.get("/static/js/app.js")
 
     assert response.status_code == 200
-    assert '$("[data-availability-countdown]").forEach(element => {' in response.text
-    assert '$("[data-step-next]").forEach' in response.text
-    assert '$("button[type=\'submit\']", automationForm).forEach' in response.text
+    assert '$$("[data-availability-countdown]").forEach(element => {' in response.text
+    assert '$$("[data-step-next]").forEach' in response.text
+    assert '$$("button[type=\'submit\']", automationForm).forEach' in response.text
+    assert '$$("[data-search-countdown]").forEach' in response.text
     assert "updateSearchCountdowns();" in response.text
-    assert 'matchLoadMore?.addEventListener("click"' in response.text
     assert 'matchLoadMore?.addEventListener("click"' in response.text
     assert "updateAvailabilityCountdowns();" in response.text
 
