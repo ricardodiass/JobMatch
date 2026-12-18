@@ -69,8 +69,6 @@ def test_dashboard_page_renders() -> None:
     assert "Pesquisa manual" in response.text
     assert "Pesquisa automática" in response.text
     assert "Pesquisar oportunidades" in response.text
-    assert "Espaço exige todos os termos" in response.text
-    assert "Objetivo profissional" in response.text
     assert "Fonte não habilitada" in response.text
     assert "Navegação principal" in response.text
     assert "De onde vêm" in response.text
@@ -617,18 +615,85 @@ def test_dashboard_recalculates_legacy_matches_with_new_model(
     try:
         with TestClient(app) as client:
             response = client.get("/dashboard")
+
+        assert response.status_code == 200
+        assert "Atualizamos automaticamente a compatibilidade de 1 vaga" in response.text
+        assert "Objetivo profissional" in response.text
+
+        with test_session() as session:
+            stored = session.query(JobMatchResult).one()
+            role_alignment = stored.criterion_scores["role_alignment"]
+            assert stored.criterion_scores["metadata"]["version"] == 3
+            assert role_alignment["available"] is True
+            assert role_alignment["score"] == 100.0
+            assert role_alignment["matched"] == ["devops", "infrastructure"]
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        engine.dispose()
+
+
+def test_dashboard_search_form_explains_boolean_query_semantics(
+    tmp_path,
+    monkeypatch,
+) -> None:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    test_session = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    monkeypatch.setattr(settings, "storage_dir", tmp_path)
+    checked_at = datetime.now(UTC)
+
+    with test_session() as session:
+        session.add(
+            Profile(
+                github_url="https://github.com/example",
+                career_goal="DevOps",
+                desired_level="junior",
+                work_mode="remoto",
+                locations="Brasília - DF",
+                priorities="Linux",
+                resume_original_name="cv.pdf",
+                resume_stored_name="resume.pdf",
+                review_status="approved",
+            )
+        )
+        session.add(
+            JobSource(
+                name="Jobicy",
+                access_method="api",
+                base_url="https://jobicy.com/api/jobs",
+                documentation_url="https://jobicy.com/jobs-rss-feed",
+                terms_url="https://jobicy.com/jobs-rss-feed#fair-use",
+                robots_url="https://jobicy.com/robots.txt",
+                robots_target_url="https://jobicy.com/api/jobs",
+                robots_check_status="allowed",
+                robots_checked_at=checked_at,
+                robots_checked_path="https://jobicy.com/api/jobs",
+                terms_reviewed_at=checked_at,
+                last_compliance_check_at=checked_at,
+                compliance_status="approved",
+                enabled=True,
+            )
+        )
+        session.commit()
+
+    def override_get_db():
+        with test_session() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as client:
+            response = client.get("/dashboard")
     finally:
         app.dependency_overrides.pop(get_db, None)
         engine.dispose()
 
     assert response.status_code == 200
-    assert "Atualizamos automaticamente a compatibilidade de 1 vaga" in response.text
-    assert "Objetivo profissional" in response.text
-
-    with test_session() as session:
-        stored = session.query(JobMatchResult).one()
-        role_alignment = stored.criterion_scores["role_alignment"]
-        assert stored.criterion_scores["metadata"]["version"] == 3
-        assert role_alignment["available"] is True
-        assert role_alignment["score"] == 100.0
-        assert role_alignment["matched"] == ["devops", "infrastructure"]
+    assert "data-automation-form" in response.text
+    assert "Espaço exige todos os termos" in response.text
+    assert "python devops" in response.text
+    assert "python, devops" in response.text
