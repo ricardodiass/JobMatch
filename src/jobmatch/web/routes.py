@@ -317,10 +317,21 @@ def _render_index(
     error: str | None = None,
     status_code: int = 200,
 ) -> HTMLResponse:
+    profile = _latest_profile(db)
+    resume_path = (
+        settings.storage_dir / "resumes" / profile.resume_stored_name
+        if profile is not None and profile.resume_stored_name
+        else None
+    )
+    has_existing_resume = resume_path is not None and resume_path.is_file()
     return templates.TemplateResponse(
         request=request,
         name="index.html",
-        context={"profile": _latest_profile(db), "error": error},
+        context={
+            "profile": profile,
+            "error": error,
+            "has_existing_resume": has_existing_resume,
+        },
         status_code=status_code,
     )
 
@@ -333,7 +344,7 @@ def index(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
 @router.post("/profile", response_class=HTMLResponse)
 async def save_profile(
     request: Request,
-    resume: UploadFile = File(...),
+    resume: UploadFile | None = File(None),
     github_url: str = Form(...),
     career_goal: str = Form(...),
     desired_level: str = Form(...),
@@ -345,14 +356,32 @@ async def save_profile(
 ) -> HTMLResponse:
     """Validate the intake form and store submitted data locally."""
     stored_name: str | None = None
+    profile = _latest_profile(db)
+    current_resume_path = (
+        settings.storage_dir / "resumes" / profile.resume_stored_name
+        if profile is not None and profile.resume_stored_name
+        else None
+    )
+    has_current_resume = (
+        current_resume_path is not None and current_resume_path.is_file()
+    )
+    has_new_resume = resume is not None and bool(resume.filename)
+
     try:
         normalized_github_url = normalize_github_profile_url(github_url)
-        content = await resume.read(settings.max_resume_size_bytes + 1)
-        suffix = validate_resume_file(
-            resume.filename or "",
-            content,
-            settings.max_resume_size_bytes,
-        )
+
+        if has_new_resume:
+            content = await resume.read(settings.max_resume_size_bytes + 1)
+            suffix = validate_resume_file(
+                resume.filename or "",
+                content,
+                settings.max_resume_size_bytes,
+            )
+        elif not has_current_resume:
+            raise ValueError(
+                "Selecione seu currículo em PDF ou DOCX. "
+                "No primeiro cadastro, o envio do currículo é obrigatório."
+            )
 
         salary_value = None
         if salary_min.strip():
@@ -370,9 +399,14 @@ async def save_profile(
         if work_mode not in {"remoto", "hibrido", "presencial", "indiferente"}:
             raise ValueError("Selecione uma modalidade válida.")
 
-        stored_name = store_resume(content, suffix, settings.storage_dir)
-        profile = _latest_profile(db)
+        if has_new_resume and resume is not None:
+            stored_name = store_resume(content, suffix, settings.storage_dir)
+
         if profile is None:
+            if stored_name is None or resume is None:
+                raise ValueError(
+                    "Selecione seu currículo em PDF ou DOCX para criar o perfil."
+                )
             profile = Profile(
                 github_url=normalized_github_url,
                 career_goal=career_goal.strip(),
@@ -387,7 +421,7 @@ async def save_profile(
             db.add(profile)
             previous_file = None
         else:
-            previous_file = settings.storage_dir / "resumes" / profile.resume_stored_name
+            previous_file = current_resume_path if stored_name is not None else None
             profile.github_url = normalized_github_url
             profile.career_goal = career_goal.strip()
             profile.desired_level = desired_level
@@ -395,8 +429,9 @@ async def save_profile(
             profile.locations = locations.strip()
             profile.salary_min = salary_value
             profile.priorities = priorities.strip()
-            profile.resume_original_name = Path(resume.filename or "curriculo").name
-            profile.resume_stored_name = stored_name
+            if stored_name is not None and resume is not None:
+                profile.resume_original_name = Path(resume.filename or "curriculo").name
+                profile.resume_stored_name = stored_name
             profile.review_status = "awaiting_import"
 
         db.commit()
@@ -411,7 +446,8 @@ async def save_profile(
             stored_path.unlink(missing_ok=True)
         return _render_index(request, db, error=str(exc), status_code=400)
     finally:
-        await resume.close()
+        if resume is not None:
+            await resume.close()
 
 
 @router.post("/profile/analyze")
