@@ -35,7 +35,6 @@ from jobmatch.services.batch_search import run_multi_source_search
 from jobmatch.services.github_importer import import_public_github_profile
 from jobmatch.services.job_search import SOURCE_FETCHERS, run_manual_search
 from jobmatch.services.jobicy_status_sync import refresh_jobicy_availability
-from jobmatch.services.scheduled_availability import MINIMUM_AVAILABILITY_INTERVAL
 from jobmatch.services.profile_builder import build_profile_draft, serialize_profile_yaml
 from jobmatch.services.profile_feedback import build_profile_feedback
 from jobmatch.services.profile_input import (
@@ -46,6 +45,7 @@ from jobmatch.services.profile_input import (
 from jobmatch.services.profile_matcher import recalculate_profile_matches
 from jobmatch.services.resume_parser import extract_resume_text
 from jobmatch.services.robots_inspector import inspect_robots_policy
+from jobmatch.services.scheduled_availability import MINIMUM_AVAILABILITY_INTERVAL
 from jobmatch.services.scheduled_search import (
     ensure_automation_settings,
     normalize_automation_keywords,
