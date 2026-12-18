@@ -611,8 +611,12 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             "status_check_ready": status_check_ready,
             "availability_run": availability_run,
             "availability_error": request.query_params.get("availability_error"),
-            "availability_automation_message": request.query_params.get("availability_automation_message"),
-            "availability_automation_error": request.query_params.get("availability_automation_error"),
+            "availability_automation_message": request.query_params.get(
+                "availability_automation_message"
+            ),
+            "availability_automation_error": request.query_params.get(
+                "availability_automation_error"
+            ),
             "automation_settings": automation_settings,
             "scheduled_runs": scheduled_runs,
             "recent_search_batches": recent_search_batches,
