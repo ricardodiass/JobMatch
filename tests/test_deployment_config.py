@@ -46,6 +46,7 @@ def test_docker_image_runs_as_non_root_and_has_healthcheck() -> None:
     assert "HEALTHCHECK" in dockerfile
     assert "jobmatch.main:app" in dockerfile
     assert "COPY" in dockerfile
+    assert "COPY --chown=jobmatch:jobmatch scripts/ ./scripts/" in dockerfile
     assert ".env" not in dockerfile
 
 
@@ -65,3 +66,12 @@ def test_dockerignore_excludes_real_environment_files() -> None:
     assert ".env.*" in dockerignore
     assert "!.env.docker.example" not in dockerignore
     assert "!.env.production.example" not in dockerignore
+
+
+def test_migration_inputs_and_backups_are_ignored_by_git_and_docker() -> None:
+    gitignore = (PROJECT_ROOT / ".gitignore").read_text(encoding="utf-8")
+    dockerignore = (PROJECT_ROOT / ".dockerignore").read_text(encoding="utf-8")
+
+    for directory in ("migration-input/", "migration-backups/"):
+        assert directory in gitignore
+        assert directory.rstrip("/") in dockerignore
