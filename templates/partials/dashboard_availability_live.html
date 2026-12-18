@@ -30,6 +30,53 @@
       </div>
     </div>
 
+    {% if not status_check_ready %}
+      <div class="availability-countdown availability-countdown-blocked">
+        <span class="availability-countdown-symbol" aria-hidden="true">!</span>
+        <div class="availability-countdown-copy">
+          <span>PRÓXIMA VERIFICAÇÃO</span>
+          <strong>Aguardando liberação da fonte</strong>
+          <small>Conclua as verificações de conformidade para habilitar a consulta automática.</small>
+        </div>
+        <span class="availability-countdown-state">BLOQUEADA</span>
+      </div>
+    {% elif automation_settings.availability_last_run_status == 'running' %}
+      <div class="availability-countdown availability-countdown-running">
+        <span class="availability-countdown-symbol" aria-hidden="true">↻</span>
+        <div class="availability-countdown-copy">
+          <span>PRÓXIMA VERIFICAÇÃO</span>
+          <strong>Verificação em andamento</strong>
+          <small>O JobMatch está consultando o status das vagas armazenadas.</small>
+        </div>
+        <span class="availability-countdown-state">EM CURSO</span>
+      </div>
+    {% elif availability_next_check_at %}
+      <div
+        class="availability-countdown"
+        data-availability-countdown
+        data-next-check-at="{{ availability_next_check_at }}"
+        data-automation-enabled="{{ 'true' if automation_settings.availability_auto_enabled else 'false' }}"
+      >
+        <span class="availability-countdown-symbol" aria-hidden="true">◷</span>
+        <div class="availability-countdown-copy">
+          <span data-availability-countdown-label>Próxima janela automática em</span>
+          <strong data-availability-countdown-value>--h --min --s</strong>
+          <small data-availability-countdown-hint>Calculando o tempo restante até completar 24 horas.</small>
+        </div>
+        <span class="availability-countdown-state" data-availability-countdown-state>CONTAGEM</span>
+      </div>
+    {% else %}
+      <div class="availability-countdown availability-countdown-ready">
+        <span class="availability-countdown-symbol" aria-hidden="true">◷</span>
+        <div class="availability-countdown-copy">
+          <span>PRÓXIMA VERIFICAÇÃO</span>
+          <strong>{% if automation_settings.availability_auto_enabled %}Primeira consulta agendada{% else %}Pronta para a primeira consulta{% endif %}</strong>
+          <small>{% if automation_settings.availability_auto_enabled %}A primeira tentativa será feita no próximo ciclo do agendador.{% else %}Ative a verificação diária para agendar a primeira consulta.{% endif %}</small>
+        </div>
+        <span class="availability-countdown-state">{% if automation_settings.availability_auto_enabled %}AGENDADA{% else %}DISPONÍVEL{% endif %}</span>
+      </div>
+    {% endif %}
+
     <div class="availability-status-summary" aria-label="Situação atual das vagas da Jobicy">
       <div><strong data-availability-status="active">{{ availability_status_counts.active }}</strong><span>Ativas</span></div>
       <div><strong data-availability-status="closed">{{ availability_status_counts.closed }}</strong><span>Encerradas</span></div>
