@@ -361,3 +361,135 @@ def test_failed_search_batch_does_not_show_unrelated_old_matches() -> None:
     assert "Nenhuma fonte concluiu a busca" in response.text
     assert "Historical vacancy that must not appear" not in response.text
     assert "Jobicy: Unavailable" in response.text
+
+
+def test_dashboard_live_overview_refreshes_search_and_availability_metrics() -> None:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    test_session = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+
+    with test_session() as session:
+        profile = Profile(
+            github_url="https://github.com/example",
+            career_goal="DevOps",
+            desired_level="junior",
+            work_mode="remoto",
+            locations="Brasília - DF",
+            priorities="Python Linux",
+            resume_original_name="cv.pdf",
+            resume_stored_name="cv.pdf",
+            review_status="approved",
+        )
+        source = JobSource(
+            name="Jobicy",
+            access_method="api",
+            base_url="https://jobicy.com/api/jobs",
+            documentation_url="https://jobicy.com/jobs-rss-feed",
+            terms_url="https://jobicy.com/jobs-rss-feed#fair-use",
+            robots_url="https://jobicy.com/robots.txt",
+            robots_target_url="https://jobicy.com/api/jobs",
+            status_robots_target_url="https://jobicy.com/api/jobs/status",
+            compliance_status="pending_robots_review",
+            enabled=False,
+        )
+        session.add_all([profile, source])
+        session.flush()
+
+        postings = []
+        for index, status in enumerate(["active", "closed", "unknown"], start=1):
+            posting = JobPosting(
+                source_id=source.id,
+                external_id=f"live-{index}",
+                duplicate_fingerprint=(str(index) * 64)[:64],
+                title=f"DevOps Engineer {index}",
+                company_name="Example",
+                description="Job description",
+                job_url=f"https://jobicy.com/jobs/{index}",
+                availability_status=status,
+                raw_payload={},
+            )
+            session.add(posting)
+            session.flush()
+            postings.append(posting)
+            session.add(
+                JobMatchResult(
+                    profile_id=profile.id,
+                    job_posting_id=posting.id,
+                    score=Decimal("91") if index == 1 else Decimal("86") if index == 2 else Decimal("70"),
+                    criterion_scores={},
+                    requirements_met=["Python"],
+                    requirements_missing=[],
+                    activity_keywords_matched=[],
+                    activity_keywords_missing=[],
+                    explanation="Live dashboard test match.",
+                )
+            )
+        session.commit()
+
+    def override_get_db():
+        with test_session() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as client:
+            first = client.get("/dashboard/live-overview")
+            assert first.status_code == 200
+            assert first.headers["cache-control"] == "no-store, max-age=0"
+            assert 'id="dashboard-kpis-live"' in first.text
+            assert 'id="dashboard-availability-live"' in first.text
+            assert 'data-dashboard-metric="postings">3<' in first.text
+            assert 'data-dashboard-metric="matches">3<' in first.text
+            assert 'data-dashboard-metric="strong-matches">2<' in first.text
+            assert 'data-availability-status="active">1<' in first.text
+            assert 'data-availability-status="closed">1<' in first.text
+            assert 'data-availability-status="unknown">1<' in first.text
+
+            with test_session() as session:
+                first_posting = session.query(JobPosting).filter_by(external_id="live-1").one()
+                first_posting.availability_status = "closed"
+                profile = session.query(Profile).one()
+                source = session.query(JobSource).filter_by(name="Jobicy").one()
+                new_posting = JobPosting(
+                    source_id=source.id,
+                    external_id="live-4",
+                    duplicate_fingerprint="4" * 64,
+                    title="DevOps Engineer 4",
+                    company_name="Example",
+                    description="New job description",
+                    job_url="https://jobicy.com/jobs/4",
+                    availability_status="unknown",
+                    raw_payload={},
+                )
+                session.add(new_posting)
+                session.flush()
+                session.add(
+                    JobMatchResult(
+                        profile_id=profile.id,
+                        job_posting_id=new_posting.id,
+                        score=Decimal("95"),
+                        criterion_scores={},
+                        requirements_met=["Python", "Linux"],
+                        requirements_missing=[],
+                        activity_keywords_matched=[],
+                        activity_keywords_missing=[],
+                        explanation="New live dashboard test match.",
+                    )
+                )
+                session.commit()
+
+            second = client.get("/dashboard/live-overview")
+            assert second.status_code == 200
+            assert 'data-dashboard-metric="postings">4<' in second.text
+            assert 'data-dashboard-metric="matches">4<' in second.text
+            assert 'data-dashboard-metric="strong-matches">3<' in second.text
+            assert 'data-availability-status="active">0<' in second.text
+            assert 'data-availability-status="closed">2<' in second.text
+            assert 'data-availability-status="unknown">2<' in second.text
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        engine.dispose()
