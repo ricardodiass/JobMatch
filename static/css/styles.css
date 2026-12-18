@@ -1732,3 +1732,41 @@ input[type="file"]::file-selector-button { min-height: 30px; padding: 0 10px; ma
     width: 100%;
   }
 }
+
+
+/* Live automatic-search history metadata. */
+.automation-history-head-meta {
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+  min-width: max-content;
+}
+.automation-history-updated {
+  color: var(--text-tertiary);
+  font-size: 8px;
+  line-height: 1.4;
+  text-align: right;
+}
+.automation-history-refresh-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-tertiary);
+  font-size: 8px;
+}
+.automation-history-refresh-note::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #34d399;
+  content: "";
+}
+@media (max-width: 640px) {
+  .automation-history-head-meta {
+    min-width: 0;
+    justify-items: start;
+  }
+  .automation-history-updated {
+    text-align: left;
+  }
+}
