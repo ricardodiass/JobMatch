@@ -70,9 +70,15 @@ def test_existing_profile_can_be_saved_without_reuploading_resume(
         session.commit()
 
     try:
+        restarted = post_with_csrf(
+            client,
+            "/profile/restart",
+            path="/",
+        )
+        assert restarted.status_code == 200
         page = client.get("/")
         assert page.status_code == 200
-        assert 'data-has-existing-resume="true"' in page.text
+        assert "Currículo já armazenado" in page.text
         resume_input = next(
             line for line in page.text.splitlines() if 'id="resume"' in line
         )

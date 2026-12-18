@@ -36,6 +36,7 @@ from jobmatch.services.github_importer import import_public_github_profile
 from jobmatch.services.job_search import SOURCE_FETCHERS, run_manual_search
 from jobmatch.services.jobicy_status_sync import refresh_jobicy_availability
 from jobmatch.services.profile_builder import build_profile_draft, serialize_profile_yaml
+from jobmatch.services.profile_feedback import build_profile_feedback
 from jobmatch.services.profile_input import (
     normalize_github_profile_url,
     store_resume,
@@ -317,6 +318,7 @@ def _render_index(
     *,
     error: str | None = None,
     status_code: int = 200,
+    stage: str | None = None,
 ) -> HTMLResponse:
     profile = _latest_profile(db)
     resume_path = (
@@ -325,6 +327,18 @@ def _render_index(
         else None
     )
     has_existing_resume = resume_path is not None and resume_path.is_file()
+    stage_by_status = {
+        "awaiting_upload": "upload",
+        "awaiting_github": "github",
+        "awaiting_preferences": "preferences",
+        "ready_to_analyze": "analyze",
+        "awaiting_import": "analyze",
+    }
+    current_stage = stage or (
+        stage_by_status.get(profile.review_status, "upload")
+        if profile is not None
+        else "upload"
+    )
     return templates.TemplateResponse(
         request=request,
         name="index.html",
@@ -332,14 +346,217 @@ def _render_index(
             "profile": profile,
             "error": error,
             "has_existing_resume": has_existing_resume,
+            "stage": current_stage,
         },
         status_code=status_code,
     )
 
 
 @router.get("/", response_class=HTMLResponse)
-def index(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
+def index(request: Request, db: Session = Depends(get_db)) -> Response:
+    profile = _latest_profile(db)
+    if profile is not None and profile.review_status in {"awaiting_review", "approved"}:
+        report_path = (
+            settings.storage_dir / "profile.yaml"
+            if profile.review_status == "approved"
+            else settings.storage_dir / "profile-draft.yaml"
+        )
+        if report_path.is_file():
+            return RedirectResponse(url="/profile/status", status_code=303)
+        # Recover gracefully from older installations with a missing private YAML file.
+        profile.review_status = "awaiting_import"
+        db.commit()
     return _render_index(request, db)
+
+
+@router.post("/profile/upload")
+async def upload_profile_resume(
+    request: Request,
+    resume: UploadFile | None = File(None),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Save only the CV as the first step of the guided profile workflow."""
+    profile = _latest_profile(db)
+    current_resume_path = (
+        settings.storage_dir / "resumes" / profile.resume_stored_name
+        if profile is not None and profile.resume_stored_name
+        else None
+    )
+    has_current_resume = current_resume_path is not None and current_resume_path.is_file()
+    has_new_resume = resume is not None and bool(resume.filename)
+    stored_name: str | None = None
+
+    try:
+        if has_new_resume and resume is not None:
+            content = await resume.read(settings.max_resume_size_bytes + 1)
+            suffix = validate_resume_file(
+                resume.filename or "",
+                content,
+                settings.max_resume_size_bytes,
+            )
+            stored_name = store_resume(content, suffix, settings.storage_dir)
+        elif not has_current_resume:
+            raise ValueError("Envie seu currículo em PDF ou DOCX para continuar.")
+
+        if profile is None:
+            if stored_name is None or resume is None:
+                raise ValueError("Envie seu currículo para iniciar seu perfil.")
+            profile = Profile(
+                github_url="https://github.com/pending",
+                career_goal="",
+                desired_level="indiferente",
+                work_mode="indiferente",
+                locations="",
+                salary_min=None,
+                priorities="",
+                resume_original_name=Path(resume.filename or "curriculo").name,
+                resume_stored_name=stored_name,
+                review_status="awaiting_github",
+            )
+            db.add(profile)
+            previous_file = None
+        else:
+            previous_file = current_resume_path if stored_name is not None else None
+            if stored_name is not None and resume is not None:
+                profile.resume_original_name = Path(resume.filename or "curriculo").name
+                profile.resume_stored_name = stored_name
+            profile.review_status = "awaiting_github"
+
+        db.commit()
+        cleanup_paths = [
+            previous_file,
+            settings.storage_dir / "profile.yaml",
+            settings.storage_dir / "profile-draft.yaml",
+        ]
+        for cleanup_path in cleanup_paths:
+            if cleanup_path is None:
+                continue
+            try:
+                cleanup_path.unlink(missing_ok=True)
+            except OSError:
+                # The database status is no longer approved, so stale YAML cannot
+                # be used for matching; preserve the newly committed resume.
+                pass
+        return RedirectResponse(url="/", status_code=303)
+    except (ValueError, OSError) as exc:
+        db.rollback()
+        if stored_name:
+            (settings.storage_dir / "resumes" / stored_name).unlink(missing_ok=True)
+        return _render_index(request, db, error=str(exc), status_code=400, stage="upload")
+    finally:
+        if resume is not None:
+            await resume.close()
+
+
+@router.post("/profile/github")
+def save_profile_github(
+    request: Request,
+    github_url: str = Form(...),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Save the public GitHub profile only after the CV step is confirmed."""
+    profile = _latest_profile(db)
+    if profile is None:
+        return RedirectResponse(url="/", status_code=303)
+    try:
+        profile.github_url = normalize_github_profile_url(github_url)
+    except ValueError as exc:
+        return _render_index(request, db, error=str(exc), status_code=400, stage="github")
+
+    profile.review_status = "awaiting_preferences"
+    db.commit()
+    return RedirectResponse(url="/", status_code=303)
+
+
+@router.post("/profile/preferences")
+def save_profile_preferences(
+    request: Request,
+    career_goal: str = Form(...),
+    desired_level: str = Form(...),
+    work_mode: str = Form(...),
+    locations: str = Form(""),
+    salary_min: str = Form(""),
+    priorities: str = Form(""),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Save preferences as a separate confirmation step."""
+    profile = _latest_profile(db)
+    if profile is None:
+        return RedirectResponse(url="/", status_code=303)
+
+    if not career_goal.strip():
+        return _render_index(
+            request, db, error="Informe seu objetivo profissional.",
+            status_code=400, stage="preferences",
+        )
+    if desired_level not in {"estagio", "trainee", "junior", "pleno", "senior", "indiferente"}:
+        return _render_index(
+            request, db, error="Selecione um nível profissional válido.",
+            status_code=400, stage="preferences",
+        )
+    if work_mode not in {"remoto", "hibrido", "presencial", "indiferente"}:
+        return _render_index(
+            request, db, error="Selecione uma modalidade válida.",
+            status_code=400, stage="preferences",
+        )
+
+    salary_value = None
+    if salary_min.strip():
+        try:
+            salary_value = Decimal(salary_min.replace(",", "."))
+        except InvalidOperation:
+            return _render_index(
+                request, db, error="Informe uma pretensão salarial válida.",
+                status_code=400, stage="preferences",
+            )
+        if not salary_value.is_finite() or salary_value < 0:
+            return _render_index(
+                request, db, error="A pretensão salarial deve ser um número válido e não negativo.",
+                status_code=400, stage="preferences",
+            )
+
+    profile.career_goal = career_goal.strip()
+    profile.desired_level = desired_level
+    profile.work_mode = work_mode
+    profile.locations = locations.strip()
+    profile.salary_min = salary_value
+    profile.priorities = priorities.strip()
+    profile.review_status = "ready_to_analyze"
+    db.commit()
+    return RedirectResponse(url="/", status_code=303)
+
+
+@router.post("/profile/restart")
+def restart_profile_workflow(db: Session = Depends(get_db)) -> RedirectResponse:
+    """Begin an explicit profile update while preserving the stored CV until replacement."""
+    profile = _latest_profile(db)
+    if profile is None:
+        return RedirectResponse(url="/", status_code=303)
+    profile.review_status = "awaiting_upload"
+    db.commit()
+    return RedirectResponse(url="/", status_code=303)
+
+
+@router.post("/profile/back")
+def go_to_previous_profile_step(
+    previous: str = Form(...),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    """Return to a previously completed wizard step without discarding its data."""
+    profile = _latest_profile(db)
+    if profile is None:
+        return RedirectResponse(url="/", status_code=303)
+    previous_status = {
+        "upload": "awaiting_upload",
+        "github": "awaiting_github",
+        "preferences": "awaiting_preferences",
+    }
+    status = previous_status.get(previous)
+    if status is None:
+        return RedirectResponse(url="/", status_code=303)
+    profile.review_status = status
+    db.commit()
+    return RedirectResponse(url="/", status_code=303)
 
 
 @router.post("/profile", response_class=HTMLResponse)
@@ -458,7 +675,7 @@ def analyze_profile(
 ) -> RedirectResponse:
     """Extract the local resume and public GitHub data, then create a review draft."""
     profile = _latest_profile(db)
-    if profile is None:
+    if profile is None or profile.review_status not in {"ready_to_analyze", "awaiting_import"}:
         return RedirectResponse(url="/", status_code=303)
 
     resume_path = settings.storage_dir / "resumes" / profile.resume_stored_name
@@ -493,10 +710,55 @@ def analyze_profile(
         )
         profile.review_status = "awaiting_review"
         db.commit()
-        return RedirectResponse(url="/profile/review?generated=1", status_code=303)
+        return RedirectResponse(url="/profile/status?analyzed=1", status_code=303)
     except (ValueError, httpx.HTTPError, OSError, yaml.YAMLError) as exc:
         message = quote(str(exc)[:180] or "Não foi possível importar os dados.")
         return RedirectResponse(url=f"/?import_error={message}", status_code=303)
+
+
+@router.get("/profile/status", response_class=HTMLResponse)
+def profile_status(request: Request, db: Session = Depends(get_db)) -> Response:
+    """Show final workflow state and separate CV/GitHub feedback."""
+    profile = _latest_profile(db)
+    if profile is None or profile.review_status not in {"awaiting_review", "approved"}:
+        return RedirectResponse(url="/", status_code=303)
+
+    data_path = (
+        settings.storage_dir / "profile.yaml"
+        if profile.review_status == "approved"
+        else settings.storage_dir / "profile-draft.yaml"
+    )
+    if not data_path.is_file():
+        return RedirectResponse(url="/", status_code=303)
+
+    try:
+        profile_data = yaml.safe_load(data_path.read_text(encoding="utf-8"))
+        if not isinstance(profile_data, dict):
+            raise ValueError("O relatório do perfil está inválido.")
+        feedback = build_profile_feedback(profile_data)
+    except (OSError, yaml.YAMLError, ValueError):
+        return RedirectResponse(url="/profile/review", status_code=303)
+
+    approved = profile.review_status == "approved"
+    process_steps = [
+        {"label": "Currículo enviado", "done": True},
+        {"label": "GitHub conectado", "done": True},
+        {"label": "Preferências definidas", "done": True},
+        {"label": "Currículo e GitHub analisados", "done": True},
+        {"label": "Dados revisados e aprovados", "done": approved},
+    ]
+    return templates.TemplateResponse(
+        request=request,
+        name="profile_status.html",
+        context={
+            "profile": profile,
+            "feedback": feedback,
+            "approved": approved,
+            "process_steps": process_steps,
+            "analyzed": request.query_params.get("analyzed") == "1",
+            "just_approved": request.query_params.get("approved") == "1",
+        },
+    )
 
 
 @router.get("/profile/review", response_class=HTMLResponse)
@@ -556,7 +818,7 @@ def approve_profile(
         )
         profile.review_status = "approved"
         db.commit()
-        return RedirectResponse(url="/?approved=1", status_code=303)
+        return RedirectResponse(url="/profile/status?approved=1", status_code=303)
     except (yaml.YAMLError, ValueError) as exc:
         return _review_error(request, db, profile_yaml, str(exc))
 
