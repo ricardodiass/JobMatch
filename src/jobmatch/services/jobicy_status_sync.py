@@ -10,8 +10,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from jobmatch.models import (
-    AvailabilityCheckRun,
     AutomationSettings,
+    AvailabilityCheckRun,
     JobPosting,
     JobSource,
 )
