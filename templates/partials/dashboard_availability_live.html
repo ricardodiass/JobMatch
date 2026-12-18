@@ -1,7 +1,7 @@
 <div
   id="dashboard-availability-live"
   data-dashboard-live-fragment
-  data-live-signature="{{ automation_settings.availability_auto_enabled }}:{{ automation_settings.last_availability_check_at.isoformat() if automation_settings.last_availability_check_at else 'never' }}:{{ automation_settings.availability_last_run_status }}:{{ availability_status_counts.active }}:{{ availability_status_counts.closed }}:{{ availability_status_counts.unknown }}"
+  data-live-signature="{{ automation_settings.availability_auto_enabled }}:{{ automation_settings.last_availability_check_at.isoformat() if automation_settings.last_availability_check_at else 'never' }}:{{ automation_settings.availability_last_run_status }}:{{ status_check_ready }}:{{ availability_status_counts.active }}:{{ availability_status_counts.closed }}:{{ availability_status_counts.unknown }}"
 >
   <article class="journey-card automation-card" id="availability-automation">
     <div class="journey-heading automation-heading">
