@@ -62,6 +62,40 @@ activity_synonyms:
   gestao de vulnerabilidades: vulnerability_management
 
 role_synonyms:
+  software engineer: softwaredevelopment
+  engenheiro de software: softwaredevelopment
+  backend developer: backend
+  backend engineer: backend
+  desenvolvedor backend: backend
+  desenvolvedora backend: backend
+  front end developer: frontend
+  frontend developer: frontend
+  front end engineer: frontend
+  desenvolvedor frontend: frontend
+  analista de dados: dataanalytics
+  data engineer: dataengineering
+  engenheiro de dados: dataengineering
+  administrador de redes: networking
+  network administrator: networking
+  network engineer: networking
+  engenheiro de redes: networking
+  administrador de sistemas: system_administration
+  sysadmin: system_administration
+  system administrator: system_administration
+  engenheiro de infraestrutura: infrastructure
+  infrastructure engineer: infrastructure
+  cloud engineer: cloud
+  cloud administrator: cloud
+  information security: cybersecurity
+  information security analyst: cybersecurity
+  seguranca da informacao: cybersecurity
+  analista de seguranca: cybersecurity
+  it support: support
+  suporte tecnico: support
+  help desk: support
+  suporte de ti: support
+  tecnologia da informacao: informationtechnology
+  information technology: informationtechnology
   infra: infrastructure
   infraestrutura: infrastructure
   back end: backend
