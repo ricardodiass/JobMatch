@@ -182,4 +182,4 @@ def test_daily_availability_cycle_records_network_failures(session_factory) -> N
         assert automation.availability_auto_enabled is True
         assert automation.availability_last_run_status == "failed"
         assert "API de status indisponível" in automation.availability_last_run_summary
-        assert automation.last_availability_check_at == NOW
+        assert automation.last_availability_check_at.replace(tzinfo=UTC) == NOW
