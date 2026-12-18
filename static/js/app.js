@@ -492,7 +492,7 @@
     }
   }));
 
-  $("[data-step-next]").forEach(button => button.addEventListener("click", () => {
+  $$("[data-step-next]").forEach(button => button.addEventListener("click", () => {
     if (validatePanel(stepPanels[currentStep])) goToStep(currentStep + 1);
   }));
   $$("[data-step-prev]").forEach(button => button.addEventListener("click", () => goToStep(currentStep - 1)));
@@ -747,7 +747,7 @@
 
   // Update the automatic-search countdown using the persisted one-hour cooldown.
   function updateSearchCountdowns() {
-    $("[data-search-countdown]").forEach(element => {
+    $$("[data-search-countdown]").forEach(element => {
       const nextCheckAt = Date.parse(element.dataset.nextCheckAt || "");
       const value = $("[data-search-countdown-value]", element);
       const label = $("[data-search-countdown-label]", element);
@@ -932,7 +932,7 @@
       }
     });
     renderAutomationKeywordChips();
-    $("button[type='submit']", automationForm).forEach(button => {
+    $$("button[type='submit']", automationForm).forEach(button => {
       button.addEventListener("click", () => {
         automationForm.dataset.action = button.value;
       });
