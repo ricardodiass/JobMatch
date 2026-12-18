@@ -3163,3 +3163,71 @@ input[type="file"]::file-selector-button { min-height: 30px; padding: 0 10px; ma
   .profile-report-actions { width: 100%; }
   .profile-report-actions > a, .profile-report-actions > form, .profile-report-actions > form > button { width: 100%; }
 }
+
+
+/* Manual opportunity search — clear query-first hierarchy. */
+.manual-search-card { padding: 28px 30px 22px; }
+.manual-search-header { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; padding-bottom:22px; border-bottom:1px solid var(--border); }
+.manual-search-heading-copy { min-width:0; }
+.manual-search-heading-copy h2 { margin:6px 0 7px; color:var(--text-primary); font-size:24px; font-weight:720; letter-spacing:-.04em; }
+.manual-search-heading-copy p { max-width:680px; margin:0; color:var(--text-secondary); font-size:13px; line-height:1.55; }
+.manual-search-status { margin-top:3px; padding:8px 12px; border-color:var(--border); background:var(--surface-subtle); color:var(--text-secondary); font-size:11px; }
+.manual-search-form-v2 { display:grid; gap:22px; margin-top:24px; }
+.manual-search-primary { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(250px,.8fr); align-items:end; gap:16px; }
+.manual-search-form-v2 label { display:grid; min-width:0; gap:8px; margin:0; color:var(--text-secondary); font-size:12px; font-weight:650; }
+.manual-search-form-v2 label > span { color:var(--text-primary); font-size:12px; font-weight:700; }
+.manual-search-form-v2 input,
+.manual-search-form-v2 select { width:100%; min-width:0; min-height:48px; padding:11px 13px; border:1px solid var(--border); border-radius:11px; color:var(--text-primary); background:var(--surface); font:inherit; font-size:13px; transition:border-color 160ms ease, box-shadow 160ms ease, background 160ms ease; }
+.manual-search-form-v2 input::placeholder { color:var(--text-tertiary); opacity:1; }
+.manual-search-form-v2 input:focus,
+.manual-search-form-v2 select:focus { border-color:var(--accent-indigo); box-shadow:0 0 0 3px var(--accent-soft); outline:0; }
+.manual-search-form-v2 .search-query-field input { min-height:58px; padding:15px 17px; border-color:var(--border-hover); background:var(--surface-raised); font-size:15px; }
+.manual-search-form-v2 .search-query-field input:focus { border-color:var(--accent-indigo); }
+.manual-search-form-v2 label small { color:var(--text-tertiary); font-size:11px; font-weight:450; line-height:1.5; }
+.manual-search-filter-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; padding-top:3px; }
+.manual-search-filter-heading > div { display:grid; gap:3px; }
+.manual-search-filter-heading strong { color:var(--text-primary); font-size:13px; font-weight:700; }
+.manual-search-filter-heading span { color:var(--text-tertiary); font-size:11px; }
+.manual-search-filter-heading > span { padding:5px 9px; border:1px solid var(--border); border-radius:999px; background:var(--surface-subtle); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.manual-search-filters { display:grid; grid-template-columns:minmax(190px,1.4fr) repeat(3,minmax(135px,1fr)); gap:13px; }
+.manual-search-submit-row { display:flex; align-items:center; justify-content:space-between; gap:22px; padding-top:18px; border-top:1px solid var(--border); }
+.manual-search-submit-row p { display:grid; gap:3px; margin:0; }
+.manual-search-submit-row p strong { color:var(--text-primary); font-size:12px; font-weight:700; }
+.manual-search-submit-row p span { color:var(--text-tertiary); font-size:11px; line-height:1.5; }
+.manual-search-submit-row .button-primary { min-height:48px; padding:12px 20px; white-space:nowrap; }
+.manual-search-guidance { margin-top:17px; border:1px solid var(--border); border-radius:11px; background:var(--surface-subtle); }
+.manual-search-guidance summary { display:flex; align-items:center; min-height:43px; padding:10px 14px; color:var(--text-secondary); cursor:pointer; font-size:11px; font-weight:650; list-style:none; }
+.manual-search-guidance summary::-webkit-details-marker { display:none; }
+.manual-search-guidance summary::after { content:"＋"; margin-left:auto; color:var(--text-tertiary); font-size:15px; }
+.manual-search-guidance[open] summary::after { content:"−"; }
+.manual-search-guidance > div { display:grid; gap:9px; padding:0 14px 14px; }
+.manual-search-guidance p { margin:0; color:var(--text-secondary); font-size:11px; line-height:1.65; }
+.manual-search-guidance a { color:var(--info); font-size:11px; font-weight:650; text-decoration:none; }
+.manual-search-guidance a:hover { text-decoration:underline; }
+.manual-search-card .manual-search-gate { align-items:center; padding:18px; border:1px solid var(--border); border-radius:12px; background:var(--surface-subtle); }
+.manual-search-card .manual-search-gate > div { display:grid; gap:4px; }
+.manual-search-card .manual-search-gate strong { color:var(--text-primary); font-size:14px; }
+.manual-search-card .manual-search-gate p { margin:0; color:var(--text-secondary); font-size:12px; line-height:1.55; }
+.manual-search-card .availability-check-action { margin-top:18px; padding-top:18px; }
+.manual-search-card .automatic-search-note { margin-top:18px; padding-top:15px; font-size:11px; }
+.manual-search-card .manual-search-footnote { font-size:11px; }
+@media (max-width:1050px) {
+  .manual-search-card { padding:24px; }
+  .manual-search-primary { grid-template-columns:minmax(0,1fr) minmax(220px,.7fr); }
+  .manual-search-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:640px) {
+  .manual-search-card { padding:18px; }
+  .manual-search-header { align-items:flex-start; flex-direction:column; gap:12px; }
+  .manual-search-heading-copy h2 { font-size:21px; }
+  .manual-search-primary,
+  .manual-search-filters { grid-template-columns:minmax(0,1fr); }
+  .manual-search-filter-heading { align-items:flex-start; }
+  .manual-search-filter-heading > span { display:none; }
+  .manual-search-submit-row { align-items:stretch; flex-direction:column; }
+  .manual-search-submit-row .button-primary { width:100%; }
+  .manual-search-card .manual-search-gate { align-items:stretch; flex-direction:column; }
+  .manual-search-card .manual-search-gate > a { width:100%; }
+  .manual-search-card .availability-check-action { align-items:stretch; flex-direction:column; }
+  .manual-search-card .availability-check-action .button-secondary { width:100%; }
+}
