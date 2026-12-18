@@ -242,11 +242,7 @@
         <h2 id="automation-title">Pesquisa automática</h2>
         <p>O JobMatch consulta as palavras-chave abaixo em um único ciclo, respeitando o intervalo mínimo de uma hora.</p>
       </div>
-      {% if automation_settings.enabled %}
-        <span class="automation-state automation-state-on" data-automation-state><span></span><span data-automation-state-label>Ativa</span></span>
-      {% else %}
-        <span class="automation-state automation-state-off" data-automation-state><span></span><span data-automation-state-label>Pausada</span></span>
-      {% endif %}
+      {% include "partials/dashboard_automation_state_live.html" %}
     </div>
 
     <div class="automation-config-grid">
@@ -263,7 +259,7 @@
       <div class="automation-config">
         <span class="automation-label">ÚLTIMO CICLO</span>
         <strong data-automation-last-run>{% if automation_settings.last_run_at %}{{ automation_settings.last_run_at.strftime('%d/%m/%Y às %H:%M') }} UTC{% else %}Ainda não executado{% endif %}</strong>
-        <small>{% if automation_settings.last_run_status == 'running' %}Em execução{% elif automation_settings.last_run_status == 'completed' %}Concluído{% elif automation_settings.last_run_status == 'partial' %}Concluído com falhas{% elif automation_settings.last_run_status == 'failed' %}Falhou{% elif automation_settings.last_run_status == 'blocked' %}Bloqueado por pré-requisito{% elif automation_settings.enabled %}Aguardando próximo ciclo{% else %}Aguardando ativação{% endif %}</small>
+        <small>{% if not automation_profile_ready %}Perfil aprovado indisponível{% elif not automation_sources_ready %}Aguardando fonte liberada{% elif automation_settings.last_run_status == 'running' %}Em execução{% elif automation_settings.last_run_status == 'completed' %}Concluído{% elif automation_settings.last_run_status == 'partial' %}Concluído com falhas{% elif automation_settings.last_run_status == 'failed' %}Falhou{% elif automation_settings.last_run_status == 'blocked' %}Bloqueado por pré-requisito{% elif automation_operational %}Aguardando próximo ciclo{% else %}Aguardando ativação{% endif %}</small>
       </div>
     </div>
     {% include "partials/dashboard_automatic_search_live.html" %}
@@ -280,6 +276,16 @@
           {% if profile_saved %}Revisar perfil{% else %}Configurar perfil{% endif %}
           <span aria-hidden="true">↗</span>
         </a>
+      </aside>
+    {% elif not automation_profile_ready %}
+      <aside class="automation-prerequisite-card automation-prerequisite-warning" role="status" aria-labelledby="automation-prerequisite-title">
+        <span class="automation-prerequisite-icon" aria-hidden="true">!</span>
+        <div class="automation-prerequisite-copy">
+          <span class="automation-prerequisite-kicker">ARQUIVO DO PERFIL AUSENTE</span>
+          <strong id="automation-prerequisite-title">O perfil aprovado não está disponível para a automação</strong>
+          <p>Reimporte e aprove seu perfil para que o arquivo privado usado na análise esteja disponível. A automação não executará buscas enquanto isso.</p>
+        </div>
+        <a class="automation-prerequisite-action" href="/profile/review">Revisar perfil <span aria-hidden="true">↗</span></a>
       </aside>
     {% elif not automation_sources_ready %}
       <aside class="automation-prerequisite-card automation-prerequisite-warning" role="status" aria-labelledby="automation-prerequisite-title">
@@ -345,25 +351,7 @@
       </div>
       <p class="automation-keyword-feedback" id="automation-keyword-feedback" data-automation-keyword-feedback role="status" aria-live="polite">Adicione de 1 a 6 termos de busca. Você pode remover qualquer etiqueta antes de salvar.</p>
       <textarea id="automation-keywords" name="keywords" maxlength="500" hidden data-max-keywords="6">{{ automation_settings.keywords|join('\n') }}</textarea>
-      <div class="automation-actions">
-        <button
-          class="button-primary"
-          type="submit"
-          name="action"
-          value="enable"
-          data-automation-enable
-          {% if not profile_approved or not automation_sources_ready %}disabled{% endif %}
-        >{% if automation_settings.enabled %}Salvar termos e manter ativa{% else %}Ativar pesquisa automática ↗{% endif %}</button>
-        <button
-          class="button-secondary"
-          type="submit"
-          name="action"
-          value="disable"
-          data-automation-disable
-          formnovalidate
-          {% if not automation_settings.enabled %}hidden{% endif %}
-        >Pausar automação</button>
-      </div>
+      {% include "partials/dashboard_automation_controls_live.html" %}
       <div class="notice" data-automation-feedback role="status" aria-live="polite" hidden></div>
     </form>
     <p class="automation-footnote">A automação roda enquanto o JobMatch estiver aberto e consulta todas as fontes integradas que estiverem aprovadas e habilitadas. A primeira coleta automática não substitui a busca manual de teste.</p>

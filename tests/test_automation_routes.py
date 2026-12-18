@@ -1,4 +1,6 @@
+import re
 from datetime import UTC, datetime
+from pathlib import Path
 from urllib.parse import unquote
 
 import pytest
@@ -7,6 +9,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from jobmatch.config import settings
 from jobmatch.database import Base, get_db
 from jobmatch.main import app
 from jobmatch.models import AutomationSettings, JobSource, Profile, SearchRun
@@ -17,7 +20,15 @@ NOW = datetime.now(UTC)
 
 
 @pytest.fixture
-def automation_client():
+def automation_client(tmp_path: Path, monkeypatch):
+    private_storage = tmp_path / "private"
+    private_storage.mkdir()
+    (private_storage / "profile.yaml").write_text(
+        "profile_status: approved\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(settings, "storage_dir", private_storage)
+
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -122,6 +133,64 @@ def test_dashboard_shows_automation_controls_and_default_is_paused(
     assert "Adicione os termos que deseja pesquisar" in response.text
     assert "python" in response.text
     assert "backend" in response.text
+
+
+def test_paused_automation_does_not_show_a_running_countdown(
+    automation_client,
+) -> None:
+    client, factory = automation_client
+    add_ready_state(factory, enabled=False)
+
+    with factory() as session:
+        automation = session.get(AutomationSettings, 1)
+        assert automation is not None
+        automation.last_run_at = NOW
+        session.commit()
+
+    response = client.get("/dashboard")
+
+    assert response.status_code == 200
+    assert 'data-search-countdown' not in response.text
+    assert "Automação pausada" in response.text
+    assert "Pausada" in response.text
+
+
+def test_automation_waits_for_profile_file_and_does_not_offer_activation(
+    automation_client,
+) -> None:
+    client, factory = automation_client
+    add_ready_state(factory, enabled=True)
+    (settings.storage_dir / "profile.yaml").unlink()
+
+    response = client.get("/dashboard")
+
+    assert response.status_code == 200
+    assert "Arquivo do perfil aprovado não encontrado" in response.text
+    assert "Aguardando pré-requisito" in response.text
+    assert 'data-search-countdown' not in response.text
+    assert re.search(r'data-automation-enable\s+disabled', response.text)
+    assert "Desativar automação" in response.text
+
+
+def test_live_overview_refreshes_automation_badge_and_controls(
+    automation_client,
+) -> None:
+    client, factory = automation_client
+    add_ready_state(factory, enabled=True)
+
+    with factory() as session:
+        automation = session.get(AutomationSettings, 1)
+        assert automation is not None
+        automation.enabled = False
+        session.commit()
+
+    response = client.get("/dashboard/live-overview")
+
+    assert response.status_code == 200
+    assert 'id="dashboard-automation-state-live"' in response.text
+    assert 'data-automation-state-label>Pausada</span>' in response.text
+    assert 'id="dashboard-automation-controls-live"' in response.text
+    assert re.search(r'data-automation-disable[^>]*hidden', response.text, re.DOTALL)
 
 
 def test_automation_history_shows_latest_unique_keywords_and_is_not_cached(
@@ -290,6 +359,29 @@ def test_automation_cannot_be_enabled_without_approved_profile(
     assert response.status_code == 303
     assert "automation_error=" in response.headers["location"]
     assert response.headers["location"].endswith("#automation")
+
+
+def test_automation_cannot_be_enabled_when_approved_profile_file_is_missing(
+    automation_client,
+) -> None:
+    client, factory = automation_client
+    add_ready_state(factory)
+    (settings.storage_dir / "profile.yaml").unlink()
+
+    response = post_with_csrf(
+        client,
+        "/dashboard/automation",
+        data={"action": "enable", "keywords": "python"},
+        follow_redirects=False,
+    )
+
+    with factory() as session:
+        automation = session.get(AutomationSettings, 1)
+        assert automation is not None
+        assert automation.enabled is False
+
+    assert response.status_code == 303
+    assert "automation_error=" in response.headers["location"]
 
 
 def test_automation_cannot_be_enabled_when_source_is_disabled(

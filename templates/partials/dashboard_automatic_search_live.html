@@ -2,7 +2,7 @@
 <div
   id="dashboard-automatic-search-live"
   data-dashboard-live-fragment
-  data-live-signature="{{ automation_settings.enabled }}:{{ automation_settings.last_run_at.isoformat() if automation_settings.last_run_at else 'never' }}:{{ automation_settings.last_run_status }}:{{ profile_approved }}:{{ automation_sources_ready }}:{{ automation_next_run_at or 'first-run' }}"
+  data-live-signature="{{ automation_settings.enabled }}:{{ automation_settings.last_run_at.isoformat() if automation_settings.last_run_at else 'never' }}:{{ automation_settings.last_run_status }}:{{ automation_profile_ready }}:{{ automation_sources_ready }}:{{ automation_next_run_at or 'first-run' }}"
 >
   {% if not profile_approved %}
     <div class="availability-countdown availability-countdown-blocked">
@@ -14,15 +14,35 @@
       </div>
       <span class="availability-countdown-state">BLOQUEADA</span>
     </div>
+  {% elif not automation_profile_ready %}
+    <div class="availability-countdown availability-countdown-blocked">
+      <span class="availability-countdown-symbol" aria-hidden="true">!</span>
+      <div class="availability-countdown-copy">
+        <span>PESQUISA AUTOMÁTICA INDISPONÍVEL</span>
+        <strong>Arquivo do perfil aprovado não encontrado</strong>
+        <small>Reimporte e aprove o perfil para liberar a coleta automática.</small>
+      </div>
+      <span class="availability-countdown-state">BLOQUEADA</span>
+    </div>
   {% elif not automation_sources_ready %}
     <div class="availability-countdown availability-countdown-blocked">
       <span class="availability-countdown-symbol" aria-hidden="true">!</span>
       <div class="availability-countdown-copy">
-        <span>PRÓXIMA PESQUISA AUTOMÁTICA</span>
+        <span>PESQUISA AUTOMÁTICA INDISPONÍVEL</span>
         <strong>Aguardando liberação de uma fonte</strong>
         <small>Aprove e habilite ao menos uma fonte integrada na seção Fontes.</small>
       </div>
       <span class="availability-countdown-state">BLOQUEADA</span>
+    </div>
+  {% elif not automation_settings.enabled %}
+    <div class="availability-countdown availability-countdown-blocked">
+      <span class="availability-countdown-symbol" aria-hidden="true">Ⅱ</span>
+      <div class="availability-countdown-copy">
+        <span>PESQUISA AUTOMÁTICA</span>
+        <strong>Automação pausada</strong>
+        <small>Ative a pesquisa automática para iniciar os ciclos. Nenhuma contagem será exibida enquanto estiver pausada.</small>
+      </div>
+      <span class="availability-countdown-state">PAUSADA</span>
     </div>
   {% elif automation_settings.last_run_status == 'running' %}
     <div class="availability-countdown availability-countdown-running">
@@ -60,14 +80,14 @@
       <span class="availability-countdown-state">AGENDADA</span>
     </div>
   {% else %}
-    <div class="availability-countdown availability-countdown-blocked">
-      <span class="availability-countdown-symbol" aria-hidden="true">Ⅱ</span>
+    <div class="availability-countdown availability-countdown-ready">
+      <span class="availability-countdown-symbol" aria-hidden="true">◷</span>
       <div class="availability-countdown-copy">
         <span>PRÓXIMA PESQUISA AUTOMÁTICA</span>
-        <strong>Automação pausada</strong>
-        <small>Ative a pesquisa automática para agendar o próximo ciclo.</small>
+        <strong>Primeira consulta em até 1 minuto</strong>
+        <small>O agendador verifica a cada minuto e inicia o primeiro ciclo.</small>
       </div>
-      <span class="availability-countdown-state">PAUSADA</span>
+      <span class="availability-countdown-state">AGENDADA</span>
     </div>
   {% endif %}
 </div>

@@ -205,12 +205,15 @@ def test_automatic_search_is_blocked_when_source_is_not_approved(
         source.enabled = False
         session.commit()
 
+    profile_path = tmp_path / "profile.yaml"
+    profile_path.write_text("profile_status: approved\n", encoding="utf-8")
+
     def unexpected_runner(*_args, **_kwargs):
         pytest.fail("A fonte desabilitada não deve provocar consulta.")
 
     result = run_scheduled_search_cycle(
         session_factory=automation_session_factory,
-        profile_path=tmp_path / "profile.yaml",
+        profile_path=profile_path,
         now=NOW,
         search_runner=unexpected_runner,
         sleeper=lambda _delay: None,
@@ -222,6 +225,33 @@ def test_automatic_search_is_blocked_when_source_is_not_approved(
         assert automation is not None
         assert automation.last_run_at is None
         assert automation.last_run_status == "blocked"
+        assert automation.enabled is False
+
+
+def test_automatic_search_pauses_when_approved_profile_file_is_missing(
+    automation_session_factory,
+    tmp_path: Path,
+) -> None:
+    with automation_session_factory() as session:
+        seed_ready_automation(session)
+
+    result = run_scheduled_search_cycle(
+        session_factory=automation_session_factory,
+        profile_path=tmp_path / "missing-profile.yaml",
+        now=NOW,
+        search_runner=lambda *_args, **_kwargs: pytest.fail(
+            "Sem o arquivo do perfil, nenhuma fonte deve ser consultada."
+        ),
+        sleeper=lambda _delay: None,
+    )
+
+    assert result == "blocked"
+    with automation_session_factory() as session:
+        automation = session.get(AutomationSettings, 1)
+        assert automation is not None
+        assert automation.enabled is False
+        assert automation.last_run_status == "blocked"
+        assert "arquivo do perfil aprovado" in automation.last_run_summary
 
 
 def test_automatic_search_records_partial_failures(
@@ -334,7 +364,7 @@ def test_scheduled_cycle_preserves_partial_source_results_in_cycle_status(
         seed_ready_automation(session)
 
     profile_path = tmp_path / "profile.yaml"
-    profile_path.write_text("profile_status: approved\\n", encoding="utf-8")
+    profile_path.write_text("profile_status: approved\n", encoding="utf-8")
     calls = []
 
     def fake_runner(session, *, filters, **_kwargs):

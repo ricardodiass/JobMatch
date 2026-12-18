@@ -142,6 +142,17 @@ def _dashboard_live_context(db: Session) -> dict:
     searchable_sources = [
         source for source in collectable_sources if source.name in SOURCE_FETCHERS
     ]
+    profile_saved = profile is not None
+    profile_approved = profile_saved and profile.review_status == "approved"
+    automation_profile_ready = bool(
+        profile_approved and (settings.storage_dir / "profile.yaml").is_file()
+    )
+    automation_sources_ready = bool(searchable_sources)
+    automation_operational = bool(
+        automation_settings.enabled
+        and automation_profile_ready
+        and automation_sources_ready
+    )
     total_postings = db.scalar(select(func.count(JobPosting.id))) or 0
 
     dashboard_match_count = 0
@@ -170,7 +181,10 @@ def _dashboard_live_context(db: Session) -> dict:
 
     automation_next_run_at = None
     last_automatic_run_at = automation_settings.last_run_at
-    if last_automatic_run_at is not None:
+    if (
+        automation_operational
+        and last_automatic_run_at is not None
+    ):
         if last_automatic_run_at.tzinfo is None:
             last_automatic_run_at = last_automatic_run_at.replace(tzinfo=UTC)
         else:
@@ -201,10 +215,7 @@ def _dashboard_live_context(db: Session) -> dict:
             availability_status_counts["total"] += count
 
     collectable_source_count = len(collectable_sources)
-    profile_saved = profile is not None
-    profile_approved = profile_saved and profile.review_status == "approved"
     sources_ready = collectable_source_count > 0
-    automation_sources_ready = bool(searchable_sources)
     jobicy_source_ready = (
         jobicy_source is not None and _source_is_collectable(jobicy_source)
     )
@@ -250,6 +261,8 @@ def _dashboard_live_context(db: Session) -> dict:
         "jobicy_source": jobicy_source,
         "jobicy_source_ready": jobicy_source_ready,
         "automation_sources_ready": automation_sources_ready,
+        "automation_profile_ready": automation_profile_ready,
+        "automation_operational": automation_operational,
         "status_check_ready": status_check_ready,
         "availability_status_counts": availability_status_counts,
         "availability_next_check_at": availability_next_check_at,
@@ -1333,6 +1346,19 @@ def update_automation_settings(
         return _automation_response(
             request,
             message="Aprove seu perfil antes de ativar a pesquisa automática.",
+            enabled=automation.enabled,
+            keywords=list(automation.keywords or []),
+            success=False,
+        )
+
+    if not (settings.storage_dir / "profile.yaml").is_file():
+        db.rollback()
+        return _automation_response(
+            request,
+            message=(
+                "O arquivo do perfil aprovado não foi encontrado. Reimporte e aprove "
+                "seu perfil antes de ativar a pesquisa automática."
+            ),
             enabled=automation.enabled,
             keywords=list(automation.keywords or []),
             success=False,

@@ -1,0 +1,13 @@
+<span
+  id="dashboard-automation-state-live"
+  data-dashboard-live-fragment
+  data-live-signature="{{ automation_settings.enabled }}:{{ automation_operational }}:{{ automation_profile_ready }}:{{ automation_sources_ready }}"
+>
+  {% if automation_operational %}
+    <span class="automation-state automation-state-on" data-automation-state><span></span><span data-automation-state-label>Ativa</span></span>
+  {% elif automation_settings.enabled %}
+    <span class="automation-state automation-state-off" data-automation-state><span></span><span data-automation-state-label>Aguardando pré-requisito</span></span>
+  {% else %}
+    <span class="automation-state automation-state-off" data-automation-state><span></span><span data-automation-state-label>Pausada</span></span>
+  {% endif %}
+</span>

@@ -103,14 +103,20 @@ def run_scheduled_search_cycle(
 
         profile = session.scalar(select(Profile).order_by(Profile.id.desc()).limit(1))
         if profile is None or profile.review_status != "approved":
+            automation.enabled = False
             automation.last_run_status = "blocked"
-            automation.last_run_summary = "Perfil profissional ainda não aprovado."
+            automation.last_run_summary = (
+                "Pesquisa automática pausada: o perfil profissional não está aprovado."
+            )
             session.commit()
             return "blocked"
 
         if not current_profile_path.is_file():
+            automation.enabled = False
             automation.last_run_status = "blocked"
-            automation.last_run_summary = "Arquivo do perfil aprovado não foi encontrado."
+            automation.last_run_summary = (
+                "Pesquisa automática pausada: o arquivo do perfil aprovado não foi encontrado."
+            )
             session.commit()
             return "blocked"
 
@@ -133,9 +139,11 @@ def run_scheduled_search_cycle(
             eligible_sources.append(source)
 
         if not eligible_sources:
+            automation.enabled = False
             automation.last_run_status = "blocked"
             automation.last_run_summary = (
-                "Nenhuma fonte integrada está aprovada, habilitada e com revisão válida. "
+                "Pesquisa automática pausada: nenhuma fonte integrada está aprovada, "
+                "habilitada e com revisão válida. "
                 + " | ".join(blocked_sources[:4])
             )[:2000]
             session.commit()
@@ -144,8 +152,11 @@ def run_scheduled_search_cycle(
         try:
             keywords = normalize_automation_keywords(list(automation.keywords or []))
         except ValueError as exc:
+            automation.enabled = False
             automation.last_run_status = "blocked"
-            automation.last_run_summary = str(exc)
+            automation.last_run_summary = (
+                f"Pesquisa automática pausada: configuração de termos inválida. {exc}"
+            )
             session.commit()
             return "blocked"
 
