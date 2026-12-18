@@ -30,7 +30,7 @@ _QUERY_STOPWORDS = {
     "sem", "e", "ou", "que", "ao", "aos", "the", "and", "or", "of", "to",
     "in", "on", "with", "for", "from", "by", "an", "is", "are", "be", "at",
 }
-_TOKEN_PATTERN = re.compile(r"[a-z0-9]+(?:\\.[a-z0-9]+)?(?:[+#]+)?")
+_TOKEN_PATTERN = re.compile(r"[a-z0-9]+(?:\.[a-z0-9]+)?(?:[+#]+)?")
 
 
 def _fold(value: str) -> str:
@@ -64,7 +64,7 @@ def parse_search_query(query: str) -> list[set[str]]:
     """Parse alternatives (OR) containing required words (AND)."""
     if not isinstance(query, str):
         return []
-    alternatives = re.split(r"[,;]|\\s+(?:or|ou)\\s+", query.strip(), flags=re.IGNORECASE)
+    alternatives = re.split(r"[,;]|\s+(?:or|ou)\s+", query.strip(), flags=re.IGNORECASE)
     groups = []
     for alternative in alternatives:
         tokens = _tokens(alternative)
