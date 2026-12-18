@@ -362,9 +362,11 @@
   function validateProfileControl(control) {
     if (control === resumeInput) {
       const file = control.files?.[0];
+      const hasExistingResume = profileForm?.dataset.hasExistingResume === "true";
       let message = "";
-      if (!file) message = "Selecione seu currículo em PDF ou DOCX.";
-      else {
+      if (!file && !hasExistingResume) {
+        message = "Selecione seu currículo em PDF ou DOCX.";
+      } else if (file) {
         const extension = file.name.split(".").pop()?.toLowerCase();
         if (!["pdf", "docx"].includes(extension)) message = "Formato inválido. Use PDF ou DOCX.";
         else if (file.size > maxResumeBytes) message = "O arquivo excede o limite de 10 MB.";
