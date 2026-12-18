@@ -148,7 +148,7 @@ def test_scheduled_cycle_runs_terms_and_respects_one_hour_interval(
         assert automation.last_run_at is not None
         assert automation.last_run_summary == (
             "2/2 consultas concluídas em 1 fonte(s); 6 anúncios recebidos; "
-            "4 novos; 2 atualizados; 0 falha(s)."
+            "4 novos; 2 atualizados; 0 coleta(s) parcial(is); 0 falha(s)."
         )
 
     result = run_scheduled_search_cycle(
