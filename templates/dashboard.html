@@ -265,7 +265,7 @@
       <div class="automation-config">
         <span class="automation-label">ÚLTIMO CICLO</span>
         <strong data-automation-last-run>{% if automation_settings.last_run_at %}{{ automation_settings.last_run_at.strftime('%d/%m/%Y às %H:%M') }} UTC{% else %}Ainda não executado{% endif %}</strong>
-        <small>{% if automation_settings.last_run_status == 'running' %}Em execução{% elif automation_settings.last_run_status == 'completed' %}Concluído{% elif automation_settings.last_run_status == 'partial' %}Concluído com falhas{% elif automation_settings.last_run_status == 'failed' %}Falhou{% elif automation_settings.last_run_status == 'blocked' %}Bloqueado por pré-requisito{% else %}Aguardando ativação{% endif %}</small>
+        <small>{% if automation_settings.last_run_status == 'running' %}Em execução{% elif automation_settings.last_run_status == 'completed' %}Concluído{% elif automation_settings.last_run_status == 'partial' %}Concluído com falhas{% elif automation_settings.last_run_status == 'failed' %}Falhou{% elif automation_settings.last_run_status == 'blocked' %}Bloqueado por pré-requisito{% elif automation_settings.enabled %}Aguardando próximo ciclo{% else %}Aguardando ativação{% endif %}</small>
       </div>
     </div>
     {% include "partials/dashboard_automatic_search_live.html" %}
