@@ -269,6 +269,14 @@ def test_dashboard_offers_all_approved_sources_option() -> None:
     assert response.status_code == 200
     assert "Todas as fontes aprovadas" in response.text
     assert 'value="__all__"' in response.text
+    assert 'data-manual-search-form' in response.text
+    assert 'data-search-primary' in response.text
+    assert 'name="location"' in response.text
+    assert 'name="work_mode"' in response.text
+    assert 'name="level"' in response.text
+    assert 'name="job_type"' in response.text
+    assert "Refinar resultados" in response.text
+    assert "Como a busca funciona e de onde vêm os resultados" in response.text
 
 
 def test_failed_search_batch_does_not_show_unrelated_old_matches() -> None:
