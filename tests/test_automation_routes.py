@@ -168,7 +168,7 @@ def test_automation_history_shows_latest_unique_keywords_and_is_not_cached(
     assert 'data-automation-history' in response.text
     assert 'data-automation-history-refresh' in response.text
     assert "2" in response.text
-    assert response.text.count("<strong> python  · Jobicy </strong>") == 1
+    assert response.text.count("<strong> python  · Jobicy</strong>") == 1
     assert "28 anúncio(s) · 5 novo(s)" in response.text
     assert "7 anúncio(s) · 1 novo(s)" in response.text
     assert "Atualiza automaticamente a cada minuto" in response.text
