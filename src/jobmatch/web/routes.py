@@ -171,6 +171,7 @@ def _dashboard_live_context(db: Session) -> dict:
     profile_saved = profile is not None
     profile_approved = profile_saved and profile.review_status == "approved"
     sources_ready = collectable_source_count > 0
+    automation_sources_ready = bool(searchable_sources)
     jobicy_source_ready = (
         jobicy_source is not None and _source_is_collectable(jobicy_source)
     )
@@ -215,6 +216,7 @@ def _dashboard_live_context(db: Session) -> dict:
         "searchable_sources": searchable_sources,
         "jobicy_source": jobicy_source,
         "jobicy_source_ready": jobicy_source_ready,
+        "automation_sources_ready": automation_sources_ready,
         "status_check_ready": status_check_ready,
         "availability_status_counts": availability_status_counts,
         "availability_next_check_at": availability_next_check_at,
@@ -1296,12 +1298,19 @@ def update_automation_settings(
             success=False,
         )
 
-    source = db.scalar(select(JobSource).where(JobSource.name == "Jobicy"))
-    if source is None or not _source_is_collectable(source):
+    approved_automation_sources = [
+        source
+        for source in db.scalars(select(JobSource)).all()
+        if source.name in SOURCE_FETCHERS and _source_is_collectable(source)
+    ]
+    if not approved_automation_sources:
         db.rollback()
         return _automation_response(
             request,
-            message="A fonte Jobicy precisa estar aprovada e habilitada em Fontes.",
+            message=(
+                "Aprove e habilite ao menos uma fonte com integração automática "
+                "na seção Fontes."
+            ),
             enabled=automation.enabled,
             keywords=list(automation.keywords or []),
             success=False,
