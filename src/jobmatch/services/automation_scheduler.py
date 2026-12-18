@@ -1,6 +1,6 @@
 """APScheduler lifecycle for the local JobMatch application."""
 
-from datetime import UTC
+from datetime import UTC, datetime
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.interval import IntervalTrigger
@@ -40,5 +40,6 @@ def create_automation_scheduler(
         coalesce=True,
         misfire_grace_time=3600,
         replace_existing=True,
+        next_run_time=datetime.now(UTC),
     )
     return scheduler

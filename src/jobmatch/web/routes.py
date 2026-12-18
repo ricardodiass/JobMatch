@@ -30,6 +30,7 @@ from jobmatch.services.application_tracker import (
     save_application,
     update_application,
 )
+from jobmatch.services.automation_scheduler import AVAILABILITY_SCHEDULER_JOB_ID
 from jobmatch.services.batch_search import run_multi_source_search
 from jobmatch.services.github_importer import import_public_github_profile
 from jobmatch.services.job_search import SOURCE_FETCHERS, run_manual_search
@@ -872,6 +873,7 @@ def update_automation_settings(
 
 @router.post("/dashboard/availability-automation")
 def update_availability_automation(
+    request: Request,
     action: str = Form(...),
     db: Session = Depends(get_db),
 ) -> RedirectResponse:
@@ -907,9 +909,18 @@ def update_availability_automation(
 
     automation.availability_auto_enabled = True
     db.commit()
+
+    # Do not make the user wait for the next hourly poll for the first check.
+    scheduler = getattr(request.app.state, "automation_scheduler", None)
+    if scheduler is not None and scheduler.running:
+        scheduler.modify_job(
+            AVAILABILITY_SCHEDULER_JOB_ID,
+            next_run_time=datetime.now(UTC),
+        )
+
     message = (
-        "Verificação diária ativada. O JobMatch verificará a disponibilidade no máximo "
-        "uma vez a cada 24 horas enquanto estiver aberto."
+        "Verificação diária ativada. A primeira consulta foi agendada para agora; "
+        "as próximas respeitarão o intervalo mínimo de 24 horas."
     )
     return RedirectResponse(
         url=f"/dashboard?availability_automation_message={quote(message)}#availability-automation",
