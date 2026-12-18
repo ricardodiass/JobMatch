@@ -276,6 +276,7 @@ def _copy_data(
     private_staging: Path,
     target_private: Path,
 ) -> tuple[dict[str, int], list[Path]]:
+    """Copy database rows and private files as one recoverable operation."""
     source_metadata = Base.metadata
     target_metadata = Base.metadata
     counts: dict[str, int] = {}
@@ -286,69 +287,69 @@ def _copy_data(
             with target_engine.begin() as target_connection:
                 _validate_target_empty(target_connection, target_metadata)
 
-            sources = _table(source_metadata, "job_sources")
-            source_id_map = _copy_sources(
-                source_connection,
-                target_connection,
-                sources,
-            )
-            counts["job_sources"] = len(source_id_map)
-
-            automation = _table(source_metadata, "automation_settings")
-            _copy_automation_settings(
-                source_connection,
-                target_connection,
-                automation,
-            )
-            counts["automation_settings"] = _row_count(
-                source_connection,
-                automation,
-            )
-
-            deferred_duplicates: list[tuple[int, int]] = []
-            for table_name in TABLE_ORDER:
-                if table_name in SAFE_PRESEEDED_TABLES:
-                    continue
-                table = _table(source_metadata, table_name)
-                rows = source_connection.execute(select(table)).mappings().all()
-                prepared: list[dict[str, Any]] = []
-
-                for source_row in rows:
-                    row = _normalize_row(dict(source_row), table)
-                    if table_name in {
-                        "job_postings",
-                        "search_runs",
-                        "availability_check_runs",
-                    }:
-                        source_id = row.get("source_id")
-                        if source_id is not None:
-                            try:
-                                row["source_id"] = source_id_map[int(source_id)]
-                            except KeyError as exc:
-                                raise MigrationError(
-                                    f"Registro em {table_name} referencia uma fonte ausente."
-                                ) from exc
-
-                    if table_name == "job_postings":
-                        duplicate_of_id = row.get("duplicate_of_id")
-                        if duplicate_of_id is not None:
-                            deferred_duplicates.append(
-                                (int(row["id"]), int(duplicate_of_id))
-                            )
-                            row["duplicate_of_id"] = None
-                    prepared.append(row)
-
-                if prepared:
-                    target_connection.execute(table.insert(), prepared)
-                counts[table_name] = len(prepared)
-
-            postings = _table(target_metadata, "job_postings")
-            for posting_id, duplicate_id in deferred_duplicates:
-                target_connection.execute(
-                    update(postings)
-                    .where(postings.c.id == posting_id)
-                    .values(duplicate_of_id=duplicate_id)
+                sources = _table(source_metadata, "job_sources")
+                source_id_map = _copy_sources(
+                    source_connection,
+                    target_connection,
+                    sources,
                 )
+                counts["job_sources"] = len(source_id_map)
+
+                automation = _table(source_metadata, "automation_settings")
+                _copy_automation_settings(
+                    source_connection,
+                    target_connection,
+                    automation,
+                )
+                counts["automation_settings"] = _row_count(
+                    source_connection,
+                    automation,
+                )
+
+                deferred_duplicates: list[tuple[int, int]] = []
+                for table_name in TABLE_ORDER:
+                    if table_name in SAFE_PRESEEDED_TABLES:
+                        continue
+                    table = _table(source_metadata, table_name)
+                    rows = source_connection.execute(select(table)).mappings().all()
+                    prepared: list[dict[str, Any]] = []
+
+                    for source_row in rows:
+                        row = _normalize_row(dict(source_row), table)
+                        if table_name in {
+                            "job_postings",
+                            "search_runs",
+                            "availability_check_runs",
+                        }:
+                            source_id = row.get("source_id")
+                            if source_id is not None:
+                                try:
+                                    row["source_id"] = source_id_map[int(source_id)]
+                                except KeyError as exc:
+                                    raise MigrationError(
+                                        f"Registro em {table_name} referencia uma fonte ausente."
+                                    ) from exc
+
+                        if table_name == "job_postings":
+                            duplicate_of_id = row.get("duplicate_of_id")
+                            if duplicate_of_id is not None:
+                                deferred_duplicates.append(
+                                    (int(row["id"]), int(duplicate_of_id))
+                                )
+                                row["duplicate_of_id"] = None
+                        prepared.append(row)
+
+                    if prepared:
+                        target_connection.execute(table.insert(), prepared)
+                    counts[table_name] = len(prepared)
+
+                postings = _table(target_metadata, "job_postings")
+                for posting_id, duplicate_id in deferred_duplicates:
+                    target_connection.execute(
+                        update(postings)
+                        .where(postings.c.id == posting_id)
+                        .values(duplicate_of_id=duplicate_id)
+                    )
 
                 _sync_postgres_sequences(target_connection, target_metadata)
                 installed_files = _install_staged_private_files(
