@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 from pathlib import Path
+import re
 from urllib.parse import unquote
 
 import pytest
@@ -167,7 +168,7 @@ def test_automation_waits_for_profile_file_and_does_not_offer_activation(
     assert "Arquivo do perfil aprovado não encontrado" in response.text
     assert "Aguardando pré-requisito" in response.text
     assert 'data-search-countdown' not in response.text
-    assert 'data-automation-enable disabled' in response.text
+    assert re.search(r'data-automation-enable\\s+disabled', response.text)
     assert "Desativar automação" in response.text
 
 
