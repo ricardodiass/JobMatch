@@ -100,7 +100,7 @@
         <h2 id="manual-search-title">Pesquisar oportunidades</h2>
         <p>Encontre vagas por cargo ou tecnologia e compare cada resultado com o seu perfil.</p>
       </div>
-      <span class="manual-search-status"><span class="status-dot {% if searchable_sources %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span>{% if searchable_sources %}{{ searchable_sources|length }} fonte(s) disponível(is){% else %}Fontes indisponíveis{% endif %}</span>
+      <span class="manual-search-status"><span class="status-dot {% if searchable_sources %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span>{% if searchable_sources %}{{ searchable_sources|length }} fonte(s) disponível(is){% else %}Fonte não habilitada{% endif %}</span>
     </header>
 
     {% if not profile_approved %}
@@ -121,7 +121,7 @@
           <label class="search-query-field" for="manual-search-query">
             <span>O que você procura?</span>
             <input id="manual-search-query" type="search" name="tag" minlength="2" maxlength="140" required placeholder="Ex.: estágio em infraestrutura, Python, DevOps" aria-describedby="search-query-help" value="{{ selected_search_filters.get('tag', '') }}" data-search-primary>
-            <small id="search-query-help">Use espaços para combinar termos ou vírgula, ponto e vírgula e “OU” para buscar alternativas.</small>
+            <small id="search-query-help">Espaço exige todos os termos. Vírgula, ponto e vírgula ou “OU” buscam alternativas.</small>
           </label>
           <label class="search-source-field" for="manual-search-source">
             <span>Onde pesquisar?</span>
@@ -187,7 +187,7 @@
       <details class="manual-search-guidance">
         <summary>Como a busca funciona e de onde vêm os resultados</summary>
         <div>
-          <p>Espaços entre palavras exigem todos os termos. Vírgula, ponto e vírgula ou “OU” indicam alternativas. Exemplo: <strong>python devops</strong> procura resultados com os dois termos; <strong>python, devops</strong> aceita um ou outro.</p>
+          <p>Espaço exige todos os termos. Vírgula, ponto e vírgula ou “OU” indicam alternativas. Exemplo: <strong>python devops</strong> procura resultados com os dois termos; <strong>python, devops</strong> aceita um ou outro.</p>
           <p>Localidade e modalidade são filtros aplicados após a normalização dos anúncios. Em buscas por cidade, vagas remotas liberadas para todo o Brasil ou sem restrição geográfica também podem aparecer; vagas restritas a outros países são excluídas.</p>
           <p>A Jobicy permite até 3 páginas por busca; Remote OK, We Work Remotely e Empregando Brasil consultam um único endpoint. Cada anúncio mantém o crédito e o link da fonte original. A presença em um feed não confirma, por si só, que a vaga continua aberta.</p>
           <a href="/sources">Consultar fontes, permissões e condições de uso ↗</a>
