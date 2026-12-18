@@ -9,6 +9,7 @@ from sqlalchemy.pool import StaticPool
 from jobmatch.database import Base, get_db
 from jobmatch.main import app
 from jobmatch.models import AutomationSettings, JobSource, Profile, SearchRun
+from jobmatch.services.automation_scheduler import AVAILABILITY_SCHEDULER_JOB_ID
 from security_helpers import post_with_csrf
 
 NOW = datetime.now(UTC)
@@ -370,6 +371,18 @@ def test_daily_availability_automation_can_be_enabled_and_paused(
     client, factory = automation_client
     add_ready_state(factory, approved_profile=False, status_endpoint_approved=True)
 
+    class RecordingScheduler:
+        running = True
+
+        def __init__(self) -> None:
+            self.calls = []
+
+        def modify_job(self, job_id, **changes) -> None:
+            self.calls.append((job_id, changes))
+
+    scheduler = RecordingScheduler()
+    client.app.state.automation_scheduler = scheduler
+
     enabled = post_with_csrf(
         client,
         "/dashboard/availability-automation",
@@ -378,6 +391,11 @@ def test_daily_availability_automation_can_be_enabled_and_paused(
     )
     assert enabled.status_code == 303
     assert "availability_automation_message=" in enabled.headers["location"]
+    assert "primeira consulta foi agendada para agora" in enabled.headers["location"]
+    assert len(scheduler.calls) == 1
+    scheduled_job_id, scheduled_changes = scheduler.calls[0]
+    assert scheduled_job_id == AVAILABILITY_SCHEDULER_JOB_ID
+    assert scheduled_changes["next_run_time"].tzinfo is not None
     with factory() as session:
         automation = session.get(AutomationSettings, 1)
         assert automation is not None
