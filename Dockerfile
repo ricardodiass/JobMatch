@@ -20,7 +20,6 @@ COPY --chown=jobmatch:jobmatch alembic.ini ./
 COPY --chown=jobmatch:jobmatch templates/ ./templates/
 COPY --chown=jobmatch:jobmatch static/ ./static/
 COPY --chown=jobmatch:jobmatch scripts/ ./scripts/
-COPY --chown=jobmatch:jobmatch scripts/ ./scripts/
 
 RUN python -m pip install --upgrade pip \
     && pip install .
