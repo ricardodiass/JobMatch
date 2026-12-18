@@ -296,6 +296,12 @@
     <span class="matches-total">{{ match_rows|length }} <small>{% if match_rows|length == 1 %}resultado{% else %}resultados{% endif %}</small></span>
   </div>
 
+  {% if matching_recalculated_count %}
+    <div class="notice success matching-refresh-notice" role="status">
+      Atualizamos automaticamente a compatibilidade de {{ matching_recalculated_count }} vaga(s) com o novo modelo de análise.
+    </div>
+  {% endif %}
+
   {% if match_rows %}
     <div class="match-toolbar">
       <div class="match-filters" role="group" aria-label="Filtrar por compatibilidade">
