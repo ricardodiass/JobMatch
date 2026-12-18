@@ -126,9 +126,10 @@
             {% endfor %}
           </select>
         </label>
-        <label>
-          <span>Palavra-chave ou tecnologia</span>
-          <input type="search" name="tag" minlength="2" maxlength="140" required placeholder="Ex.: python, devops, linux, backend" value="{{ selected_search_filters.get('tag', '') }}">
+        <label class="search-query-field">
+          <span>Termos de busca</span>
+          <input type="search" name="tag" minlength="2" maxlength="140" required placeholder="Ex.: python devops, linux" aria-describedby="search-query-help" value="{{ selected_search_filters.get('tag', '') }}">
+          <small id="search-query-help">Espaço exige todos os termos. Vírgula, ponto e vírgula ou “OU” buscam alternativas. Ex.: <strong>python devops</strong> ou <strong>python, devops</strong>.</small>
         </label>
         <label>
           <span>Cidade ou região</span>
@@ -295,6 +296,12 @@
     <span class="matches-total">{{ match_rows|length }} <small>{% if match_rows|length == 1 %}resultado{% else %}resultados{% endif %}</small></span>
   </div>
 
+  {% if matching_recalculated_count %}
+    <div class="notice success matching-refresh-notice" role="status">
+      Atualizamos automaticamente a compatibilidade de {{ matching_recalculated_count }} vaga(s) com o novo modelo de análise.
+    </div>
+  {% endif %}
+
   {% if match_rows %}
     <div class="match-toolbar">
       <div class="match-filters" role="group" aria-label="Filtrar por compatibilidade">
@@ -457,6 +464,29 @@
               <summary>✨ Entenda esta compatibilidade <span aria-hidden="true">⌄</span></summary>
               <div class="match-explanation-body">
                 <p>{{ item.result.explanation }}</p>
+                <div class="match-criteria-grid" aria-label="Compatibilidade por critério">
+                  {% for criterion_key, criterion_label in [
+                    ('role_alignment', 'Objetivo profissional'),
+                    ('technologies', 'Tecnologias'),
+                    ('activities', 'Atividades'),
+                    ('experience_level', 'Nível'),
+                    ('location_and_work_mode', 'Localidade e modalidade'),
+                    ('education', 'Formação')
+                  ] %}
+                    {% set criterion = item.result.criterion_scores.get(criterion_key, {}) %}
+                    {% if criterion.get('available') %}
+                      <div class="match-criterion">
+                        <span>{{ criterion_label }}</span>
+                        <strong>{{ '%.0f'|format(criterion.get('score') or 0) }}%</strong>
+                        {% if criterion_key == 'role_alignment' %}
+                          {% if criterion.get('matched') %}<small>Alinhado: {{ criterion.get('matched')|join(', ') }}</small>{% endif %}
+                          {% if criterion.get('missing') %}<small class="criterion-missing">Não identificado: {{ criterion.get('missing')|join(', ') }}</small>{% endif %}
+                        {% endif %}
+                      </div>
+                    {% endif %}
+                  {% endfor %}
+                </div>
+                <p class="match-role-alignment-note">O alinhamento com seu objetivo profissional é avaliado separadamente das competências e experiências comprovadas.</p>
                 {% set data_coverage = item.result.criterion_scores.get('metadata', {}).get('data_coverage', 0) %}
                 <p class="match-data-coverage">Cobertura dos dados da vaga: <strong>{{ data_coverage|int }}%</strong>{% if data_coverage < 40 %} · análise limitada pelas informações disponíveis{% endif %}</p>
                 {% if item.posting.recruiter_signal_status == 'recent_public_signal' %}

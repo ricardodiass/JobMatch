@@ -98,11 +98,12 @@ def test_matching_weights_must_sum_to_one_hundred(tmp_path: Path) -> None:
         yaml.safe_dump(
             {
                 "weights": {
-                    "technologies": 35,
-                    "activities": 25,
+                    "technologies": 30,
+                    "activities": 20,
                     "experience_level": 15,
                     "location_and_work_mode": 15,
                     "education": 9,
+                    "role_alignment": 10,
                 },
                 "technology_evidence": {
                     "github_verified": 1.0,
@@ -127,11 +128,12 @@ def test_default_matching_config_has_requested_weights() -> None:
         "resume_declared": 0.55,
     }
     assert config["weights"] == {
-        "technologies": 35,
-        "activities": 25,
+        "technologies": 30,
+        "activities": 20,
         "experience_level": 15,
         "location_and_work_mode": 15,
         "education": 10,
+        "role_alignment": 10,
     }
 
 
@@ -164,7 +166,113 @@ def test_data_coverage_excludes_unspecified_criteria_from_score() -> None:
     }
     result = score_job(profile, {"technologies": ["Python", "Docker"]})
 
-    assert result["data_coverage"] == 35.0
+    assert result["data_coverage"] == 30.0
     assert result["score"] == 27.5
     assert result["criterion_scores"]["activities"]["score"] is None
     assert result["criterion_scores"]["activities"]["available"] is False
+
+
+def test_role_alignment_uses_career_goal_without_claiming_proven_experience() -> None:
+    profile = {
+        "skills": [],
+        "experience": [],
+        "activities": [],
+        "preferences": {
+            "career_goal": "DevOps e infraestrutura",
+            "desired_level": "estagio",
+        },
+    }
+    result = score_job(
+        profile,
+        {
+            "title": "DevOps Engineer",
+            "description": "Atuação com infraestrutura Linux e ambientes cloud.",
+        },
+    )
+
+    role = result["criterion_scores"]["role_alignment"]
+    assert role["available"] is True
+    assert role["score"] == 100.0
+    assert role["matched"] == ["devops", "infrastructure"]
+    assert role["missing"] == []
+    assert result["criterion_scores"]["activities"]["available"] is False
+    assert result["matching_version"] == 3
+
+
+def test_role_alignment_reports_partial_and_missing_goal_terms() -> None:
+    profile = {
+        "preferences": {"career_goal": "Backend e infraestrutura"},
+        "skills": [],
+        "experience": [],
+    }
+    result = score_job(
+        profile,
+        {
+            "title": "Backend Developer",
+            "description": "Construção de APIs e serviços.",
+        },
+    )
+
+    role = result["criterion_scores"]["role_alignment"]
+    assert role["score"] == 50.0
+    assert role["matched"] == ["backend"]
+    assert role["missing"] == ["infrastructure"]
+
+
+def test_activity_synonyms_match_multiword_and_english_responsibilities() -> None:
+    profile = {
+        "experience": [
+            "Monitoramento de infraestrutura, redes e resposta a incidentes."
+        ],
+        "skills": [],
+    }
+    result = score_job(
+        profile,
+        {
+            "activities": [
+                "Monitoring infrastructure",
+                "Network administration",
+                "Incident response",
+            ]
+        },
+    )
+
+    assert result["criterion_scores"]["activities"]["score"] == 100.0
+    assert result["activity_keywords_missing"] == []
+
+
+def test_brazil_wide_remote_listing_matches_brazilian_city_preference() -> None:
+    profile = {
+        "skills": [],
+        "preferences": {
+            "desired_level": "junior",
+            "work_mode": "remoto",
+            "locations": "Brasília - DF",
+        },
+    }
+    result = score_job(
+        profile,
+        {
+            "work_mode": "remote",
+            "locations": ["Brazil"],
+        },
+    )
+
+    assert result["criterion_scores"]["location_and_work_mode"]["score"] == 100.0
+
+
+def test_role_synonyms_match_equivalent_portuguese_and_english_titles() -> None:
+    profile = {
+        "skills": [],
+        "preferences": {"career_goal": "Engenheiro de software"},
+    }
+    result = score_job(
+        profile,
+        {"title": "Software Engineer", "description": "Build and maintain software."},
+    )
+
+    role = result["criterion_scores"]["role_alignment"]
+    assert role["available"] is True
+    assert role["score"] == 100.0
+    assert role["matched"] == ["softwaredevelopment"]
+    assert role["missing"] == []

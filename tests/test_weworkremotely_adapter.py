@@ -271,3 +271,24 @@ def test_weworkremotely_stops_when_feed_exceeds_ten_mebibytes() -> None:
                 filters={"tag": "python"},
                 client=client,
             )
+
+
+def test_weworkremotely_search_supports_or_alternatives() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={"content-type": "application/rss+xml"},
+            text=FEED,
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        vacancies = fetch_weworkremotely_vacancies(
+            BASE_SOURCE,
+            filters={"tag": "python, terraform"},
+            client=client,
+        )
+
+    assert {vacancy["external_id"] for vacancy in vacancies} == {
+        "northwind-junior-sre",
+        "contoso-senior-infra",
+    }

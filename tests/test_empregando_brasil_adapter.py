@@ -309,3 +309,21 @@ def test_empregando_brasil_rejects_xml_entity_declarations() -> None:
                 filters={"tag": "python"},
                 client=client,
             )
+
+
+def test_empregando_brasil_search_requires_all_terms_in_a_phrase() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={"content-type": "application/xml"},
+            text=FEED,
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        vacancies = fetch_empregando_brasil_vacancies(
+            BASE_SOURCE,
+            filters={"tag": "python linux"},
+            client=client,
+        )
+
+    assert [vacancy["external_id"] for vacancy in vacancies] == ["BR-2026-001"]

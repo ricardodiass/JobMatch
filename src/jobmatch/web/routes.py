@@ -90,16 +90,17 @@ def _dashboard_live_context(db: Session) -> dict:
     dashboard_match_count = 0
     dashboard_strong_match_count = 0
     if profile is not None and profile.review_status == "approved":
-        dashboard_match_count = db.scalar(
-            select(func.count(JobMatchResult.id)).where(
-                JobMatchResult.profile_id == profile.id
-            )
-        ) or 0
-        dashboard_strong_match_count = db.scalar(
-            select(func.count(JobMatchResult.id)).where(
+        unique_matches = (
+            select(func.count(JobMatchResult.id))
+            .join(JobPosting, JobMatchResult.job_posting_id == JobPosting.id)
+            .where(
                 JobMatchResult.profile_id == profile.id,
-                JobMatchResult.score >= 85,
+                JobPosting.duplicate_of_id.is_(None),
             )
+        )
+        dashboard_match_count = db.scalar(unique_matches) or 0
+        dashboard_strong_match_count = db.scalar(
+            unique_matches.where(JobMatchResult.score >= 85)
         ) or 0
 
     jobicy_source = next((source for source in sources if source.name == "Jobicy"), None)
@@ -635,6 +636,39 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     """Show stored job matches and the current collection readiness state."""
     live_context = _dashboard_live_context(db)
     profile = live_context["profile"]
+    matching_recalculated_count = 0
+    profile_path = settings.storage_dir / "profile.yaml"
+    if (
+        profile is not None
+        and profile.review_status == "approved"
+        and profile_path.is_file()
+    ):
+        stored_criteria = db.scalars(
+            select(JobMatchResult.criterion_scores)
+            .join(JobPosting, JobMatchResult.job_posting_id == JobPosting.id)
+            .where(
+                JobMatchResult.profile_id == profile.id,
+                JobPosting.duplicate_of_id.is_(None),
+            )
+        ).all()
+        has_outdated_matches = any(
+            int(
+                ((criteria or {}).get("metadata") or {}).get("version", 0)
+            ) < 3
+            for criteria in stored_criteria
+        )
+        if has_outdated_matches:
+            try:
+                matching_recalculated_count = recalculate_profile_matches(
+                    db,
+                    profile_path=profile_path,
+                )
+                db.commit()
+                live_context = _dashboard_live_context(db)
+                profile = live_context["profile"]
+            except ValueError:
+                db.rollback()
+
     scheduled_runs = _recent_unique_scheduled_runs(db)
     recent_search_batches = db.scalars(
         select(SearchBatch).order_by(SearchBatch.created_at.desc()).limit(6)
@@ -671,7 +705,10 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             select(JobMatchResult, JobPosting, JobSource)
             .join(JobPosting, JobMatchResult.job_posting_id == JobPosting.id)
             .join(JobSource, JobPosting.source_id == JobSource.id)
-            .where(JobMatchResult.profile_id == profile.id)
+            .where(
+                JobMatchResult.profile_id == profile.id,
+                JobPosting.duplicate_of_id.is_(None),
+            )
         )
         if search_batch is not None:
             batch_windows = [
@@ -720,6 +757,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
         context={
             **live_context,
             "match_rows": match_rows,
+            "matching_recalculated_count": matching_recalculated_count,
             "live_updated_at": datetime.now(UTC),
             "latest_run": latest_run,
             "search_run": search_run,

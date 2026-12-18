@@ -1,9 +1,10 @@
 weights:
-  technologies: 35
-  activities: 25
+  technologies: 30
+  activities: 20
   experience_level: 15
   location_and_work_mode: 15
   education: 10
+  role_alignment: 10
 
 technology_evidence:
   github_verified: 0.90
@@ -30,3 +31,118 @@ activity_synonyms:
   teste: testing
   desenvolvimento: development
   desenvolvimento_backend: backend_development
+
+  monitoring: observability
+  monitoring infrastructure: observability infrastructure
+  system monitoring: observability
+  infrastructure monitoring: observability
+  infrastructure: infrastructure
+  infra: infrastructure
+  network: networking
+  networking: networking
+  network administration: networking
+  system administration: system_administration
+  system administrator: system_administration
+  administracao de sistemas: system_administration
+  administracao de servidores: system_administration
+  incident management: incident_management
+  incident response: incident_management
+  gestao de incidentes: incident_management
+  resposta a incidentes: incident_management
+  continuous integration: continuous_integration
+  continuous delivery: continuous_delivery
+  continuous deployment: continuous_deployment
+  ci cd: continuous_integration
+  ci/cd: continuous_integration
+  infrastructure as code: infrastructure_as_code
+  infraestrutura como codigo: infrastructure_as_code
+  cloud computing: cloud
+  computacao em nuvem: cloud
+  vulnerability management: vulnerability_management
+  gestao de vulnerabilidades: vulnerability_management
+
+role_synonyms:
+  software engineer: softwaredevelopment
+  engenheiro de software: softwaredevelopment
+  backend developer: backend
+  backend engineer: backend
+  desenvolvedor backend: backend
+  desenvolvedora backend: backend
+  front end developer: frontend
+  frontend developer: frontend
+  front end engineer: frontend
+  desenvolvedor frontend: frontend
+  analista de dados: dataanalytics
+  data engineer: dataengineering
+  engenheiro de dados: dataengineering
+  administrador de redes: networking
+  network administrator: networking
+  network engineer: networking
+  engenheiro de redes: networking
+  administrador de sistemas: system_administration
+  sysadmin: system_administration
+  system administrator: system_administration
+  engenheiro de infraestrutura: infrastructure
+  infrastructure engineer: infrastructure
+  cloud engineer: cloud
+  cloud administrator: cloud
+  information security: cybersecurity
+  information security analyst: cybersecurity
+  seguranca da informacao: cybersecurity
+  analista de seguranca: cybersecurity
+  it support: support
+  suporte tecnico: support
+  help desk: support
+  suporte de ti: support
+  tecnologia da informacao: informationtechnology
+  information technology: informationtechnology
+  infra: infrastructure
+  infraestrutura: infrastructure
+  back end: backend
+  back-end: backend
+  back end development: backend
+  front end: frontend
+  front-end: frontend
+  full stack: fullstack
+  full-stack: fullstack
+  desenvolvedor: softwaredevelopment
+  desenvolvedora: softwaredevelopment
+  desenvolvimento: softwaredevelopment
+  desenvolvimento de software: softwaredevelopment
+  software developer: softwaredevelopment
+  software development: softwaredevelopment
+  developer: softwaredevelopment
+  engineer: softwaredevelopment
+  engenheiro: softwaredevelopment
+  engenheira: softwaredevelopment
+  programmer: softwaredevelopment
+  programador: softwaredevelopment
+  programadora: softwaredevelopment
+  devops engineer: devops
+  cloud computing: cloud
+  computacao em nuvem: cloud
+  redes: networking
+  network: networking
+  network administration: networking
+  suporte: support
+  help desk: support
+  helpdesk: support
+  seguranca: cybersecurity
+  seguranca da informacao: cybersecurity
+  cyber security: cybersecurity
+  security: cybersecurity
+  dados: data
+  analise de dados: dataanalytics
+  data analyst: dataanalytics
+  data analysis: dataanalytics
+  data analytics: dataanalytics
+  quality assurance: qualityassurance
+  controle de qualidade: qualityassurance
+  qa: qualityassurance
+  testes: testing
+  testing: testing
+  automacao: automation
+  automacao de infraestrutura: automation
+  sre: sre
+  site reliability engineering: sre
+  site reliability engineer: sre

@@ -132,3 +132,50 @@ def test_remoteok_rejects_unknown_filters() -> None:
             BASE_SOURCE,
             filters={"unknown": "value", "tag": "python"},
         )
+
+
+def test_remoteok_search_supports_or_alternatives() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert "tag" not in request.url.params
+        return httpx.Response(
+            200,
+            headers={"content-type": "application/json"},
+            json=[
+                {
+                    "id": 401,
+                    "position": "Python Backend Developer",
+                    "company": "Python Co",
+                    "location": "Brazil",
+                    "description": "Build Python APIs.",
+                    "tags": ["python"],
+                    "url": "https://remoteok.com/remote-jobs/401-python",
+                },
+                {
+                    "id": 402,
+                    "position": "Terraform Infrastructure Engineer",
+                    "company": "Cloud Co",
+                    "location": "Brazil",
+                    "description": "Manage Terraform and cloud infrastructure.",
+                    "tags": ["terraform"],
+                    "url": "https://remoteok.com/remote-jobs/402-terraform",
+                },
+                {
+                    "id": 403,
+                    "position": "Product Designer",
+                    "company": "Design Co",
+                    "location": "Brazil",
+                    "description": "Create user experiences.",
+                    "tags": ["design"],
+                    "url": "https://remoteok.com/remote-jobs/403-design",
+                },
+            ],
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        vacancies = fetch_remoteok_vacancies(
+            BASE_SOURCE,
+            filters={"tag": "python, terraform"},
+            client=client,
+        )
+
+    assert [vacancy["external_id"] for vacancy in vacancies] == ["401", "402"]

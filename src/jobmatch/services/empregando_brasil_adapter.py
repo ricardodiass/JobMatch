@@ -13,6 +13,7 @@ import httpx
 
 from jobmatch.config import settings
 from jobmatch.services.profile_builder import SKILL_PATTERNS
+from jobmatch.services.search_query import search_query_matches
 from jobmatch.services.source_policy import ensure_source_collection_allowed
 
 EMPREGANDO_BRASIL_FEED_URL = (
@@ -323,7 +324,11 @@ def fetch_empregando_brasil_vacancies(
                     if external_id not in seen_ids:
                         searchable_text = str(vacancy.pop("_search_text"))
                         contract_type = vacancy.pop("_contract_type")
-                        matches_tag = not tag or _fold(tag) in _fold(searchable_text)
+                        matches_tag = not tag or search_query_matches(
+                            tag,
+                            searchable_text,
+                            vacancy.get("technologies") or [],
+                        )
                         matches_level = not level or _matches_filter(
                             searchable_text,
                             level,

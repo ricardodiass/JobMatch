@@ -52,6 +52,8 @@ def _source_policy_data(source: JobSource) -> dict[str, Any]:
 
 def _posting_match_data(posting: JobPosting) -> dict[str, Any]:
     return {
+        "title": posting.title,
+        "description": posting.description,
         "technologies": posting.technologies,
         "activities": posting.activities,
         "level": posting.level,

@@ -15,6 +15,10 @@ import httpx
 
 from jobmatch.config import settings
 from jobmatch.services.profile_builder import SKILL_PATTERNS
+from jobmatch.services.search_query import (
+    is_native_single_tag_query,
+    search_query_matches,
+)
 from jobmatch.services.source_policy import ensure_source_collection_allowed
 
 JOBICY_API_URL = "https://jobicy.com/api/jobs"
@@ -276,7 +280,15 @@ def fetch_jobicy_vacancies(
     if query_filters.get("order") == "match" and not query_filters.get("tag"):
         raise ValueError("A ordenação por relevância exige o filtro tag.")
 
-    params: dict[str, Any] = {"count": _MAX_PAGE_SIZE, **query_filters}
+    api_filters = dict(query_filters)
+    search_tag = str(query_filters.get("tag") or "")
+    if search_tag and not is_native_single_tag_query(search_tag):
+        # The API tag parameter is suited to individual tags, not AND phrases.
+        api_filters.pop("tag", None)
+        if api_filters.get("order") == "match":
+            api_filters.pop("order", None)
+
+    params: dict[str, Any] = {"count": _MAX_PAGE_SIZE, **api_filters}
     owns_client = client is None
     api_client = client or httpx.Client(timeout=30.0)
     results: list[dict[str, Any]] = []
@@ -328,9 +340,18 @@ def fetch_jobicy_vacancies(
                         "A API Jobicy retornou um registro de vaga inválido."
                     )
                 normalized = _normalize_job(job)
-                if normalized["external_id"] not in seen_ids:
-                    seen_ids.add(normalized["external_id"])
-                    results.append(normalized)
+                if normalized["external_id"] in seen_ids:
+                    continue
+                if search_tag and not search_query_matches(
+                    search_tag,
+                    normalized["title"],
+                    normalized["company_name"],
+                    normalized["description"],
+                    normalized["technologies"],
+                ):
+                    continue
+                seen_ids.add(normalized["external_id"])
+                results.append(normalized)
 
             next_cursor = payload.get("nextCursor")
             if next_cursor is None:
