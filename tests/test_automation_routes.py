@@ -136,7 +136,7 @@ def test_automation_history_shows_latest_unique_keywords_and_is_not_cached(
                 SearchRun(
                     triggered_by="scheduled",
                     status="completed",
-                    query_parameters={"tag": "Python"},
+                    query_parameters={"tag": "Python", "source_name": "Jobicy"},
                     records_received=12,
                     postings_created=2,
                     created_at=datetime(2026, 12, 18, 9, 0, tzinfo=UTC),
@@ -144,7 +144,7 @@ def test_automation_history_shows_latest_unique_keywords_and_is_not_cached(
                 SearchRun(
                     triggered_by="scheduled",
                     status="completed",
-                    query_parameters={"tag": " python "},
+                    query_parameters={"tag": " python ", "source_name": "Jobicy"},
                     records_received=28,
                     postings_created=5,
                     created_at=datetime(2026, 12, 18, 10, 0, tzinfo=UTC),
@@ -152,7 +152,7 @@ def test_automation_history_shows_latest_unique_keywords_and_is_not_cached(
                 SearchRun(
                     triggered_by="scheduled",
                     status="partial",
-                    query_parameters={"tag": "Linux"},
+                    query_parameters={"tag": "Linux", "source_name": "Remote OK"},
                     records_received=7,
                     postings_created=1,
                     created_at=datetime(2026, 12, 18, 11, 0, tzinfo=UTC),
@@ -168,7 +168,7 @@ def test_automation_history_shows_latest_unique_keywords_and_is_not_cached(
     assert 'data-automation-history' in response.text
     assert 'data-automation-history-refresh' in response.text
     assert "2" in response.text
-    assert response.text.count("<strong> python </strong>") == 1
+    assert response.text.count("<strong> python  · Jobicy </strong>") == 1
     assert "28 anúncio(s) · 5 novo(s)" in response.text
     assert "7 anúncio(s) · 1 novo(s)" in response.text
     assert "Atualiza automaticamente a cada minuto" in response.text
