@@ -1,0 +1,8 @@
+services:
+  app:
+    environment:
+      APP_ENV: production
+      AUTH_USERNAME: ${AUTH_USERNAME:?Configure AUTH_USERNAME in .env.production}
+      AUTH_PASSWORD: ${AUTH_PASSWORD:?Configure AUTH_PASSWORD in .env.production}
+      CSRF_SECRET_KEY: ${CSRF_SECRET_KEY:?Configure CSRF_SECRET_KEY in .env.production}
+      CSRF_COOKIE_SECURE: "true"
