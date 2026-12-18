@@ -421,7 +421,7 @@ def _install_staged_private_files(
 ) -> list[Path]:
     installed: list[Path] = []
     try:
-        for item in staging.iterdir():
+        for item in sorted(staging.iterdir(), key=lambda candidate: candidate.name):
             destination = target_private / item.name
             if destination.exists():
                 raise MigrationError(
