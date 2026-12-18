@@ -414,10 +414,20 @@ async def upload_profile_resume(
             profile.review_status = "awaiting_github"
 
         db.commit()
-        if previous_file is not None and previous_file.exists():
-            previous_file.unlink()
-        (settings.storage_dir / "profile.yaml").unlink(missing_ok=True)
-        (settings.storage_dir / "profile-draft.yaml").unlink(missing_ok=True)
+        cleanup_paths = [
+            previous_file,
+            settings.storage_dir / "profile.yaml",
+            settings.storage_dir / "profile-draft.yaml",
+        ]
+        for cleanup_path in cleanup_paths:
+            if cleanup_path is None:
+                continue
+            try:
+                cleanup_path.unlink(missing_ok=True)
+            except OSError:
+                # The database status is no longer approved, so stale YAML cannot
+                # be used for matching; preserve the newly committed resume.
+                pass
         return RedirectResponse(url="/", status_code=303)
     except (ValueError, OSError) as exc:
         db.rollback()
