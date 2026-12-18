@@ -237,3 +237,37 @@ def test_multi_word_jobicy_search_uses_shared_local_and_matching() -> None:
         )
 
     assert [vacancy["external_id"] for vacancy in vacancies] == ["201"]
+
+
+def test_jobicy_or_query_uses_shared_local_alternatives() -> None:
+    python_job = job_payload(301)
+    python_job["jobTitle"] = "Python Developer"
+    python_job["jobExcerpt"] = "<p>Build APIs with Python and FastAPI.</p>"
+    devops_job = job_payload(302)
+    devops_job["jobTitle"] = "DevOps Engineer"
+    devops_job["jobExcerpt"] = "<p>Manage Linux and Kubernetes infrastructure.</p>"
+    unrelated_job = job_payload(303)
+    unrelated_job["jobTitle"] = "Product Designer"
+    unrelated_job["jobExcerpt"] = "<p>Design user experiences and prototypes.</p>"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert "tag" not in request.url.params
+        return httpx.Response(
+            200,
+            headers={"content-type": "application/json"},
+            json={
+                "success": True,
+                "jobs": [python_job, devops_job, unrelated_job],
+                "nextCursor": None,
+            },
+        )
+
+    with mock_client(handler) as client:
+        vacancies = fetch_jobicy_vacancies(
+            approved_source(),
+            filters={"tag": "python, devops"},
+            max_pages=1,
+            client=client,
+        )
+
+    assert [vacancy["external_id"] for vacancy in vacancies] == ["301", "302"]
