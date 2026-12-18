@@ -16,6 +16,7 @@ from starlette.templating import Jinja2Templates
 from jobmatch.config import settings
 from jobmatch.database import get_db
 from jobmatch.models import (
+    AutomationSettings,
     AvailabilityCheckRun,
     JobApplication,
     JobMatchResult,
@@ -69,14 +70,34 @@ templates = Jinja2Templates(
 )
 
 
+STALE_UNAPPROVED_PROFILE_SUMMARY = "Perfil profissional ainda não aprovado."
+
+
 def _latest_profile(db: Session) -> Profile | None:
     return db.scalar(select(Profile).order_by(Profile.id.desc()).limit(1))
+
+
+def _clear_resolved_automation_profile_block(
+    db: Session, profile: Profile | None
+) -> None:
+    """Clear only the stale scheduler block after the same profile is approved."""
+    if profile is None or profile.review_status != "approved":
+        return
+    automation = db.get(AutomationSettings, 1)
+    if (
+        automation is not None
+        and automation.last_run_status == "blocked"
+        and automation.last_run_summary.strip() == STALE_UNAPPROVED_PROFILE_SUMMARY
+    ):
+        automation.last_run_status = "never"
+        automation.last_run_summary = ""
 
 
 def _dashboard_live_context(db: Session) -> dict:
     """Collect current dashboard counters and source/availability readiness."""
     profile = _latest_profile(db)
     automation_settings = ensure_automation_settings(db)
+    _clear_resolved_automation_profile_block(db, profile)
     db.commit()
 
     sources = [
@@ -843,6 +864,7 @@ def approve_profile(
             approved_yaml, encoding="utf-8"
         )
         profile.review_status = "approved"
+        _clear_resolved_automation_profile_block(db, profile)
         db.commit()
         return RedirectResponse(url="/profile/status?approved=1", status_code=303)
     except (yaml.YAMLError, ValueError) as exc:
