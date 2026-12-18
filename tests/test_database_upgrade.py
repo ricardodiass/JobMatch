@@ -133,13 +133,14 @@ def test_alembic_adopts_legacy_sqlite_and_adds_source_review_columns(
         assert row.robots_check_details == ""
         assert row.status_robots_check_status == "not_checked"
         assert row.status_robots_check_details == ""
-        automation = connection.execute(
-            text(
-                "SELECT enabled, keywords, availability_auto_enabled, "
-                "last_availability_check_at, availability_last_run_status, "
-                "availability_last_run_summary FROM automation_settings WHERE id = 1"
-            )
-        ).one()
+        with engine.connect() as connection:
+            automation = connection.execute(
+                text(
+                    "SELECT enabled, keywords, availability_auto_enabled, "
+                    "last_availability_check_at, availability_last_run_status, "
+                    "availability_last_run_summary FROM automation_settings WHERE id = 1"
+                )
+            ).one()
         assert automation.enabled == 1
         assert automation.keywords == '["python", "devops"]'
         assert automation.availability_auto_enabled == 0
