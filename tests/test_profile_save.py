@@ -70,6 +70,14 @@ def test_existing_profile_can_be_saved_without_reuploading_resume(
         session.commit()
 
     try:
+        page = client.get("/")
+        assert page.status_code == 200
+        assert 'data-has-existing-resume="true"' in page.text
+        resume_input = next(
+            line for line in page.text.splitlines() if 'id="resume"' in line
+        )
+        assert "required" not in resume_input
+
         response = post_with_csrf(
             client,
             "/profile",
@@ -78,8 +86,12 @@ def test_existing_profile_can_be_saved_without_reuploading_resume(
             files={"resume": ("", b"", "application/pdf")},
         )
 
-        assert response.status_code == 303
-        assert response.headers["location"] == "/?saved=1"
+        assert response.status_code == 200
+        assert response.history
+        assert response.history[0].status_code == 303
+        assert response.history[0].headers["location"] == "/?saved=1"
+        assert response.url.path == "/"
+        assert response.url.query == b"saved=1"
         assert resume_path.read_bytes() == original_resume
 
         with factory() as session:
@@ -132,7 +144,10 @@ def test_existing_profile_can_replace_its_saved_resume(
             files={"resume": ("new-curriculo.pdf", replacement_bytes, "application/pdf")},
         )
 
-        assert response.status_code == 303
+        assert response.status_code == 200
+        assert response.history
+        assert response.history[0].status_code == 303
+        assert response.history[0].headers["location"] == "/?saved=1"
         with factory() as session:
             profile = session.scalar(select(Profile))
             assert profile is not None
