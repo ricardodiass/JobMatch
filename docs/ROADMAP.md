@@ -40,7 +40,8 @@
 - [x] Detecção conservadora de duplicatas entre fontes mesmo com URLs diferentes, preservando anúncios originais
 - [x] Filtros locais por nível, modalidade, cidade e faixa salarial (com comparação por moeda)
 - [x] Verificação manual de disponibilidade das vagas em lotes de até 100 IDs
-- [ ] Revalidação periódica agendada de links e disponibilidade das vagas (a verificação de status ainda é manual)
+- [x] Revalidação diária opcional de disponibilidade Jobicy, desativada por padrão e com aprovação independente do endpoint de status
+- [ ] Revalidação periódica de links originais das demais fontes (não há verificação automática para elas)
 
 ## Fase 3 — Acompanhamento
 
