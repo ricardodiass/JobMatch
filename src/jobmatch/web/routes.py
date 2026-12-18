@@ -599,11 +599,6 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     """Show stored job matches and the current collection readiness state."""
     live_context = _dashboard_live_context(db)
     profile = live_context["profile"]
-    automation_settings = live_context["automation_settings"]
-    sources = live_context["sources"]
-    collectable_sources = live_context["collectable_sources"]
-    searchable_sources = live_context["searchable_sources"]
-    total_postings = live_context["total_postings"]
     scheduled_runs = _recent_unique_scheduled_runs(db)
     recent_search_batches = db.scalars(
         select(SearchBatch).order_by(SearchBatch.created_at.desc()).limit(6)
@@ -683,12 +678,6 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     latest_run = db.scalar(
         select(SearchRun).order_by(SearchRun.created_at.desc()).limit(1)
     )
-    jobicy_source = live_context["jobicy_source"]
-    jobicy_source_ready = live_context["jobicy_source_ready"]
-    status_check_ready = live_context["status_check_ready"]
-    availability_status_counts = live_context["availability_status_counts"]
-    readiness_message = live_context["readiness_message"]
-
     return templates.TemplateResponse(
         request=request,
         name="dashboard.html",
