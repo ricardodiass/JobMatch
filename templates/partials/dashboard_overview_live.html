@@ -4,7 +4,7 @@
 <div
   id="dashboard-overview-live"
   data-dashboard-live-fragment
-  data-live-signature="{{ profile.id if profile else 'none' }}:{{ profile.review_status if profile else 'none' }}:{{ collectable_source_count }}:{{ searchable_sources|length }}:{{ automation_settings.enabled }}"
+  data-live-signature="{{ profile.id if profile else 'none' }}:{{ profile.review_status if profile else 'none' }}:{{ collectable_source_count }}:{{ searchable_sources|length }}:{{ jobicy_source_ready }}:{{ status_check_ready }}:{{ automation_settings.enabled }}"
 >
   <section class="overview-bento" aria-label="Estado do JobMatch">
     <article class="readiness-card">
