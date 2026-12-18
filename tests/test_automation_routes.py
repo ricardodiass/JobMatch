@@ -8,7 +8,7 @@ from sqlalchemy.pool import StaticPool
 
 from jobmatch.database import Base, get_db
 from jobmatch.main import app
-from jobmatch.models import AutomationSettings, JobSource, Profile
+from jobmatch.models import AutomationSettings, JobSource, Profile, SearchRun
 from security_helpers import post_with_csrf
 
 NOW = datetime.now(UTC)
@@ -112,6 +112,56 @@ def test_dashboard_shows_automation_controls_and_default_is_paused(
     assert "Execuções automáticas" in response.text
     assert 'data-automation-form' in response.text
     assert 'data-automation-feedback' in response.text
+
+
+def test_automation_history_shows_latest_unique_keywords_and_is_not_cached(
+    automation_client,
+) -> None:
+    client, factory = automation_client
+    add_ready_state(factory)
+
+    with factory() as session:
+        session.add_all(
+            [
+                SearchRun(
+                    triggered_by="scheduled",
+                    status="completed",
+                    query_parameters={"tag": "Python"},
+                    records_received=12,
+                    postings_created=2,
+                    created_at=datetime(2026, 12, 18, 9, 0, tzinfo=UTC),
+                ),
+                SearchRun(
+                    triggered_by="scheduled",
+                    status="completed",
+                    query_parameters={"tag": " python "},
+                    records_received=28,
+                    postings_created=5,
+                    created_at=datetime(2026, 12, 18, 10, 0, tzinfo=UTC),
+                ),
+                SearchRun(
+                    triggered_by="scheduled",
+                    status="partial",
+                    query_parameters={"tag": "Linux"},
+                    records_received=7,
+                    postings_created=1,
+                    created_at=datetime(2026, 12, 18, 11, 0, tzinfo=UTC),
+                ),
+            ]
+        )
+        session.commit()
+
+    response = client.get("/dashboard/automation-history")
+
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store, max-age=0"
+    assert 'data-automation-history' in response.text
+    assert 'data-automation-history-refresh' in response.text
+    assert "2" in response.text
+    assert response.text.count("<strong> python </strong>") == 1
+    assert "28 anúncio(s) · 5 novo(s)" in response.text
+    assert "7 anúncio(s) · 1 novo(s)" in response.text
+    assert "Atualiza automaticamente a cada minuto" in response.text
 
 
 def test_automation_can_be_enabled_and_terms_are_normalized(

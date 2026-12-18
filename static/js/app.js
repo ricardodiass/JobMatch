@@ -602,6 +602,58 @@
     }
   }));
 
+  // Refresh only the automatic-search history; keep the rest of the dashboard untouched.
+  let refreshAutomationHistory = null;
+  let automationHistoryCard = $("[data-automation-history]");
+  if (automationHistoryCard) {
+    const refreshUrl = automationHistoryCard.dataset.refreshUrl;
+    const refreshInterval = Number(automationHistoryCard.dataset.refreshInterval) || 60000;
+    let historyRefreshInFlight = false;
+
+    refreshAutomationHistory = async () => {
+      if (!refreshUrl || historyRefreshInFlight || document.visibilityState !== "visible") return;
+      historyRefreshInFlight = true;
+      try {
+        const response = await fetch(refreshUrl, {
+          method: "GET",
+          credentials: "same-origin",
+          cache: "no-store",
+          headers: {
+            "Accept": "text/html",
+            "X-Requested-With": "XMLHttpRequest"
+          }
+        });
+        if (!response.ok) return;
+        const markup = await response.text();
+        const parsed = new DOMParser().parseFromString(markup, "text/html");
+        const refreshedCard = parsed.querySelector("[data-automation-history]");
+        if (!refreshedCard) return;
+
+        if (refreshedCard.dataset.historySignature !== automationHistoryCard.dataset.historySignature) {
+          automationHistoryCard.replaceWith(refreshedCard);
+          automationHistoryCard = refreshedCard;
+        } else {
+          const currentTimestamp = $("[data-automation-history-updated]", automationHistoryCard);
+          const refreshedTimestamp = $("[data-automation-history-updated]", refreshedCard);
+          if (currentTimestamp && refreshedTimestamp) {
+            currentTimestamp.textContent = refreshedTimestamp.textContent;
+          }
+        }
+      } catch {
+        // A temporary refresh failure must not disturb the last successful history.
+      } finally {
+        historyRefreshInFlight = false;
+      }
+    };
+
+    window.setInterval(() => {
+      void refreshAutomationHistory();
+    }, refreshInterval);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") void refreshAutomationHistory();
+    });
+  }
+
   // Save automatic-search preferences in place; never navigate or change scroll position.
   const automationForm = $("[data-automation-form]");
   if (automationForm) {
@@ -699,6 +751,7 @@
       }
       showFeedback(payload.message, true);
       announce(payload.message);
+      if (refreshAutomationHistory) void refreshAutomationHistory();
     } catch (error) {
       showFeedback(
         error instanceof Error ? error.message : "Falha de comunicação ao salvar a automação.",

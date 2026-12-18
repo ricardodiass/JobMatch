@@ -69,6 +69,34 @@ def _latest_profile(db: Session) -> Profile | None:
     return db.scalar(select(Profile).order_by(Profile.id.desc()).limit(1))
 
 
+def _recent_unique_scheduled_runs(
+    db: Session,
+    *,
+    limit: int = 8,
+) -> list[SearchRun]:
+    """Return the latest execution for each scheduled keyword, without changing audit rows."""
+    candidates = db.scalars(
+        select(SearchRun)
+        .where(SearchRun.triggered_by == "scheduled")
+        .order_by(SearchRun.created_at.desc(), SearchRun.id.desc())
+        .limit(200)
+    ).all()
+    unique_runs: list[SearchRun] = []
+    seen_keywords: set[str] = set()
+    for run in candidates:
+        parameters = run.query_parameters or {}
+        raw_keyword = parameters.get("tag") if isinstance(parameters, dict) else None
+        keyword = " ".join(str(raw_keyword or "").split())
+        key = keyword.casefold() if keyword else f"run:{run.id}"
+        if key in seen_keywords:
+            continue
+        seen_keywords.add(key)
+        unique_runs.append(run)
+        if len(unique_runs) >= limit:
+            break
+    return unique_runs
+
+
 @router.get("/applications", response_class=HTMLResponse)
 def applications_page(
     request: Request,
@@ -464,12 +492,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     profile = _latest_profile(db)
     automation_settings = ensure_automation_settings(db)
     db.commit()
-    scheduled_runs = db.scalars(
-        select(SearchRun)
-        .where(SearchRun.triggered_by == "scheduled")
-        .order_by(SearchRun.created_at.desc())
-        .limit(8)
-    ).all()
+    scheduled_runs = _recent_unique_scheduled_runs(db)
     recent_search_batches = db.scalars(
         select(SearchBatch).order_by(SearchBatch.created_at.desc()).limit(6)
     ).all()
@@ -619,6 +642,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             ),
             "automation_settings": automation_settings,
             "scheduled_runs": scheduled_runs,
+            "history_updated_at": datetime.now(UTC),
             "recent_search_batches": recent_search_batches,
             "application_statuses": APPLICATION_STATUSES,
             "automation_message": request.query_params.get("automation_message"),
@@ -628,6 +652,25 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     )
 
 
+
+
+@router.get("/dashboard/automation-history", response_class=HTMLResponse)
+def automation_history_fragment(
+    request: Request,
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    """Render fresh, deduplicated automatic-search history for lightweight polling."""
+    response = templates.TemplateResponse(
+        request=request,
+        name="partials/automation_history.html",
+        context={
+            "scheduled_runs": _recent_unique_scheduled_runs(db),
+            "history_updated_at": datetime.now(UTC),
+        },
+    )
+    response.headers["Cache-Control"] = "no-store, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    return response
 
 
 @router.post("/dashboard/search")

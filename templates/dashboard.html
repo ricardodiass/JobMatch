@@ -380,31 +380,7 @@
     <p class="automation-footnote">A verificação manual também atualiza o horário da última consulta. Vagas sem confirmação continuam com status desconhecido; a ausência de um anúncio no feed não é interpretada como encerramento.</p>
   </article>
 
-  <article class="journey-card automation-history-card">
-    <div class="journey-heading">
-      <div><span class="section-kicker">HISTÓRICO</span><h2>Execuções automáticas</h2></div>
-      <span class="journey-count">{{ scheduled_runs|length }}<small>/ 8</small></span>
-    </div>
-    {% if scheduled_runs %}
-      <div class="automation-history-list">
-        {% for run in scheduled_runs %}
-          <div class="automation-history-row">
-            <div>
-              <strong>{{ run.query_parameters.get('tag', 'Consulta automática') }}</strong>
-              <small>{% if run.created_at %}{{ run.created_at.strftime('%d/%m/%Y às %H:%M') }}{% endif %}</small>
-            </div>
-            <div class="automation-history-result">
-              <span class="automation-run-state automation-run-{{ run.status }}">{{ run.status|title }}</span>
-              <small>{{ run.records_received }} anúncio(s) · {{ run.postings_created }} novo(s)</small>
-            </div>
-          </div>
-        {% endfor %}
-      </div>
-    {% else %}
-      <p class="automation-history-empty">Nenhum ciclo automático foi executado. As buscas manuais continuam aparecendo normalmente no painel de resultados.</p>
-    {% endif %}
-  </article>
-</section>
+  {% include "partials/automation_history.html" %}</section>
 
 <section class="matches-section" id="matches">
   <div class="matches-heading">
