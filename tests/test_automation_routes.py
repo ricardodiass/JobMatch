@@ -114,6 +114,14 @@ def test_dashboard_shows_automation_controls_and_default_is_paused(
     assert "Execuções automáticas" in response.text
     assert 'data-automation-form' in response.text
     assert 'data-automation-feedback' in response.text
+    assert 'data-automation-keyword-input' in response.text
+    assert 'data-automation-keyword-add' in response.text
+    assert 'data-automation-keyword-chips' in response.text
+    assert 'name="keywords"' in response.text
+    assert 'hidden data-max-keywords="6"' in response.text
+    assert "Adicione os termos que deseja pesquisar" in response.text
+    assert "python" in response.text
+    assert "backend" in response.text
 
 
 def test_automation_history_shows_latest_unique_keywords_and_is_not_cached(

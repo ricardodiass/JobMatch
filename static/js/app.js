@@ -654,10 +654,98 @@
     });
   }
 
+  // Manage scheduled-search terms as removable chips while keeping the server payload newline-separated.
   // Save automatic-search preferences in place; never navigate or change scroll position.
   const automationForm = $("[data-automation-form]");
+  let renderAutomationKeywordChips = () => {};
   if (automationForm) {
-    $$("button[type='submit']", automationForm).forEach(button => {
+    const keywordsField = $("textarea[name='keywords']", automationForm);
+    const keywordInput = $("[data-automation-keyword-input]", automationForm);
+    const addKeywordButton = $("[data-automation-keyword-add]", automationForm);
+    const keywordChips = $("[data-automation-keyword-chips]", automationForm);
+    const keywordCount = $("[data-automation-keyword-count]", automationForm);
+    const keywordFeedback = $("[data-automation-keyword-feedback]", automationForm);
+    const maxKeywords = Number(keywordsField?.dataset.maxKeywords) || 6;
+    let keywords = (keywordsField?.value || "")
+      .split(/\r?\n/)
+      .map(value => value.replace(/\s+/g, " ").trim())
+      .filter(Boolean);
+
+    const showKeywordFeedback = (message, state = "") => {
+      if (!keywordFeedback) return;
+      keywordFeedback.textContent = message;
+      keywordFeedback.dataset.state = state;
+    };
+
+    renderAutomationKeywordChips = nextKeywords => {
+      if (Array.isArray(nextKeywords)) keywords = nextKeywords.slice(0, maxKeywords);
+      if (keywordsField) keywordsField.value = keywords.join("\n");
+      if (keywordChips) {
+        keywordChips.replaceChildren();
+        keywords.forEach(keyword => {
+          const chip = document.createElement("span");
+          chip.className = "automation-keyword-chip";
+
+          const label = document.createElement("span");
+          label.textContent = keyword;
+
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.textContent = "×";
+          remove.setAttribute("aria-label", "Remover " + keyword);
+          remove.addEventListener("click", () => {
+            keywords = keywords.filter(value => value.toLocaleLowerCase() !== keyword.toLocaleLowerCase());
+            renderAutomationKeywordChips();
+            showKeywordFeedback('Termo "' + keyword + '" removido.', "success");
+            keywordInput?.focus();
+          });
+
+          chip.append(label, remove);
+          keywordChips.append(chip);
+        });
+      }
+      if (keywordCount) keywordCount.textContent = keywords.length + " de " + maxKeywords;
+      if (addKeywordButton) addKeywordButton.disabled = keywords.length >= maxKeywords;
+    };
+
+    const addKeyword = () => {
+      const value = (keywordInput?.value || "").replace(/\s+/g, " ").trim();
+      if (!value) {
+        showKeywordFeedback("Digite um termo de busca antes de adicionar.", "error");
+        keywordInput?.focus();
+        return;
+      }
+      if (value.length < 2 || value.length > 80) {
+        showKeywordFeedback("Cada termo deve ter entre 2 e 80 caracteres.", "error");
+        keywordInput?.focus();
+        return;
+      }
+      if (keywords.length >= maxKeywords) {
+        showKeywordFeedback("Você já adicionou o limite de " + maxKeywords + " termos. Remova um para incluir outro.", "error");
+        return;
+      }
+      if (keywords.some(keyword => keyword.toLocaleLowerCase() === value.toLocaleLowerCase())) {
+        showKeywordFeedback("Esse termo já está na lista.", "error");
+        keywordInput?.select();
+        return;
+      }
+
+      keywords.push(value);
+      renderAutomationKeywordChips();
+      if (keywordInput) keywordInput.value = "";
+      showKeywordFeedback('Termo "' + value + '" adicionado.', "success");
+      keywordInput?.focus();
+    };
+
+    addKeywordButton?.addEventListener("click", addKeyword);
+    keywordInput?.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        addKeyword();
+      }
+    });
+    renderAutomationKeywordChips();
+    $("button[type='submit']", automationForm).forEach(button => {
       button.addEventListener("click", () => {
         automationForm.dataset.action = button.value;
       });
@@ -745,9 +833,8 @@
       }
       if (disableButton) disableButton.hidden = !enabled;
 
-      const keywordsField = $("textarea[name='keywords']", automationForm);
-      if (keywordsField && Array.isArray(payload.keywords)) {
-        keywordsField.value = payload.keywords.join("\n");
+      if (Array.isArray(payload.keywords)) {
+        renderAutomationKeywordChips(payload.keywords);
       }
       showFeedback(payload.message, true);
       announce(payload.message);
