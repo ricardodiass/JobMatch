@@ -70,6 +70,113 @@ def _latest_profile(db: Session) -> Profile | None:
     return db.scalar(select(Profile).order_by(Profile.id.desc()).limit(1))
 
 
+def _dashboard_live_context(db: Session) -> dict:
+    """Collect current dashboard counters and source/availability readiness."""
+    profile = _latest_profile(db)
+    automation_settings = ensure_automation_settings(db)
+    db.commit()
+
+    sources = [
+        source
+        for source in db.scalars(select(JobSource).order_by(JobSource.name)).all()
+        if source.compliance_status != "retired"
+    ]
+    collectable_sources = [source for source in sources if _source_is_collectable(source)]
+    searchable_sources = [
+        source for source in collectable_sources if source.name in SOURCE_FETCHERS
+    ]
+    total_postings = db.scalar(select(func.count(JobPosting.id))) or 0
+
+    dashboard_match_count = 0
+    dashboard_strong_match_count = 0
+    if profile is not None and profile.review_status == "approved":
+        dashboard_match_count = db.scalar(
+            select(func.count(JobMatchResult.id)).where(
+                JobMatchResult.profile_id == profile.id
+            )
+        ) or 0
+        dashboard_strong_match_count = db.scalar(
+            select(func.count(JobMatchResult.id)).where(
+                JobMatchResult.profile_id == profile.id,
+                JobMatchResult.score >= 85,
+            )
+        ) or 0
+
+    jobicy_source = next((source for source in sources if source.name == "Jobicy"), None)
+    availability_status_counts = {
+        "active": 0,
+        "closed": 0,
+        "unknown": 0,
+        "total": 0,
+    }
+    if jobicy_source is not None:
+        status_rows = db.execute(
+            select(JobPosting.availability_status, func.count(JobPosting.id))
+            .where(JobPosting.source_id == jobicy_source.id)
+            .group_by(JobPosting.availability_status)
+        ).all()
+        for status, count in status_rows:
+            normalized_status = status if status in {"active", "closed", "unknown"} else "unknown"
+            availability_status_counts[normalized_status] += count
+            availability_status_counts["total"] += count
+
+    collectable_source_count = len(collectable_sources)
+    profile_saved = profile is not None
+    profile_approved = profile_saved and profile.review_status == "approved"
+    sources_ready = collectable_source_count > 0
+    jobicy_source_ready = (
+        jobicy_source is not None and _source_is_collectable(jobicy_source)
+    )
+    status_check_ready = (
+        jobicy_source is not None and _source_status_is_collectable(jobicy_source)
+    )
+
+    if profile is None:
+        readiness_message = (
+            "Para começar, configure seu perfil profissional e importe as informações "
+            "do currículo e do GitHub."
+        )
+    elif profile.review_status != "approved":
+        readiness_message = (
+            "Seu perfil ainda precisa ser revisado e aprovado antes que a busca por "
+            "oportunidades possa avançar."
+        )
+    elif searchable_sources:
+        readiness_message = (
+            "Seu perfil está aprovado e há fontes com adaptadores que passaram pela revisão local. "
+            "Selecione uma plataforma para iniciar uma busca manual."
+        )
+    elif not collectable_sources:
+        readiness_message = (
+            "Nenhuma fonte está pronta para consulta. A busca permanece desativada até que "
+            "as verificações técnicas e a revisão dos termos sejam concluídas."
+        )
+    else:
+        readiness_message = (
+            "Há fontes aprovadas, mas a busca manual ainda não está disponível para elas."
+        )
+
+    return {
+        "profile": profile,
+        "automation_settings": automation_settings,
+        "sources": sources,
+        "collectable_sources": collectable_sources,
+        "collectable_source_count": collectable_source_count,
+        "total_postings": total_postings,
+        "dashboard_match_count": dashboard_match_count,
+        "dashboard_strong_match_count": dashboard_strong_match_count,
+        "searchable_sources": searchable_sources,
+        "jobicy_source": jobicy_source,
+        "jobicy_source_ready": jobicy_source_ready,
+        "status_check_ready": status_check_ready,
+        "availability_status_counts": availability_status_counts,
+        "profile_saved": profile_saved,
+        "profile_approved": profile_approved,
+        "sources_ready": sources_ready,
+        "readiness_message": readiness_message,
+    }
+
+
 def _recent_unique_scheduled_runs(
     db: Session,
     *,
@@ -490,23 +597,16 @@ def _source_status_is_collectable(source: JobSource) -> bool:
 @router.get("/dashboard", response_class=HTMLResponse)
 def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     """Show stored job matches and the current collection readiness state."""
-    profile = _latest_profile(db)
-    automation_settings = ensure_automation_settings(db)
-    db.commit()
+    live_context = _dashboard_live_context(db)
+    profile = live_context["profile"]
     scheduled_runs = _recent_unique_scheduled_runs(db)
     recent_search_batches = db.scalars(
         select(SearchBatch).order_by(SearchBatch.created_at.desc()).limit(6)
     ).all()
-    sources = [
-        source
-        for source in db.scalars(select(JobSource).order_by(JobSource.name)).all()
-        if source.compliance_status != "retired"
-    ]
-    total_postings = db.scalar(select(func.count(JobPosting.id))) or 0
-    collectable_sources = [source for source in sources if _source_is_collectable(source)]
-    searchable_sources = [
-        source for source in collectable_sources if source.name in SOURCE_FETCHERS
-    ]
+    availability_run = None
+    availability_run_id = request.query_params.get("availability_run_id", "")
+    if availability_run_id.isdigit():
+        availability_run = db.get(AvailabilityCheckRun, int(availability_run_id))
 
     search_run = None
     search_run_id = request.query_params.get("search_run_id", "")
@@ -578,47 +678,13 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     latest_run = db.scalar(
         select(SearchRun).order_by(SearchRun.created_at.desc()).limit(1)
     )
-    jobicy_source = next((item for item in sources if item.name == "Jobicy"), None)
-    jobicy_source_ready = jobicy_source is not None and _source_is_collectable(jobicy_source)
-    status_check_ready = jobicy_source is not None and _source_status_is_collectable(jobicy_source)
-    availability_run = None
-    availability_run_id = request.query_params.get("availability_run_id", "")
-    if availability_run_id.isdigit():
-        availability_run = db.get(AvailabilityCheckRun, int(availability_run_id))
-    if profile is None:
-        readiness_message = (
-            "Para começar, configure seu perfil profissional e importe as informações "
-            "do currículo e do GitHub."
-        )
-    elif profile.review_status != "approved":
-        readiness_message = (
-            "Seu perfil ainda precisa ser revisado e aprovado antes que a busca por "
-            "oportunidades possa avançar."
-        )
-    elif searchable_sources:
-        readiness_message = (
-            "Seu perfil está aprovado e há fontes com adaptadores que passaram pela revisão local. "
-            "Selecione uma plataforma para iniciar uma busca manual."
-        )
-    elif not collectable_sources:
-        readiness_message = (
-            "Nenhuma fonte está pronta para consulta. A busca permanece desativada até que "
-            "as verificações técnicas e a revisão dos termos sejam concluídas."
-        )
-    else:
-        readiness_message = (
-            "Há fontes aprovadas, mas a busca manual ainda não está disponível para elas."
-        )
-
     return templates.TemplateResponse(
         request=request,
         name="dashboard.html",
         context={
-            "profile": profile,
-            "sources": sources,
-            "collectable_source_count": len(collectable_sources),
-            "total_postings": total_postings,
+            **live_context,
             "match_rows": match_rows,
+            "live_updated_at": datetime.now(UTC),
             "latest_run": latest_run,
             "search_run": search_run,
             "search_batch": search_batch,
@@ -630,9 +696,6 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
                 else {}
             ),
             "search_error": request.query_params.get("search_error"),
-            "jobicy_source_ready": jobicy_source_ready,
-            "searchable_sources": searchable_sources,
-            "status_check_ready": status_check_ready,
             "availability_run": availability_run,
             "availability_error": request.query_params.get("availability_error"),
             "availability_automation_message": request.query_params.get(
@@ -641,18 +704,34 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             "availability_automation_error": request.query_params.get(
                 "availability_automation_error"
             ),
-            "automation_settings": automation_settings,
             "scheduled_runs": scheduled_runs,
             "history_updated_at": datetime.now(UTC),
             "recent_search_batches": recent_search_batches,
             "application_statuses": APPLICATION_STATUSES,
             "automation_message": request.query_params.get("automation_message"),
             "automation_error": request.query_params.get("automation_error"),
-            "readiness_message": readiness_message,
         },
     )
 
 
+
+
+@router.get("/dashboard/live-overview", response_class=HTMLResponse)
+def dashboard_live_overview(
+    request: Request,
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    """Render current dashboard counters, readiness and availability without a page reload."""
+    context = _dashboard_live_context(db)
+    context["live_updated_at"] = datetime.now(UTC)
+    response = templates.TemplateResponse(
+        request=request,
+        name="partials/dashboard_live_fragments.html",
+        context=context,
+    )
+    response.headers["Cache-Control"] = "no-store, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    return response
 
 
 @router.get("/dashboard/automation-history", response_class=HTMLResponse)
