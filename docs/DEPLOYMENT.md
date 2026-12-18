@@ -64,6 +64,83 @@ O Compose mantém a porta do app ligada ao loopback, para que apenas um proxy no
 - O Compose cria um PostgreSQL novo. **Ele não importa automaticamente o SQLite nem os currículos da instalação local Python.** A migração assistida de registros SQLite e arquivos privados para volumes Docker é uma tarefa separada.
 - Não exclua `data/jobmatch.db`, `data/private/` ou volumes Docker durante a atualização da instalação existente.
 
+## Migração da instalação SQLite para Docker/PostgreSQL
+
+A ferramenta `scripts/migrate_sqlite_to_postgres.py` transfere perfis, fontes e suas revisões, vagas, duplicatas, buscas, lotes, resultados de compatibilidade, verificações de disponibilidade, candidaturas, preferências de automação e arquivos de `data/private/`.
+
+A ferramenta tem dois modos:
+
+- Sem `--apply`: cria um snapshot temporário do SQLite, aplica Alembic somente nessa cópia, valida as relações, conta os registros e verifica se o destino aceita a migração. Não grava no PostgreSQL nem no volume privado.
+- Com `--apply`: cria backups locais do SQLite e de todo o diretório privado, migra o schema do PostgreSQL com Alembic se necessário e transfere os registros dentro de uma transação. Os IDs dos registros são mantidos; referências para fontes já semeadas no PostgreSQL são remapeadas por nome. Os arquivos privados são instalados somente se o volume estiver vazio.
+
+O PostgreSQL pode conter apenas o catálogo padrão de fontes e o registro singleton de configurações criado pelo primeiro start do container. Qualquer perfil, vaga, busca, candidatura ou outro dado de usuário já presente no destino faz a ferramenta interromper a operação. O volume privado também precisa estar vazio. O SQLite original nunca é alterado e os backups não são apagados automaticamente.
+
+### Preparar uma cópia consistente da instalação local
+
+1. Pare o Uvicorn local com `Ctrl+C`, para não receber novas alterações durante a preparação.
+2. Crie uma pasta nova, que está ignorada pelo Git e pelo Docker:
+
+```bash
+cd ~/projetos/JobMatch
+mkdir -m 700 migration-input migration-backups
+mkdir -m 700 migration-input/private
+```
+
+3. Use o backup API do próprio SQLite para obter uma cópia consistente (também considera transações em WAL):
+
+```bash
+python -c 'import sqlite3; source=sqlite3.connect("file:data/jobmatch.db?mode=ro", uri=True); target=sqlite3.connect("migration-input/jobmatch.db"); source.backup(target); target.close(); source.close()'
+```
+
+4. Copie os arquivos privados e restrinja as permissões:
+
+```bash
+cp -a data/private/. migration-input/private/
+chmod -R go-rwx migration-input migration-backups
+```
+
+A ferramenta preserva também os arquivos de currículo e YAML existentes em `data/private/`. Não use apenas `cp data/jobmatch.db` em uma aplicação ativa; faça primeiro a cópia consistente indicada acima.
+
+### Preparar PostgreSQL e executar o plano
+
+Crie `.env.docker` a partir de `.env.docker.example` e defina a senha PostgreSQL. Suba o banco, construa a imagem que contém a ferramenta e pare o serviço web:
+
+```bash
+docker compose --env-file .env.docker up -d db
+docker compose --env-file .env.docker build app
+docker compose --env-file .env.docker stop app
+```
+
+Execute primeiro o plano de validação. O comando abaixo usa a conexão PostgreSQL do Compose e monta a origem como somente leitura:
+
+```bash
+docker compose --env-file .env.docker run --rm --no-deps \
+  -v "$PWD/migration-input:/migration-input:ro" \
+  -v "$PWD/migration-backups:/migration-backups" \
+  --entrypoint python app scripts/migrate_sqlite_to_postgres.py \
+  --sqlite /migration-input/jobmatch.db \
+  --private-dir /migration-input/private \
+  --target-private-dir /app/data/private \
+  --backup-dir /migration-backups
+```
+
+Leia os totais e confirme que o banco de destino e o volume privado são os corretos. Se o plano for aprovado, repita o mesmo comando acrescentando `--apply` no final. A migração cria um subdiretório exclusivo em `migration-backups/` contendo o SQLite original e uma cópia de `data/private/`.
+
+Não interrompa o comando durante a importação. Em caso de erro, mantenha os backups, o SQLite original e o volume de destino para diagnóstico; não tente apagar arquivos parcialmente instalados sem antes verificar o relatório.
+
+### Iniciar e conferir
+
+Depois de uma conclusão bem-sucedida:
+
+```bash
+docker compose --env-file .env.docker up -d app
+docker compose --env-file .env.docker logs -f app
+```
+
+Abra http://127.0.0.1:8000 e confira o perfil, vagas, candidaturas, histórico de buscas, fontes e currículos antes de considerar a mudança concluída.
+
+**Não apague** `data/jobmatch.db`, `data/private/`, `migration-input/` nem `migration-backups/` após a primeira inicialização. Mantenha pelo menos o SQLite e o backup local até validar que o PostgreSQL está completo e que os currículos abrem corretamente. A execução Python local continua apontando para SQLite por padrão; depois de adotar Docker/PostgreSQL, use o app do Compose como ambiente principal para não criar dois históricos divergentes.
+
 ## Backups
 
 Exportar o banco:
