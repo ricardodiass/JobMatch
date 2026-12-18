@@ -18,7 +18,7 @@ def test_ci_runs_coverage_gate_and_dependency_audit() -> None:
     assert "--cov-fail-under=55" in coverage_step["run"]
 
     audit_step = next(step for step in steps if step["name"] == "Audit Python dependencies")
-    assert "pip-audit" in audit_step["run"]
+    assert "pip-audit --skip-editable" in audit_step["run"]
 
 
 def test_dependabot_updates_python_and_github_actions_weekly() -> None:
