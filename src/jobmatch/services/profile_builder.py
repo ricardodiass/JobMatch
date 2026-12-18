@@ -233,6 +233,7 @@ def build_profile_draft(
                 "filename": resume_filename,
                 "extraction": "pdfplumber_or_python_docx",
                 "processed_locally": True,
+                "text_characters": len(resume_text),
             },
             "github": {
                 "profile_url": github.profile_url,
