@@ -211,6 +211,108 @@
   </article>
 </section>
 
+<section class="automation-section" id="automation" aria-labelledby="automation-title">
+  <article class="journey-card automation-card">
+    <div class="journey-heading automation-heading">
+      <div>
+        <span class="section-kicker">MONITORAMENTO</span>
+        <h2 id="automation-title">Pesquisa automática</h2>
+        <p>O JobMatch consulta as palavras-chave abaixo em um único ciclo, respeitando o intervalo mínimo de uma hora.</p>
+      </div>
+      {% if automation_settings.enabled %}
+        <span class="automation-state automation-state-on" data-automation-state><span></span><span data-automation-state-label>Ativa</span></span>
+      {% else %}
+        <span class="automation-state automation-state-off" data-automation-state><span></span><span data-automation-state-label>Pausada</span></span>
+      {% endif %}
+    </div>
+
+    <div class="automation-config-grid">
+      <div class="automation-config">
+        <span class="automation-label">FREQUÊNCIA</span>
+        <strong>Uma vez por hora, no máximo</strong>
+        <small>Primeira execução em até um minuto após ativar.</small>
+      </div>
+      <div class="automation-config">
+        <span class="automation-label">ESCOPO</span>
+        <strong>Até 6 palavras-chave</strong>
+        <small>Até 2 páginas da Jobicy por palavra-chave.</small>
+      </div>
+      <div class="automation-config">
+        <span class="automation-label">ÚLTIMO CICLO</span>
+        <strong data-automation-last-run>{% if automation_settings.last_run_at %}{{ automation_settings.last_run_at.strftime('%d/%m/%Y às %H:%M') }} UTC{% else %}Ainda não executado{% endif %}</strong>
+        <small>{% if automation_settings.last_run_status == 'running' %}Em execução{% elif automation_settings.last_run_status == 'completed' %}Concluído{% elif automation_settings.last_run_status == 'partial' %}Concluído com falhas{% elif automation_settings.last_run_status == 'failed' %}Falhou{% elif automation_settings.last_run_status == 'blocked' %}Bloqueado por pré-requisito{% else %}Aguardando ativação{% endif %}</small>
+      </div>
+    </div>
+
+    {% if automation_settings.last_run_summary %}
+      <p class="automation-summary">{{ automation_settings.last_run_summary }}</p>
+    {% endif %}
+
+    {% if not profile_approved %}
+      <div class="automation-gate">Aprove seu perfil profissional para habilitar a pesquisa automática.</div>
+    {% elif not jobicy_source_ready %}
+      <div class="automation-gate">Aprove e habilite a fonte Jobicy na tela <a href="/sources">Fontes</a> antes de ativar a automação.</div>
+    {% endif %}
+
+    <form class="automation-form" action="/dashboard/automation" method="post" data-automation-form>
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="automation-keyword-heading">
+        <label for="automation-keyword-entry">Adicione os termos que deseja pesquisar</label>
+        <span class="automation-keyword-limit">ATÉ 6 TERMOS</span>
+      </div>
+      <div class="automation-keyword-entry-row">
+        <input
+          id="automation-keyword-entry"
+          type="text"
+          maxlength="80"
+          autocomplete="off"
+          placeholder="Ex.: suporte técnico"
+          aria-describedby="automation-keyword-help automation-keyword-feedback"
+          data-automation-keyword-input
+        >
+        <button class="button-secondary automation-keyword-add" type="button" data-automation-keyword-add>Adicionar</button>
+      </div>
+      <div class="automation-keyword-guidance">
+        <p id="automation-keyword-help">Digite <strong>um termo por vez</strong> e pressione Enter. Somente os termos adicionados abaixo serão usados na busca.</p>
+        <span data-automation-keyword-count>0 de 6</span>
+      </div>
+      <div class="automation-keyword-chips" data-automation-keyword-chips aria-label="Termos selecionados">
+        {% for keyword in automation_settings.keywords %}
+          <span class="automation-keyword-chip">
+            <span>{{ keyword }}</span>
+            <button type="button" data-remove-keyword aria-label="Remover {{ keyword }}">×</button>
+          </span>
+        {% endfor %}
+      </div>
+      <p class="automation-keyword-feedback" id="automation-keyword-feedback" data-automation-keyword-feedback role="status" aria-live="polite">Adicione de 1 a 6 termos de busca. Você pode remover qualquer etiqueta antes de salvar.</p>
+      <textarea id="automation-keywords" name="keywords" maxlength="500" hidden data-max-keywords="6">{{ automation_settings.keywords|join('\n') }}</textarea>
+      <div class="automation-actions">
+        <button
+          class="button-primary"
+          type="submit"
+          name="action"
+          value="enable"
+          data-automation-enable
+          {% if not profile_approved or not jobicy_source_ready %}disabled{% endif %}
+        >{% if automation_settings.enabled %}Salvar termos e manter ativa{% else %}Ativar pesquisa automática ↗{% endif %}</button>
+        <button
+          class="button-secondary"
+          type="submit"
+          name="action"
+          value="disable"
+          data-automation-disable
+          formnovalidate
+          {% if not automation_settings.enabled %}hidden{% endif %}
+        >Pausar automação</button>
+      </div>
+      <div class="notice" data-automation-feedback role="status" aria-live="polite" hidden></div>
+    </form>
+    <p class="automation-footnote">A automação roda enquanto o JobMatch estiver aberto. Ela não executa pesquisas se o perfil ou a fonte perderem aprovação. A primeira coleta automática não substitui a busca manual de teste.</p>
+  </article>
+
+  {% include "partials/dashboard_availability_live.html" %}
+  {% include "partials/automation_history.html" %}</section>
+
 <section class="matches-section" id="matches">
   <div class="matches-heading">
     <div>
