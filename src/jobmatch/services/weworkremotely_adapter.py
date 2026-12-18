@@ -13,6 +13,7 @@ import httpx
 
 from jobmatch.config import settings
 from jobmatch.services.profile_builder import SKILL_PATTERNS
+from jobmatch.services.search_query import search_query_matches
 from jobmatch.services.source_policy import ensure_source_collection_allowed
 
 WEWORKREMOTELY_RSS_URL = (
@@ -238,10 +239,12 @@ def _matches_filters(
     ).casefold()
 
     raw_tag = str(filters.get("tag") or "").strip()
-    if raw_tag:
-        terms = [term.casefold() for term in re.findall(r"[\w+#.-]{2,}", raw_tag)]
-        if terms and not any(term in searchable_text for term in terms):
-            return False
+    if raw_tag and not search_query_matches(
+        raw_tag,
+        searchable_text,
+        vacancy.get("technologies") or [],
+    ):
+        return False
 
     level = str(filters.get("level") or "").strip()
     if level and not _has_term(searchable_text, _ALLOWED_LEVELS[level]):
