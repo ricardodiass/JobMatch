@@ -1,6 +1,7 @@
 {% set profile_saved = profile is not none %}
 {% set profile_approved = profile_saved and profile.review_status == 'approved' %}
 {% set sources_ready = collectable_source_count > 0 %}
+{% set journey_completed = (1 if profile_saved else 0) + (1 if profile_approved else 0) + (1 if sources_ready else 0) %}
 <div
   id="dashboard-overview-live"
   data-dashboard-live-fragment
@@ -9,12 +10,14 @@
   <section class="overview-bento" aria-label="Estado do JobMatch">
     <article class="readiness-card">
       <div class="readiness-card-head">
-        <span class="readiness-icon" aria-hidden="true">✨</span>
-        <span class="status-label">{% if profile_approved and sources_ready %}PERFIL PRONTO{% elif profile_saved %}QUASE LÁ{% else %}PRIMEIRO PASSO{% endif %}</span>
-        <span class="readiness-pulse" aria-hidden="true"></span>
+        <span class="readiness-icon" aria-hidden="true">✦</span>
+        <span class="status-label">{% if profile_approved and sources_ready %}PERFIL PRONTO{% elif profile_saved %}CONFIGURAÇÃO EM ANDAMENTO{% else %}PRIMEIRO PASSO{% endif %}</span>
+        <span class="readiness-state-pill">{% if profile_approved and sources_ready %}Tudo pronto{% elif profile_saved %}Quase lá{% else %}Comece aqui{% endif %}</span>
       </div>
-      <h2>{% if not profile_saved %}Sua próxima oportunidade começa pelo perfil.{% elif not profile_approved %}Revise suas informações para avançar.{% elif not sources_ready %}Estamos preparando suas conexões.{% else %}Sua base está pronta para receber matches.{% endif %}</h2>
-      <p>{{ readiness_message }}</p>
+      <div class="readiness-content">
+        <h2>{% if not profile_saved %}Sua próxima oportunidade começa pelo perfil.{% elif not profile_approved %}Revise suas informações para avançar.{% elif not sources_ready %}Estamos preparando suas conexões.{% else %}Sua base está pronta para receber matches.{% endif %}</h2>
+        <p>{{ readiness_message }}</p>
+      </div>
       <div class="readiness-bottom">
         {% if not profile_saved %}
           <a class="button-primary" href="/">Completar meu perfil <span aria-hidden="true">↗</span></a>
@@ -25,40 +28,63 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <button class="button-primary" type="submit">Recalcular compatibilidade <span aria-hidden="true">↗</span></button>
           </form>
+        {% else %}
+          <a class="button-primary" href="#manual-search">Pesquisar oportunidades <span aria-hidden="true">↗</span></a>
         {% endif %}
-        <span class="readiness-note">A busca manual depende da aprovação do perfil e de pelo menos uma fonte compatível.</span>
+        <span class="readiness-note">{% if profile_approved and searchable_sources %}{{ searchable_sources|length }} plataforma(s) pronta(s) para consulta.{% else %}A aprovação do perfil e das fontes libera a busca e a comparação de vagas.{% endif %}</span>
       </div>
     </article>
 
-    <article class="journey-card">
-      <div class="journey-heading">
-        <div><span class="section-kicker">CHECKLIST</span><h2>Pronto para começar?</h2></div>
-        <span class="journey-count">{{ (1 if profile_saved else 0) + (1 if profile_approved else 0) + (1 if sources_ready else 0) }}<small>/ 3</small></span>
+    <article class="journey-card journey-card-refined">
+      <header class="journey-heading">
+        <div>
+          <span class="section-kicker">CHECKLIST DE CONFIGURAÇÃO</span>
+          <h2>Pronto para começar?</h2>
+        </div>
+        <div class="journey-progress-count">
+          <strong>{{ journey_completed }}</strong><span>/ 3</span>
+        </div>
+      </header>
+      <div class="journey-progress-track" role="progressbar" aria-label="Etapas concluídas" aria-valuemin="0" aria-valuemax="3" aria-valuenow="{{ journey_completed }}">
+        <span style="width: {{ (journey_completed / 3 * 100)|round(0)|int }}%"></span>
       </div>
-      <ol class="journey-list">
+      <ol class="journey-list journey-list-refined">
         <li class="{% if profile_saved %}is-done{% endif %}">
           <span class="journey-step-icon">{% if profile_saved %}✓{% else %}1{% endif %}</span>
           <span class="journey-step-copy"><strong>Perfil salvo</strong><small>{% if profile_saved %}Informações cadastradas{% else %}Adicione currículo e preferências{% endif %}</small></span>
-          {% if not profile_saved %}<a href="/">Adicionar</a>{% else %}<span class="journey-complete">Concluído</span>{% endif %}
+          {% if not profile_saved %}<a href="/">Adicionar <span aria-hidden="true">↗</span></a>{% else %}<span class="journey-complete">Concluído</span>{% endif %}
         </li>
         <li class="{% if profile_approved %}is-done{% endif %}">
           <span class="journey-step-icon">{% if profile_approved %}✓{% else %}2{% endif %}</span>
           <span class="journey-step-copy"><strong>Perfil aprovado</strong><small>{% if profile_approved %}Revisão concluída{% else %}Confira os dados importados{% endif %}</small></span>
-          {% if not profile_approved and profile_saved %}<a href="/profile/review">Revisar</a>{% elif not profile_saved %}<span class="journey-waiting">Aguardando</span>{% else %}<span class="journey-complete">Concluído</span>{% endif %}
+          {% if not profile_approved and profile_saved %}<a href="/profile/review">Revisar <span aria-hidden="true">↗</span></a>{% elif not profile_saved %}<span class="journey-waiting">Pendente</span>{% else %}<span class="journey-complete">Concluído</span>{% endif %}
         </li>
         <li class="{% if sources_ready %}is-done{% endif %}">
           <span class="journey-step-icon">{% if sources_ready %}✓{% else %}3{% endif %}</span>
           <span class="journey-step-copy"><strong>Fonte habilitada</strong><small>{% if sources_ready %}{{ collectable_source_count }} apta(s) à consulta{% else %}Revisão técnica e dos termos{% endif %}</small></span>
-          {% if not sources_ready %}<a href="/sources">Ver fontes</a>{% else %}<span class="journey-complete">Concluído</span>{% endif %}
+          {% if not sources_ready %}<a href="/sources">Ver fontes <span aria-hidden="true">↗</span></a>{% else %}<span class="journey-complete">Concluído</span>{% endif %}
         </li>
       </ol>
     </article>
   </section>
 
-  <section class="search-status-row" aria-label="Disponibilidade da pesquisa">
-    <div class="search-status-copy"><span class="status-dot {% if profile_approved and jobicy_source_ready %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span><span><strong>Pesquisa manual</strong><small>{% if profile_approved and searchable_sources %}Disponível em {{ searchable_sources|length }} plataforma(s){% elif not profile_approved %}Aguardando perfil aprovado{% else %}Aguardando aprovação das fontes{% endif %}</small></span></div>
-    <span class="search-status-divider"></span>
-    <div class="search-status-copy"><span class="status-dot {% if automation_settings.enabled %}status-dot-green{% else %}status-dot-blue{% endif %}" aria-hidden="true"></span><span><strong>Pesquisa automática</strong><small data-automation-status>{% if automation_settings.enabled %}Ativa · ciclo horário{% else %}Pausada até ativação{% endif %}</small></span></div>
-    <p>A busca manual consulta somente plataformas com adaptadores, revisão válida e habilitação explícita.</p>
+  <section class="search-status-row search-status-row-refined" aria-label="Disponibilidade da pesquisa">
+    <div class="search-status-card">
+      <span class="status-dot {% if profile_approved and searchable_sources %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span>
+      <div class="search-status-card-copy">
+        <span>BUSCA MANUAL</span>
+        <strong>{% if profile_approved and searchable_sources %}Disponível{% else %}Aguardando liberação{% endif %}</strong>
+        <small>{% if profile_approved and searchable_sources %}{{ searchable_sources|length }} plataforma(s) disponível(is){% elif not profile_approved %}Aprove seu perfil para continuar{% else %}Aguardando aprovação das fontes{% endif %}</small>
+      </div>
+    </div>
+    <div class="search-status-card">
+      <span class="status-dot {% if automation_settings.enabled and profile_approved and jobicy_source_ready %}status-dot-green{% elif automation_settings.enabled %}status-dot-amber{% else %}status-dot-blue{% endif %}" aria-hidden="true"></span>
+      <div class="search-status-card-copy">
+        <span>PESQUISA AUTOMÁTICA</span>
+        <strong>{% if automation_settings.enabled and profile_approved and jobicy_source_ready %}Ativa{% elif automation_settings.enabled %}Aguardando pré-requisitos{% else %}Pausada{% endif %}</strong>
+        <small data-automation-status>{% if automation_settings.enabled and profile_approved and jobicy_source_ready %}Ciclos automáticos habilitados{% elif automation_settings.enabled %}Perfil e fonte precisam estar aprovados{% else %}Ative no painel de monitoramento{% endif %}</small>
+      </div>
+    </div>
+    <p class="search-status-note">As consultas usam apenas fontes com adaptadores, revisão válida e habilitação explícita.</p>
   </section>
 </div>
