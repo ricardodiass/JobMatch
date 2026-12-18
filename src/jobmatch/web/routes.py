@@ -1055,15 +1055,36 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             .order_by(JobMatchResult.score.desc(), JobPosting.published_at.desc())
             .limit(100)
         ).all()
-        match_rows = [
-            {
-                "result": result,
-                "posting": posting,
-                "source": source,
-                "application": applications_by_posting.get(posting.id),
-            }
-            for result, posting, source in rows
-        ]
+        current_time = datetime.now(UTC)
+        for result, posting, source in rows:
+            first_seen = posting.first_seen_at
+            if first_seen.tzinfo is None:
+                first_seen = first_seen.replace(tzinfo=UTC)
+            published_at = posting.published_at
+            if published_at is not None and published_at.tzinfo is None:
+                published_at = published_at.replace(tzinfo=UTC)
+            age_reference = published_at or first_seen
+            age_days = max(0, (current_time - age_reference).days)
+            last_seen = posting.last_seen_at
+            if last_seen.tzinfo is None:
+                last_seen = last_seen.replace(tzinfo=UTC)
+            unseen_days = max(0, (current_time - last_seen).days)
+            match_rows.append(
+                {
+                    "result": result,
+                    "posting": posting,
+                    "source": source,
+                    "application": applications_by_posting.get(posting.id),
+                    "age_label": (
+                        "Anúncio antigo"
+                        if age_days >= 30
+                        else "Recém-descoberta"
+                        if (current_time - first_seen).days <= 7
+                        else "Anúncio recente"
+                    ),
+                    "unseen_days": unseen_days,
+                }
+            )
 
     latest_run = db.scalar(
         select(SearchRun).order_by(SearchRun.created_at.desc()).limit(1)
