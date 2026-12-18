@@ -165,6 +165,17 @@ def test_pagination_limit_is_explicit() -> None:
         with pytest.raises(JobicyPaginationLimitError):
             fetch_jobicy_vacancies(approved_source(), max_pages=1, client=client)
 
+    with mock_client(handler) as client:
+        partial = fetch_jobicy_vacancies(
+            approved_source(),
+            max_pages=1,
+            client=client,
+            allow_partial=True,
+        )
+
+    assert partial == []
+    assert getattr(partial, "is_partial", False) is True
+
 
 
 @pytest.mark.parametrize(
