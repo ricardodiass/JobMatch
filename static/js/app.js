@@ -678,7 +678,7 @@
         const markup = await response.text();
         const parsed = new DOMParser().parseFromString(markup, "text/html");
 
-        $("[data-dashboard-live-fragment]").forEach(currentFragment => {
+        document.querySelectorAll("[data-dashboard-live-fragment]").forEach(currentFragment => {
           if (!currentFragment.id || currentFragment.contains(document.activeElement)) return;
           const freshFragment = parsed.getElementById(currentFragment.id);
           if (!freshFragment) return;
