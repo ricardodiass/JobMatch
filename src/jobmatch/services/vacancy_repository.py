@@ -25,6 +25,7 @@ class VacancyUpsertResult:
     posting: JobPosting
     created: bool
     duplicate_of_id: int | None
+    modified: bool = False
 
 
 def _as_datetime(value: datetime | str | None) -> datetime | None:
@@ -201,10 +202,20 @@ def upsert_vacancy(
         )
     )
     if existing is not None:
+        modified = any(
+            getattr(existing, field) != value
+            for field, value in values.items()
+            if field != "last_seen_at"
+        )
         for field, value in values.items():
             setattr(existing, field, value)
         session.flush()
-        return VacancyUpsertResult(existing, False, existing.duplicate_of_id)
+        return VacancyUpsertResult(
+            existing,
+            False,
+            existing.duplicate_of_id,
+            modified,
+        )
 
     duplicate = session.scalar(
         select(JobPosting)
