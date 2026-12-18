@@ -707,7 +707,7 @@
 
   // Show the exact remaining cooldown before the next automatic availability check.
   function updateAvailabilityCountdowns() {
-    $("[data-availability-countdown]").forEach(element => {
+    $$("[data-availability-countdown]").forEach(element => {
       const nextCheckAt = Date.parse(element.dataset.nextCheckAt || "");
       const value = $("[data-availability-countdown-value]", element);
       const label = $("[data-availability-countdown-label]", element);
