@@ -42,6 +42,7 @@ def add_ready_state(
     *,
     enabled: bool = False,
     approved_profile: bool = True,
+    status_endpoint_approved: bool = False,
 ) -> None:
     with factory() as session:
         if approved_profile:
@@ -74,6 +75,16 @@ def add_ready_state(
                 robots_checked_at=NOW,
                 robots_checked_path="https://jobicy.com/api/jobs",
                 terms_reviewed_at=NOW,
+                status_robots_target_url="https://jobicy.com/api/jobs/status",
+                status_robots_check_status=(
+                    "allowed" if status_endpoint_approved else "not_checked"
+                ),
+                status_robots_checked_at=NOW if status_endpoint_approved else None,
+                status_robots_checked_path=(
+                    "https://jobicy.com/api/jobs/status"
+                    if status_endpoint_approved
+                    else None
+                ),
             )
         )
         session.add(
@@ -261,3 +272,76 @@ def test_automation_can_be_paused_without_resubmitting_keywords(
 
     assert response.status_code == 303
     assert "automation_message=" in response.headers["location"]
+
+
+def test_dashboard_shows_daily_availability_controls_and_disabled_default(
+    automation_client,
+) -> None:
+    client, factory = automation_client
+    add_ready_state(factory, status_endpoint_approved=True)
+
+    response = client.get("/dashboard")
+
+    assert response.status_code == 200
+    assert "Verificação diária de disponibilidade" in response.text
+    assert "No máximo uma vez a cada 24 horas" in response.text
+    assert "Ativar verificação diária" in response.text
+
+    with factory() as session:
+        automation = session.get(AutomationSettings, 1)
+        assert automation is not None
+        assert automation.availability_auto_enabled is False
+
+
+def test_daily_availability_automation_requires_status_robots_review(
+    automation_client,
+) -> None:
+    client, factory = automation_client
+    add_ready_state(factory, status_endpoint_approved=False)
+
+    response = post_with_csrf(
+        client,
+        "/dashboard/availability-automation",
+        data={"action": "enable"},
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 303
+    assert "availability_automation_error=" in response.headers["location"]
+    with factory() as session:
+        automation = session.get(AutomationSettings, 1)
+        assert automation is not None
+        assert automation.availability_auto_enabled is False
+
+
+def test_daily_availability_automation_can_be_enabled_and_paused(
+    automation_client,
+) -> None:
+    client, factory = automation_client
+    add_ready_state(factory, approved_profile=False, status_endpoint_approved=True)
+
+    enabled = post_with_csrf(
+        client,
+        "/dashboard/availability-automation",
+        data={"action": "enable"},
+        follow_redirects=False,
+    )
+    assert enabled.status_code == 303
+    assert "availability_automation_message=" in enabled.headers["location"]
+    with factory() as session:
+        automation = session.get(AutomationSettings, 1)
+        assert automation is not None
+        assert automation.availability_auto_enabled is True
+
+    paused = post_with_csrf(
+        client,
+        "/dashboard/availability-automation",
+        data={"action": "disable"},
+        follow_redirects=False,
+    )
+    assert paused.status_code == 303
+    assert "availability_automation_message=" in paused.headers["location"]
+    with factory() as session:
+        automation = session.get(AutomationSettings, 1)
+        assert automation is not None
+        assert automation.availability_auto_enabled is False
