@@ -207,3 +207,33 @@ def test_supported_jobicy_filters_are_sent_to_api() -> None:
         )
 
     assert jobs == []
+
+
+def test_multi_word_jobicy_search_uses_shared_local_and_matching() -> None:
+    first = job_payload(201)
+    first["jobTitle"] = "DevOps Python Engineer"
+    first["jobExcerpt"] = (
+        "<p>Build automation with Python and manage DevOps infrastructure.</p>"
+    )
+    second = job_payload(202)
+    second["jobTitle"] = "Python Developer"
+    second["jobExcerpt"] = "<p>Build APIs with Python and FastAPI.</p>"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert "tag" not in request.url.params
+        assert "order" not in request.url.params
+        return httpx.Response(
+            200,
+            headers={"content-type": "application/json"},
+            json={"success": True, "jobs": [first, second], "nextCursor": None},
+        )
+
+    with mock_client(handler) as client:
+        vacancies = fetch_jobicy_vacancies(
+            approved_source(),
+            filters={"tag": "python devops", "order": "match"},
+            max_pages=1,
+            client=client,
+        )
+
+    assert [vacancy["external_id"] for vacancy in vacancies] == ["201"]
