@@ -1,246 +1,167 @@
 {% extends "base.html" %}
-{% block title %}Perfil profissional · JobMatch{% endblock %}
+{% block title %}Meu perfil · JobMatch{% endblock %}
 {% block content %}
-<section class="hero hero-profile">
-  <div class="hero-copy-block">
-    <div class="eyebrow"><span class="eyebrow-line"></span> SEU PONTO DE PARTIDA <span class="eyebrow-index">/ 01</span></div>
-    <h1>Seu talento tem uma história. <em>Vamos conectar os pontos.</em></h1>
-    <p class="hero-copy">Reúna currículo, preferências e evidências públicas. Você revisa as informações importadas antes de aprovar seu perfil.</p>
+{% set stage_number = {'upload': 1, 'github': 2, 'preferences': 3, 'analyze': 4}.get(stage, 1) %}
+<section class="profile-flow-hero">
+  <div>
+    <span class="eyebrow"><span class="eyebrow-line"></span> MEU PERFIL</span>
+    <h1>Vamos montar seu perfil <em>etapa por etapa.</em></h1>
+    <p>Você confirma cada informação antes de avançar. No final, recebe uma análise do currículo e dos projetos públicos do GitHub.</p>
   </div>
-  <div class="profile-hero-progress" aria-label="Progresso da configuração do perfil">
-    <div class="profile-hero-progress-top">
-      <span class="profile-hero-progress-number" data-profile-progress-number>01</span>
-      <span><strong>de 03 etapas</strong><small data-profile-progress-caption>Comece pelo currículo</small></span>
-    </div>
-    <div class="profile-hero-progress-track"><span data-profile-progress-fill></span></div>
-    <span class="profile-hero-progress-foot">CONFIGURAÇÃO DO PERFIL</span>
+  <div class="profile-flow-progress">
+    <span>ETAPA {{ '%02d'|format(stage_number) }} <span>/ 04</span></span>
+    <div class="profile-flow-progress-track"><i style="width: {{ stage_number * 25 }}%"></i></div>
+    <small>{% if stage == 'upload' %}Comece pelo currículo{% elif stage == 'github' %}Conecte seus projetos{% elif stage == 'preferences' %}Defina seu próximo passo{% else %}Confirme e analise{% endif %}</small>
   </div>
 </section>
 
-{% if request.query_params.get('saved') %}
-  <div class="notice success" role="status"><strong>Perfil salvo.</strong> Próximo passo: analisar o currículo e importar informações públicas do GitHub.</div>
-{% endif %}
-{% if request.query_params.get('approved') %}
-  <div class="notice success" role="status"><strong>Perfil aprovado.</strong> Seu perfil está pronto para a próxima etapa. Consulte o <a href="/dashboard">painel de oportunidades</a>.</div>
-{% endif %}
-{% if request.query_params.get('import_error') %}<div class="notice error" role="alert">{{ request.query_params.get('import_error') }}</div>{% endif %}
 {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+{% if request.query_params.get('import_error') %}<div class="notice error" role="alert">{{ request.query_params.get('import_error') }}</div>{% endif %}
 
-<section class="profile-form-scene">
-  <aside class="form-aside profile-guide">
-    <div class="profile-guide-heading">
-      <span class="section-index">01 <span>—</span> SUA BASE</span>
-      <span class="profile-guide-tag"><span></span> AMBIENTE LOCAL</span>
+<nav class="profile-flow-steps" aria-label="Etapas do perfil">
+  {% for number, label in [(1, 'Currículo'), (2, 'GitHub'), (3, 'Preferências'), (4, 'Análise final')] %}
+    <div class="profile-flow-step {% if stage_number == number %}is-current{% elif stage_number > number %}is-done{% endif %}">
+      <span>{% if stage_number > number %}✓{% else %}{{ '%02d'|format(number) }}{% endif %}</span>
+      <strong>{{ label }}</strong>
     </div>
-    <h2>Uma história profissional. <em>Novas possibilidades.</em></h2>
-    <p>Organize suas informações em três etapas. Você controla o que será importado e revisa tudo antes de aprovar.</p>
+  {% endfor %}
+</nav>
 
-    <div class="profile-guide-steps" aria-label="Etapas de configuração">
-      <div class="profile-guide-step is-active" data-step-aside="0">
-        <span class="profile-guide-step-number">01</span>
-        <span><strong>Currículo e projetos</strong><small>Formação, experiências e competências.</small></span>
-        <span class="profile-guide-step-state" aria-hidden="true">●</span>
+<section class="profile-flow-card">
+  {% if stage == 'upload' %}
+    <div class="profile-flow-heading">
+      <span class="profile-flow-icon">01</span>
+      <div><span class="mode-state">PRIMEIRA ETAPA · CURRÍCULO</span><h2>Envie seu currículo</h2><p>Por enquanto, precisamos apenas do seu CV. As outras informações serão solicitadas nas próximas etapas.</p></div>
+    </div>
+    {% if has_existing_resume %}
+      <div class="profile-existing-file">
+        <span class="file-symbol">▤</span>
+        <div><strong>Currículo já armazenado</strong><small>{{ profile.resume_original_name }}</small></div>
+        <span class="status-pill status-success">Disponível</span>
       </div>
-      <div class="profile-guide-step" data-step-aside="1">
-        <span class="profile-guide-step-number">02</span>
-        <span><strong>Preferências profissionais</strong><small>Objetivo, nível, localidade e formato.</small></span>
-        <span class="profile-guide-step-state" aria-hidden="true">●</span>
-      </div>
-      <div class="profile-guide-step" data-step-aside="2">
-        <span class="profile-guide-step-number">03</span>
-        <span><strong>Evidências do GitHub</strong><small>Projetos e repositórios públicos.</small></span>
-        <span class="profile-guide-step-state" aria-hidden="true">●</span>
-      </div>
-    </div>
-
-    <div class="profile-guide-privacy">
-      <span class="profile-guide-privacy-icon" aria-hidden="true">⌑</span>
-      <div><strong>Privacidade em primeiro lugar</strong><small>Seu currículo permanece no ambiente local. Nenhum dado será aprovado sem sua revisão.</small></div>
-    </div>
-
-    <div class="profile-guide-progress">
-      <span>PROGRESSO DA CONFIGURAÇÃO</span>
-      <strong data-profile-progress-label>01 de 03</strong>
-    </div>
-  </aside>
-
-  <div class="profile-form-main">
-    <div class="form-heading profile-form-heading">
-      <div><span class="mode-state">CONFIGURAÇÃO DO PERFIL</span><h2>Monte seu perfil profissional</h2><p>Preencha cada etapa. Você poderá revisar os dados importados antes de aprovar.</p></div>
-      <span class="step-pill" data-step-count>01 <span>/</span> 03</span>
-    </div>
-
-    <ol class="stepper profile-stepper" aria-label="Etapas para configurar o perfil" data-stepper>
-      <li class="is-current" data-step-indicator="0" aria-current="step">
-        <button class="stepper-button" type="button" data-step-jump="0" aria-current="step">
-          <span class="stepper-index">01</span><span class="stepper-copy"><span class="stepper-label">Currículo</span><small>Experiência e formação</small></span>
-        </button>
-      </li>
-      <li data-step-indicator="1">
-        <button class="stepper-button" type="button" data-step-jump="1" disabled>
-          <span class="stepper-index">02</span><span class="stepper-copy"><span class="stepper-label">Preferências</span><small>Seu próximo passo</small></span>
-        </button>
-      </li>
-      <li data-step-indicator="2">
-        <button class="stepper-button" type="button" data-step-jump="2" disabled>
-          <span class="stepper-index">03</span><span class="stepper-copy"><span class="stepper-label">GitHub</span><small>Projetos públicos</small></span>
-        </button>
-      </li>
-    </ol>
-
-    <form action="/profile" method="post" enctype="multipart/form-data" data-profile-form data-has-existing-resume="{{ 'true' if has_existing_resume else 'false' }}" novalidate>
-<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <fieldset class="profile-step-panel" data-step-panel="0">
-        <legend class="step-legend">Currículo e projetos</legend>
-        <p class="step-intro">Envie seu currículo para identificar as informações que ajudam a comparar seu perfil com as oportunidades.</p>
-        <div class="profile-upload-summary">
-          <span class="profile-upload-summary-icon" aria-hidden="true">↥</span>
-          <div>
-            <strong>{% if has_existing_resume %}Currículo já salvo{% else %}Um arquivo para começar{% endif %}</strong>
-            <small>{% if has_existing_resume %}{{ profile.resume_original_name }} · deixe sem arquivo novo para manter o atual{% else %}PDF ou DOCX · até 10 MB · processamento no ambiente local{% endif %}</small>
-          </div>
-          <span class="profile-upload-summary-badge">{% if has_existing_resume %}OPCIONAL{% else %}OBRIGATÓRIO{% endif %}</span>
-        </div>
-        <div class="field field-full">
-          <label for="resume">Currículo <span class="required-label">{% if has_existing_resume %}opcional{% else %}obrigatório{% endif %}</span></label>
-          <div class="upload-wrap">
-            <input id="resume" name="resume" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" {% if not has_existing_resume %}required{% endif %} class="upload-input" aria-describedby="resume-help resume-error" data-resume-input>
-            <label class="upload-dropzone" for="resume" data-dropzone>
-              <span class="upload-symbol" aria-hidden="true">↑</span>
-              <span class="upload-copy"><strong>Escolha um arquivo ou arraste até aqui</strong><small>PDF ou DOCX · máximo de 10 MB</small></span>
-              <span class="upload-action">Selecionar arquivo</span>
-            </label>
-            <div class="file-selected" data-file-selected hidden>
-              <span class="file-symbol" aria-hidden="true">▤</span><span class="file-name" data-file-name></span><span class="file-size" data-file-size></span>
-              <button class="file-remove" type="button" data-clear-file>Remover</button>
-            </div>
-          </div>
-          <small id="resume-help" class="field-help">{% if has_existing_resume %}Seu currículo atual será mantido. Selecione outro arquivo somente se quiser substituí-lo.{% else %}O currículo é obrigatório no primeiro cadastro e será processado localmente. O arquivo não será enviado ao GitHub.{% endif %}</small>
-          <span id="resume-error" class="field-error" role="alert" hidden></span>
-        </div>
-
-        <div class="profile-extraction-grid" aria-label="Informações que o JobMatch procura no currículo">
-          <div><span>01</span><strong>Experiências</strong><small>Funções e atividades</small></div>
-          <div><span>02</span><strong>Formação</strong><small>Cursos e escolaridade</small></div>
-          <div><span>03</span><strong>Competências</strong><small>Tecnologias e ferramentas</small></div>
-          <div><span>04</span><strong>Complementos</strong><small>Idiomas e certificações</small></div>
-        </div>
-        <div class="privacy-note profile-privacy-note" id="privacidade">
-          <span class="privacy-icon" aria-hidden="true">⌑</span>
-          <div><strong>Seu currículo continua sob seu controle</strong><p>O documento é armazenado e analisado localmente. Você confere o resultado antes de qualquer aprovação.</p></div>
-        </div>
-        <div class="step-actions step-actions-end"><button class="button-primary" type="button" data-step-next>Continuar para preferências <span aria-hidden="true">→</span></button></div>
-      </fieldset>
-
-      <fieldset class="profile-step-panel" data-step-panel="1">
-        <legend class="step-legend">02 · Preferências profissionais</legend>
-        <p class="step-intro">Defina o tipo de oportunidade que faz sentido para o seu próximo passo.</p>
-        <div class="form-grid">
-          <div class="field field-full">
-            <label for="career_goal">Objetivo profissional <span class="required-label">obrigatório</span></label>
-            <textarea id="career_goal" name="career_goal" rows="3" placeholder="Ex.: Desenvolvimento backend, infraestrutura, DevOps ou segurança da informação." required aria-describedby="career-goal-help">{{ profile.career_goal if profile else '' }}</textarea>
-            <small id="career-goal-help" class="field-help">Descreva áreas e funções de interesse.</small>
-            <div class="suggestion-row" aria-label="Sugestões de objetivo">
-              <button type="button" class="suggestion-chip" data-suggest="career_goal" data-value="Backend">Backend</button>
-              <button type="button" class="suggestion-chip" data-suggest="career_goal" data-value="Infraestrutura">Infraestrutura</button>
-              <button type="button" class="suggestion-chip" data-suggest="career_goal" data-value="DevOps">DevOps</button>
-              <button type="button" class="suggestion-chip" data-suggest="career_goal" data-value="Segurança da Informação">Segurança da Informação</button>
-            </div>
-            <span class="field-error" data-error-for="career_goal" role="alert" hidden></span>
-          </div>
-
-          <div class="field">
-            <label for="desired_level">Nível de interesse <span class="required-label">obrigatório</span></label>
-            <select id="desired_level" name="desired_level" required>
-              <option value="">Selecione</option>
-              {% for value, label in [('estagio','Estágio'),('trainee','Trainee'),('junior','Júnior'),('pleno','Pleno'),('senior','Sênior'),('indiferente','Sem preferência')] %}
-              <option value="{{ value }}" {% if profile and profile.desired_level == value %}selected{% endif %}>{{ label }}</option>
-              {% endfor %}
-            </select>
-          </div>
-
-          <div class="field">
-            <label for="work_mode">Modalidade de trabalho <span class="required-label">obrigatório</span></label>
-            <select id="work_mode" name="work_mode" required>
-              <option value="">Selecione</option>
-              {% for value, label in [('remoto','Remoto'),('hibrido','Híbrido'),('presencial','Presencial'),('indiferente','Sem preferência')] %}
-              <option value="{{ value }}" {% if profile and profile.work_mode == value %}selected{% endif %}>{{ label }}</option>
-              {% endfor %}
-            </select>
-          </div>
-
-          <div class="field">
-            <label for="locations">Localidades de interesse</label>
-            <input id="locations" name="locations" type="text" list="location-suggestions" placeholder="Ex.: Brasília - DF; remoto no Brasil" value="{{ profile.locations if profile else '' }}" aria-describedby="locations-help">
-            <datalist id="location-suggestions"><option value="Brasília - DF"></option><option value="Remoto no Brasil"></option><option value="São Paulo - SP"></option></datalist>
-            <small id="locations-help" class="field-help">Separe mais de uma localidade com ponto e vírgula.</small>
-            <div class="suggestion-row" aria-label="Sugestões de localidade">
-              <button type="button" class="suggestion-chip" data-suggest="locations" data-value="Brasília - DF">Brasília - DF</button>
-              <button type="button" class="suggestion-chip" data-suggest="locations" data-value="Remoto no Brasil">Remoto no Brasil</button>
-            </div>
-          </div>
-
-          <div class="field">
-            <label for="salary_min">Pretensão mínima (R$)</label>
-            <div class="input-prefix"><span aria-hidden="true">R$</span><input id="salary_min" name="salary_min" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="{{ profile.salary_min if profile and profile.salary_min is not none else '' }}" aria-describedby="salary-help"></div>
-            <small id="salary-help" class="field-help">Opcional. Use vírgula para separar os centavos.</small>
-          </div>
-
-          <div class="field field-full">
-            <label for="priorities">O que é importante para você?</label>
-            <textarea id="priorities" name="priorities" rows="3" placeholder="Ex.: aprendizado, ambiente colaborativo, tecnologias, crescimento ou faixa salarial." data-counter>{{ profile.priorities if profile else '' }}</textarea>
-            <small class="field-help counter-line"><span>Opcional</span><span><strong data-counter-value>0</strong> caracteres</span></small>
-          </div>
-        </div>
-        <div class="step-actions">
-          <button class="button-secondary" type="button" data-step-prev>Voltar</button>
-          <button class="button-primary" type="button" data-step-next>Continuar para GitHub <span aria-hidden="true">→</span></button>
-        </div>
-      </fieldset>
-
-      <fieldset class="profile-step-panel" data-step-panel="2">
-        <legend class="step-legend">03 · Evidências do GitHub</legend>
-        <p class="step-intro">Informe seu perfil público. O JobMatch consultará repositórios públicos pela API oficial, sem solicitar sua senha ou token.</p>
-        <div class="field field-full">
-          <label for="github_url">Perfil público do GitHub <span class="required-label">obrigatório</span></label>
-          <input id="github_url" name="github_url" type="url" placeholder="https://github.com/seu-usuario" value="{{ profile.github_url if profile else '' }}" required autocomplete="url" inputmode="url" aria-describedby="github-help github-error" data-github-profile>
-          <small id="github-help" class="field-help">Informe o endereço do perfil, não o link de um repositório específico.</small>
-          <span id="github-error" class="field-error" role="alert" hidden></span>
-        </div>
-        <div class="privacy-note">
-          <span class="privacy-icon" aria-hidden="true">↗</span>
-          <div><strong>O que será consultado</strong><p>Apenas informações públicas da conta e de repositórios públicos. A importação pode ser limitada por indisponibilidade ou limite de requisições da API do GitHub.</p></div>
-        </div>
-        <div class="draft-status-row">
-          <span class="draft-status" data-draft-status aria-live="polite">Rascunho local ainda não salvo.</span>
-          <button class="text-button" type="button" data-clear-draft>Limpar rascunho local</button>
-        </div>
-        <div class="step-actions">
-          <button class="button-secondary" type="button" data-step-prev>Voltar</button>
-          <button class="button-primary" type="submit">Salvar perfil <span aria-hidden="true">↗</span></button>
-        </div>
-      </fieldset>
-    </form>
-  </div>
-</section>
-
-{% if profile %}
-<section class="next-step-scene profile-next-step">
-  <div class="next-step-number">02</div>
-  <div class="next-step-copy">
-    <span class="mode-state">PRÓXIMA ETAPA DO PERFIL</span>
-    <h2>{% if profile.review_status == 'approved' %}Seu perfil está aprovado.{% elif profile.review_status == 'awaiting_review' %}Seu perfil está pronto para revisão.{% else %}Transforme seus dados em evidências.{% endif %}</h2>
-    <p>{% if profile.review_status == 'approved' %}Você pode atualizar o currículo ou gerar uma nova análise quando quiser.{% else %}Analise o currículo e os repositórios públicos. Depois, confira cada informação antes de aprovar.{% endif %}</p>
-  </div>
-  <div class="next-step-action profile-next-actions">
-    {% if profile.review_status == 'approved' %}<span class="status-pill status-success">✓ Perfil aprovado</span>
-    {% elif profile.review_status == 'awaiting_review' %}<a class="button-secondary button-inline" href="/profile/review">Continuar revisão ↗</a>{% endif %}
-    <form action="/profile/analyze" method="post" data-loading-form>
+      <p class="field-help">Você pode manter o arquivo atual ou selecionar uma versão atualizada.</p>
+    {% endif %}
+    <form action="/profile/upload" method="post" enctype="multipart/form-data" class="profile-flow-form" data-loading-form>
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <button class="button-primary" type="submit" data-loading-label="Analisando localmente…">Analisar currículo e GitHub <span aria-hidden="true">↗</span></button>
+      <div class="field field-full">
+        <label for="resume">Arquivo do currículo <span class="required-label">{% if has_existing_resume %}opcional{% else %}obrigatório{% endif %}</span></label>
+        <div class="upload-wrap">
+          <input id="resume" name="resume" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" {% if not has_existing_resume %}required{% endif %} class="upload-input">
+          <label class="upload-dropzone" for="resume">
+            <span class="upload-symbol" aria-hidden="true">↑</span>
+            <span class="upload-copy"><strong>Escolha um arquivo ou arraste até aqui</strong><small>PDF ou DOCX · máximo de 10 MB</small></span>
+            <span class="upload-action">Selecionar arquivo</span>
+          </label>
+        </div>
+        <small class="field-help">O documento será armazenado e analisado no ambiente local. Não será enviado ao GitHub.</small>
+      </div>
+      <div class="privacy-note">
+        <span class="privacy-icon" aria-hidden="true">⌑</span>
+        <div><strong>Seu currículo permanece sob seu controle</strong><p>Nenhuma informação será aprovada automaticamente. Você poderá revisar o resultado antes de concluir o perfil.</p></div>
+      </div>
+      <div class="profile-flow-actions">
+        <span class="profile-flow-hint">Formatos aceitos: PDF e DOCX</span>
+        <button class="button-primary" type="submit" data-loading-label="Salvando currículo…">Confirmar currículo e continuar <span aria-hidden="true">→</span></button>
+      </div>
     </form>
-  </div>
+
+  {% elif stage == 'github' %}
+    <div class="profile-flow-heading">
+      <span class="profile-flow-icon">02</span>
+      <div><span class="mode-state">SEGUNDA ETAPA · GITHUB</span><h2>Conecte seu GitHub</h2><p>Agora informe seu perfil público para analisarmos seus projetos e as tecnologias que aparecem neles.</p></div>
+    </div>
+    <div class="profile-confirmed-step"><span>✓</span><div><strong>Currículo recebido</strong><small>{{ profile.resume_original_name }}</small></div></div>
+    <form action="/profile/github" method="post" class="profile-flow-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field field-full">
+        <label for="github_url">Link do perfil do GitHub <span class="required-label">obrigatório</span></label>
+        <input id="github_url" name="github_url" type="url" placeholder="https://github.com/seu-usuario" value="{% if profile.github_url != 'https://github.com/pending' %}{{ profile.github_url }}{% endif %}" required autocomplete="url" inputmode="url">
+        <small class="field-help">Informe o perfil, não o link de um repositório. Não precisamos de senha ou token.</small>
+      </div>
+      <div class="privacy-note">
+        <span class="privacy-icon" aria-hidden="true">↗</span>
+        <div><strong>O que será analisado</strong><p>Repositórios públicos, linguagens principais, tópicos, descrições e informações públicas dos projetos. Repositórios privados não serão acessados.</p></div>
+      </div>
+      <div class="profile-flow-actions">
+        <form action="/profile/back" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="previous" value="upload"><button class="button-secondary" type="submit">Voltar</button></form>
+        <button class="button-primary" type="submit">Confirmar GitHub e continuar <span aria-hidden="true">→</span></button>
+      </div>
+    </form>
+
+  {% elif stage == 'preferences' %}
+    <div class="profile-flow-heading">
+      <span class="profile-flow-icon">03</span>
+      <div><span class="mode-state">TERCEIRA ETAPA · OBJETIVOS</span><h2>O que você está buscando?</h2><p>Use estas preferências para orientar a busca e a comparação com as oportunidades.</p></div>
+    </div>
+    <div class="profile-confirmed-step"><span>✓</span><div><strong>Currículo recebido</strong><small>{{ profile.resume_original_name }}</small></div><span>✓</span><div><strong>GitHub conectado</strong><small>{{ profile.github_url }}</small></div></div>
+    <form action="/profile/preferences" method="post" class="profile-flow-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-grid">
+        <div class="field field-full">
+          <label for="career_goal">Objetivo profissional <span class="required-label">obrigatório</span></label>
+          <textarea id="career_goal" name="career_goal" rows="3" required placeholder="Ex.: DevOps, infraestrutura, desenvolvimento backend ou segurança da informação.">{{ profile.career_goal if profile.career_goal not in ['', 'A definir'] else '' }}</textarea>
+          <small class="field-help">Você pode informar mais de uma área de interesse.</small>
+        </div>
+        <div class="field">
+          <label for="desired_level">Nível desejado <span class="required-label">obrigatório</span></label>
+          <select id="desired_level" name="desired_level" required>
+            {% for value, label in [('estagio','Estágio'),('trainee','Trainee'),('junior','Júnior'),('pleno','Pleno'),('senior','Sênior'),('indiferente','Sem preferência')] %}
+              <option value="{{ value }}" {% if profile.desired_level == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="work_mode">Modalidade <span class="required-label">obrigatório</span></label>
+          <select id="work_mode" name="work_mode" required>
+            {% for value, label in [('remoto','Remoto'),('hibrido','Híbrido'),('presencial','Presencial'),('indiferente','Sem preferência')] %}
+              <option value="{{ value }}" {% if profile.work_mode == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="locations">Cidade ou região de interesse</label>
+          <input id="locations" name="locations" type="text" placeholder="Ex.: Brasília - DF; remoto no Brasil" value="{{ profile.locations }}">
+          <small class="field-help">Separe mais de uma opção por ponto e vírgula.</small>
+        </div>
+        <div class="field">
+          <label for="salary_min">Pretensão salarial mínima (R$)</label>
+          <input id="salary_min" name="salary_min" type="text" inputmode="decimal" placeholder="Opcional" value="{{ profile.salary_min if profile.salary_min is not none else '' }}">
+        </div>
+        <div class="field field-full">
+          <label for="priorities">O que mais importa para você?</label>
+          <textarea id="priorities" name="priorities" rows="2" placeholder="Ex.: aprendizado, crescimento, ambiente colaborativo…">{{ profile.priorities }}</textarea>
+        </div>
+      </div>
+      <div class="profile-flow-actions">
+        <form action="/profile/back" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="previous" value="github"><button class="button-secondary" type="submit">Voltar</button></form>
+        <button class="button-primary" type="submit">Confirmar preferências <span aria-hidden="true">→</span></button>
+      </div>
+    </form>
+
+  {% else %}
+    <div class="profile-flow-heading">
+      <span class="profile-flow-icon">04</span>
+      <div><span class="mode-state">ÚLTIMA ETAPA · ANÁLISE</span><h2>Tudo pronto para analisar</h2><p>Confira o resumo. Ao continuar, o JobMatch vai analisar o currículo localmente e consultar os dados públicos do GitHub.</p></div>
+    </div>
+    <div class="profile-review-summary">
+      <div><span>CURRÍCULO</span><strong>{{ profile.resume_original_name }}</strong><small>Arquivo armazenado localmente</small></div>
+      <div><span>GITHUB</span><strong>{{ profile.github_url }}</strong><small>Somente perfil e repositórios públicos</small></div>
+      <div><span>OBJETIVO</span><strong>{{ profile.career_goal }}</strong><small>{{ profile.desired_level|title }} · {{ profile.work_mode|title }}</small></div>
+      <div><span>LOCALIDADE</span><strong>{{ profile.locations or 'Não definida' }}</strong><small>Preferência de busca</small></div>
+    </div>
+    <div class="privacy-note">
+      <span class="privacy-icon" aria-hidden="true">✓</span>
+      <div><strong>Você receberá um relatório ao final</strong><p>O relatório mostrará o que foi identificado no currículo, o que foi encontrado nos repositórios, limitações da análise e sugestões de melhoria. Você ainda poderá revisar e editar o perfil antes de aprová-lo.</p></div>
+    </div>
+    <div class="profile-flow-actions">
+      <form action="/profile/back" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="previous" value="preferences"><button class="button-secondary" type="submit">Voltar</button></form>
+      <form action="/profile/analyze" method="post" data-loading-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="button-primary" type="submit" data-loading-label="Analisando currículo e GitHub…">Analisar meu perfil <span aria-hidden="true">↗</span></button>
+      </form>
+    </div>
+  {% endif %}
 </section>
-{% endif %}
-<div class="profile-final-note"><span aria-hidden="true">✓</span><p><strong>Você decide o que será usado.</strong> A busca por oportunidades só avança depois que as informações importadas forem revisadas e aprovadas.</p></div>
+
+<p class="profile-flow-footnote">O JobMatch não inventa competências nem trata objetivos como experiência comprovada. A aprovação continua sendo sua.</p>
 {% endblock %}
