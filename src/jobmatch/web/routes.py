@@ -644,12 +644,17 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
         and profile_path.is_file()
     ):
         stored_criteria = db.scalars(
-            select(JobMatchResult.criterion_scores).where(
-                JobMatchResult.profile_id == profile.id
+            select(JobMatchResult.criterion_scores)
+            .join(JobPosting, JobMatchResult.job_posting_id == JobPosting.id)
+            .where(
+                JobMatchResult.profile_id == profile.id,
+                JobPosting.duplicate_of_id.is_(None),
             )
         ).all()
         has_outdated_matches = any(
-            int((criteria or {}).get("metadata", {}).get("version", 0)) < 3
+            int(
+                ((criteria or {}).get("metadata") or {}).get("version", 0)
+            ) < 3
             for criteria in stored_criteria
         )
         if has_outdated_matches:
