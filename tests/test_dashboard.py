@@ -399,7 +399,6 @@ def test_dashboard_live_overview_refreshes_search_and_availability_metrics() -> 
         session.add_all([profile, source])
         session.flush()
 
-        postings = []
         for index, status in enumerate(["active", "closed", "unknown"], start=1):
             posting = JobPosting(
                 source_id=source.id,
@@ -414,12 +413,17 @@ def test_dashboard_live_overview_refreshes_search_and_availability_metrics() -> 
             )
             session.add(posting)
             session.flush()
-            postings.append(posting)
             session.add(
                 JobMatchResult(
                     profile_id=profile.id,
                     job_posting_id=posting.id,
-                    score=Decimal("91") if index == 1 else Decimal("86") if index == 2 else Decimal("70"),
+                    score=(
+                        Decimal("91")
+                        if index == 1
+                        else Decimal("86")
+                        if index == 2
+                        else Decimal("70")
+                    ),
                     criterion_scores={},
                     requirements_met=["Python"],
                     requirements_missing=[],
