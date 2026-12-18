@@ -654,6 +654,62 @@
     });
   }
 
+  // Keep the dashboard counters and availability panel synchronized with background jobs.
+  let refreshDashboardOverview = null;
+  const dashboardLiveFragments = $("[data-dashboard-live-fragment]");
+  if (dashboardLiveFragments.length) {
+    const liveOverviewUrl = "/dashboard/live-overview";
+    let dashboardRefreshInFlight = false;
+
+    refreshDashboardOverview = async () => {
+      if (dashboardRefreshInFlight || document.visibilityState !== "visible") return;
+      dashboardRefreshInFlight = true;
+      try {
+        const response = await fetch(liveOverviewUrl, {
+          method: "GET",
+          credentials: "same-origin",
+          cache: "no-store",
+          headers: {
+            "Accept": "text/html",
+            "X-Requested-With": "XMLHttpRequest"
+          }
+        });
+        if (!response.ok) return;
+        const markup = await response.text();
+        const parsed = new DOMParser().parseFromString(markup, "text/html");
+
+        $("[data-dashboard-live-fragment]").forEach(currentFragment => {
+          if (!currentFragment.id || currentFragment.contains(document.activeElement)) return;
+          const freshFragment = parsed.getElementById(currentFragment.id);
+          if (!freshFragment) return;
+
+          if (currentFragment.dataset.liveSignature !== freshFragment.dataset.liveSignature) {
+            currentFragment.replaceWith(freshFragment);
+            return;
+          }
+
+          const currentTimestamp = $("[data-live-updated]", currentFragment);
+          const freshTimestamp = $("[data-live-updated]", freshFragment);
+          if (currentTimestamp && freshTimestamp) {
+            currentTimestamp.textContent = freshTimestamp.textContent;
+          }
+        });
+      } catch {
+        // Retain the last rendered dashboard values if a background refresh is unavailable.
+      } finally {
+        dashboardRefreshInFlight = false;
+      }
+    };
+
+    window.setInterval(() => {
+      void refreshDashboardOverview();
+    }, 60000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") void refreshDashboardOverview();
+    });
+    void refreshDashboardOverview();
+  }
+
   // Manage scheduled-search terms as removable chips while keeping the server payload newline-separated.
   // Save automatic-search preferences in place; never navigate or change scroll position.
   const automationForm = $("[data-automation-form]");
@@ -839,6 +895,7 @@
       showFeedback(payload.message, true);
       announce(payload.message);
       if (refreshAutomationHistory) void refreshAutomationHistory();
+      if (refreshDashboardOverview) void refreshDashboardOverview();
     } catch (error) {
       showFeedback(
         error instanceof Error ? error.message : "Falha de comunicação ao salvar a automação.",
