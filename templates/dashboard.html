@@ -600,17 +600,66 @@
       <button type="button" class="button-secondary" data-reset-match-filters>Limpar filtros</button>
     </div>
   {% else %}
-    <div class="empty-match-state">
-      <span class="empty-match-icon" aria-hidden="true">🔎</span>
-      <span class="section-kicker">SEUS MATCHES APARECERÃO AQUI</span>
-      <h3>Ainda não há oportunidades para comparar.</h3>
-      <p>Este espaço será preenchido depois que os conectores autorizados forem implementados e uma busca real for executada. Não há vagas de demonstração neste painel.</p>
-      <div class="empty-next-steps">
-        <span><b>01</b> Salve e aprove seu perfil.</span>
-        <span><b>02</b> Conclua a revisão das fontes.</span>
-        <span><b>03</b> Aguarde a pesquisa real.</span>
+    <div class="empty-match-state" role="status">
+      <div class="empty-match-icon" aria-hidden="true"><span>⌕</span></div>
+      <div class="empty-match-copy">
+        {% if search_batch %}
+          {% if search_batch.status == 'completed' %}
+            <span class="section-kicker">BUSCA UNIFICADA CONCLUÍDA</span>
+            <h3>Nenhuma compatibilidade nesta busca.</h3>
+            <p>A consulta “{{ search_batch.query_parameters.get('tag', 'selecionada') }}” recebeu {{ search_batch.records_received }} anúncio(s), mas nenhum foi associado a uma compatibilidade nesta execução.</p>
+          {% elif search_batch.status == 'partial' %}
+            <span class="section-kicker">BUSCA UNIFICADA PARCIAL</span>
+            <h3>Esta busca teve resultados parciais.</h3>
+            <p>{{ search_batch.successful_source_names|length }} de {{ search_batch.source_names|length }} fontes responderam. Não houve compatibilidades para exibir nesta consulta; confira o histórico ou tente outra busca.</p>
+          {% else %}
+            <span class="section-kicker">BUSCA UNIFICADA</span>
+            <h3>Esta busca não gerou compatibilidades.</h3>
+            <p>Nenhuma fonte concluiu a consulta “{{ search_batch.query_parameters.get('tag', 'selecionada') }}”. Os detalhes das falhas estão no aviso acima.</p>
+          {% endif %}
+        {% elif search_run %}
+          {% if search_run.status == 'completed' %}
+            <span class="section-kicker">BUSCA CONCLUÍDA</span>
+            <h3>Nenhuma compatibilidade nesta busca.</h3>
+            <p>A consulta “{{ search_run.query_parameters.get('tag', 'selecionada') }}” recebeu {{ search_run.records_received }} anúncio(s), mas não há compatibilidades associadas a esta execução.</p>
+          {% elif search_run.status == 'partial' %}
+            <span class="section-kicker">BUSCA PARCIAL</span>
+            <h3>Esta execução terminou parcialmente.</h3>
+            <p>A consulta “{{ search_run.query_parameters.get('tag', 'selecionada') }}” não gerou compatibilidades para exibir. Confira o status da fonte ou tente novamente.</p>
+          {% else %}
+            <span class="section-kicker">EXECUÇÃO {{ search_run.status|upper }}</span>
+            <h3>Não foi possível concluir esta busca.</h3>
+            <p>{{ search_run.error_message or 'A execução não retornou oportunidades compatíveis. Você pode consultar o painel geral ou iniciar uma nova busca.' }}</p>
+          {% endif %}
+        {% else %}
+          <span class="section-kicker">MATCHING · SEU PAINEL</span>
+          <h3>Ainda não há oportunidades para comparar.</h3>
+          {% if not profile_approved %}
+            <p>Aprove seu perfil profissional para que o JobMatch possa comparar os requisitos das vagas com suas experiências e tecnologias.</p>
+          {% elif not searchable_sources %}
+            <p>Seu perfil está aprovado. Revise e habilite uma fonte com adaptador para iniciar uma busca real e gerar compatibilidades.</p>
+          {% else %}
+            <p>Seu perfil está pronto. Inicie uma busca nas fontes habilitadas para comparar requisitos, evidências e pontos a desenvolver.</p>
+          {% endif %}
+        {% endif %}
+        <div class="empty-match-meta">
+          <span><strong>{{ total_postings }}</strong> vagas armazenadas</span>
+          <span><strong>{{ searchable_sources|length }}</strong> fontes disponíveis para busca</span>
+        </div>
       </div>
-      <a class="button-secondary" href="/sources">Conhecer fontes candidatas <span aria-hidden="true">↗</span></a>
+      <div class="empty-match-actions">
+        {% if search_run or search_batch %}
+          <a class="button-primary" href="/dashboard#matches">Ver todas as compatibilidades <span aria-hidden="true">↗</span></a>
+        {% endif %}
+        {% if not profile_approved %}
+          <a class="button-secondary" href="{% if profile_saved %}/profile/review{% else %}/{% endif %}">Revisar meu perfil <span aria-hidden="true">↗</span></a>
+        {% elif not searchable_sources %}
+          <a class="button-secondary" href="/sources">Revisar fontes <span aria-hidden="true">↗</span></a>
+        {% else %}
+          <a class="button-secondary" href="#manual-search">Fazer nova busca <span aria-hidden="true">↗</span></a>
+        {% endif %}
+        <a class="button-quiet" href="/sources">Gerenciar fontes</a>
+      </div>
     </div>
   {% endif %}
 </section>
