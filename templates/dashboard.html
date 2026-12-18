@@ -354,7 +354,7 @@
           name="action"
           value="enable"
           data-automation-enable
-          {% if not profile_approved or not jobicy_source_ready %}disabled{% endif %}
+          {% if not profile_approved or not automation_sources_ready %}disabled{% endif %}
         >{% if automation_settings.enabled %}Salvar termos e manter ativa{% else %}Ativar pesquisa automática ↗{% endif %}</button>
         <button
           class="button-secondary"
@@ -368,7 +368,7 @@
       </div>
       <div class="notice" data-automation-feedback role="status" aria-live="polite" hidden></div>
     </form>
-    <p class="automation-footnote">A automação roda enquanto o JobMatch estiver aberto. Ela não executa pesquisas se o perfil ou a fonte perderem aprovação. A primeira coleta automática não substitui a busca manual de teste.</p>
+    <p class="automation-footnote">A automação roda enquanto o JobMatch estiver aberto e consulta todas as fontes integradas que estiverem aprovadas e habilitadas. A primeira coleta automática não substitui a busca manual de teste.</p>
   </article>
 
   {% include "partials/dashboard_availability_live.html" %}
