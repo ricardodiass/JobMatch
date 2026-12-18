@@ -23,3 +23,6 @@ resume.*
 .vscode/
 .DS_Store
 Thumbs.db
+# Sensitive migration inputs and backups
+migration-input/
+migration-backups/
