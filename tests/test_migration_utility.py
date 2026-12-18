@@ -17,6 +17,7 @@ from scripts.migrate_sqlite_to_postgres import (
     _reject_symlinks,
     _sqlite_snapshot,
     _stage_private_files,
+    _upgrade_sqlite_snapshot,
     _validate_target_empty,
 )
 
@@ -263,3 +264,57 @@ def test_sqlite_timezone_values_are_normalized_to_utc() -> None:
 
     assert row["created_at"].tzinfo == UTC
     assert row["created_at"].hour == 12
+
+
+def test_legacy_schema_upgrade_operates_only_on_a_copy(tmp_path: Path) -> None:
+    source_path = tmp_path / "legacy.sqlite"
+    source_engine = create_engine(f"sqlite:///{source_path}")
+    Base.metadata.create_all(source_engine)
+    with Session(source_engine) as session:
+        session.add(
+            Profile(
+                github_url="https://github.com/example",
+                career_goal="DevOps",
+                desired_level="junior",
+                work_mode="remoto",
+                locations="Brasil",
+                priorities="Linux",
+                resume_original_name="cv.pdf",
+                resume_stored_name="cv.pdf",
+                review_status="approved",
+            )
+        )
+        session.commit()
+    source_engine.dispose()
+
+    project_root = Path(__file__).resolve().parents[1]
+    staging_engine = _upgrade_sqlite_snapshot(
+        source_path,
+        project_root=project_root,
+    )
+    try:
+        with staging_engine.connect() as connection:
+            version = connection.exec_driver_sql(
+                "SELECT version_num FROM alembic_version"
+            ).scalar_one()
+            profile_count = connection.exec_driver_sql(
+                "SELECT COUNT(*) FROM profiles"
+            ).scalar_one()
+        assert version
+        assert profile_count == 1
+    finally:
+        staging_engine.dispose()
+
+    original_engine = create_engine(f"sqlite:///{source_path}")
+    try:
+        with original_engine.connect() as connection:
+            tables = set(connection.exec_driver_sql(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            ).scalars())
+            profile_count = connection.exec_driver_sql(
+                "SELECT COUNT(*) FROM profiles"
+            ).scalar_one()
+        assert "alembic_version" not in tables
+        assert profile_count == 1
+    finally:
+        original_engine.dispose()
