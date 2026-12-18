@@ -489,6 +489,7 @@
                 </span>
               {% endif %}
               {% if item.posting.published_at %}<span><i aria-hidden="true">◷</i>Publicado em {{ item.posting.published_at.strftime('%d/%m/%Y') }}</span>{% endif %}
+              <span class="match-age-indicator">{{ item.discovery_label }}</span>
               <span class="match-age-indicator">{{ item.age_label }}</span>
               <span title="Última vez em que o anúncio foi recebido da fonte">
                 Última aparição: {{ item.posting.last_seen_at.strftime('%d/%m/%Y') }}
