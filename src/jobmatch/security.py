@@ -76,9 +76,13 @@ class SecurityMiddleware:
                 return
 
         cookie_token = request.cookies.get(CSRF_COOKIE_NAME, "")
-        csrf_token = cookie_token or self._new_csrf_token()
+        cookie_is_valid = self._valid_csrf_token(cookie_token)
+        # A container restart may rotate the development signing key while the
+        # browser still holds a cookie from the previous process. Refresh that
+        # cookie on a safe page request so the rendered form and cookie agree.
+        csrf_token = cookie_token if cookie_is_valid else self._new_csrf_token()
         scope.setdefault("state", {})["csrf_token"] = csrf_token
-        set_cookie = not cookie_token
+        set_cookie = not cookie_is_valid
 
         replay_receive = receive
         if request.method.upper() in UNSAFE_METHODS:
@@ -147,7 +151,7 @@ class SecurityMiddleware:
                 form_token = request.headers.get("x-csrf-token", "")
 
             if (
-                not self._valid_csrf_token(cookie_token)
+                not cookie_is_valid
                 or not form_token
                 or not secrets.compare_digest(cookie_token, form_token)
             ):

@@ -16,6 +16,7 @@ def test_local_compose_uses_postgres_and_binds_app_to_loopback() -> None:
 
     assert app["environment"]["APP_ENV"] == "development"
     assert app["environment"]["DATABASE_URL"].startswith("postgresql+psycopg://")
+    assert app["environment"]["CSRF_SECRET_KEY"] == "${CSRF_SECRET_KEY:-}"
     assert app["ports"] == ["127.0.0.1:8000:8000"]
     assert app["depends_on"]["db"]["condition"] == "service_healthy"
     assert app["read_only"] is True
@@ -57,7 +58,7 @@ def test_environment_templates_contain_only_placeholders() -> None:
     assert "POSTGRES_PASSWORD=replace-with-" in development
     assert "AUTH_PASSWORD=replace-with-" in production
     assert "CSRF_SECRET_KEY=replace-with-" in production
-    assert "CSRF_SECRET_KEY=" not in development
+    assert "CSRF_SECRET_KEY=replace-with-" in development
 
 
 def test_dockerignore_excludes_real_environment_files() -> None:
