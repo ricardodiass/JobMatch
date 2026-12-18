@@ -274,7 +274,7 @@ def test_dashboard_offers_all_approved_sources_option() -> None:
                     compliance_status=(
                         "pending_robots_review" if name == "Jobicy" else "approved"
                     ),
-                    enabled=name == "Remote OK",
+                    enabled=name != "Jobicy",
                 )
             )
         session.commit()
