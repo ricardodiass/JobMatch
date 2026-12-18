@@ -81,6 +81,7 @@ def _sqlite_snapshot(source: Path, destination: Path) -> None:
             integrity = backup_connection.execute("PRAGMA integrity_check").fetchone()
             if not integrity or integrity[0] != "ok":
                 raise MigrationError("A verificação de integridade do SQLite falhou.")
+    destination.chmod(0o600)
 
 
 def _alembic_config(project_root: Path, database_url: str) -> Config:
