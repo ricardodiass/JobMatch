@@ -69,6 +69,8 @@ def recalculate_profile_matches(
 
     for posting in postings:
         job_data = {
+            "title": posting.title,
+            "description": posting.description,
             "technologies": posting.technologies,
             "activities": posting.activities,
             "level": posting.level,
