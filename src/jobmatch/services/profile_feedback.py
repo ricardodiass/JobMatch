@@ -22,11 +22,32 @@ def build_profile_feedback(profile: dict[str, Any]) -> dict[str, Any]:
     education = _text_items(profile.get("education"))
     certifications = _text_items(profile.get("certifications"))
     languages = _text_items(profile.get("languages"))
-    skill_names = [
-        str(item.get("name") or "").strip()
-        for item in skills
-        if isinstance(item, dict) and str(item.get("name") or "").strip()
-    ]
+    resume_skill_names: set[str] = set()
+    github_skill_names: set[str] = set()
+    for item in skills:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("name") or "").strip()
+        if not name:
+            continue
+        evidence = item.get("evidence") or []
+        curriculum_evidence = any(
+            isinstance(record, dict) and record.get("source") == "curriculum"
+            for record in evidence
+        )
+        github_evidence = any(
+            isinstance(record, dict) and record.get("source") != "curriculum"
+            for record in evidence
+        )
+        if curriculum_evidence or (not evidence and item.get("classification") == "declarada"):
+            resume_skill_names.add(name)
+        if github_evidence or (
+            not evidence
+            and str(item.get("classification") or "").startswith(
+                ("comprovada", "referenciada_em_projeto")
+            )
+        ):
+            github_skill_names.add(name)
     text_characters = int(resume_source.get("text_characters") or 0)
 
     resume_feedback: list[str] = []
@@ -47,9 +68,9 @@ def build_profile_feedback(profile: dict[str, Any]) -> dict[str, Any]:
         resume_feedback.append(
             "Não foi identificada uma seção clara de formação acadêmica."
         )
-    if skill_names:
+    if resume_skill_names:
         resume_feedback.append(
-            f"Foram reconhecidas {len(skill_names)} competência(s) do vocabulário técnico do JobMatch."
+            f"Foram reconhecidas {len(resume_skill_names)} competência(s) mencionada(s) no currículo."
         )
     else:
         resume_feedback.append(
@@ -75,7 +96,7 @@ def build_profile_feedback(profile: dict[str, Any]) -> dict[str, Any]:
             "envie uma versão com texto selecionável ou DOCX."
         )
 
-    core_resume_data = bool(experience or education or skill_names)
+    core_resume_data = bool(experience or education or resume_skill_names)
     resume_status = (
         "good"
         if text_characters >= 200 and core_resume_data
@@ -96,17 +117,7 @@ def build_profile_feedback(profile: dict[str, Any]) -> dict[str, Any]:
         if isinstance(item, dict)
         for topic in _text_items(item.get("topics"))
     )
-    github_evidence_skills = sorted(
-        {
-            str(item.get("name") or "").strip()
-            for item in skills
-            if isinstance(item, dict)
-            and str(item.get("classification") or "").startswith(
-                ("comprovada", "referenciada_em_projeto")
-            )
-        }
-        - {""}
-    )
+    github_evidence_skills = sorted(github_skill_names)
     public_repositories = int(github_source.get("public_repositories_count") or 0)
     imported_repositories = int(
         github_source.get("repositories_imported", len(repositories)) or 0
@@ -171,8 +182,8 @@ def build_profile_feedback(profile: dict[str, Any]) -> dict[str, Any]:
             "education_count": len(education),
             "certification_count": len(certifications),
             "language_count": len(languages),
-            "skill_count": len(skill_names),
-            "skills": skill_names,
+            "skill_count": len(resume_skill_names),
+            "skills": sorted(resume_skill_names),
             "has_email": bool((profile.get("personal") or {}).get("email")),
             "has_phone": bool((profile.get("personal") or {}).get("phone")),
             "feedback": resume_feedback,
