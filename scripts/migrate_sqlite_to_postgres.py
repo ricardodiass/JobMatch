@@ -128,6 +128,40 @@ def _target_schema(
         raise MigrationError("O destino precisa ser PostgreSQL usando Psycopg.")
     engine = create_engine(database_url, pool_pre_ping=True)
     try:
+        # Refuse an already-used destination before Alembic can change its schema.
+        with engine.connect() as connection:
+            existing_tables = set(
+                connection.execute(
+                    text(
+                        "SELECT tablename FROM pg_tables "
+                        "WHERE schemaname = current_schema()"
+                    )
+                ).scalars()
+            )
+            known_tables = set(Base.metadata.tables) | {"alembic_version"}
+            unexpected = existing_tables - known_tables
+            if unexpected:
+                raise MigrationError(
+                    "O PostgreSQL contém tabelas fora do schema JobMatch: "
+                    + ", ".join(sorted(unexpected))
+                )
+            for table_name in existing_tables & set(Base.metadata.tables):
+                if table_name in SAFE_PRESEEDED_TABLES:
+                    continue
+                table = Base.metadata.tables[table_name]
+                if _row_count(connection, table):
+                    raise MigrationError(
+                        f"O PostgreSQL já contém dados de usuário em {table_name}; "
+                        "a migração não alterou o schema."
+                    )
+            for table_name, maximum in (("job_sources", 100), ("automation_settings", 1)):
+                if table_name in existing_tables:
+                    table = Base.metadata.tables[table_name]
+                    if _row_count(connection, table) > maximum:
+                        raise MigrationError(
+                            f"O PostgreSQL contém registros inesperados em {table_name}."
+                        )
+
         command.upgrade(_alembic_config(project_root, database_url), "head")
         with engine.connect() as connection:
             tables = set(connection.execute(
