@@ -31,9 +31,9 @@
     </div>
 
     <div class="availability-status-summary" aria-label="Situação atual das vagas da Jobicy">
-      <div><strong>{{ availability_status_counts.active }}</strong><span>Ativas</span></div>
-      <div><strong>{{ availability_status_counts.closed }}</strong><span>Encerradas</span></div>
-      <div><strong>{{ availability_status_counts.unknown }}</strong><span>Sem confirmação</span></div>
+      <div><strong data-availability-status="active">{{ availability_status_counts.active }}</strong><span>Ativas</span></div>
+      <div><strong data-availability-status="closed">{{ availability_status_counts.closed }}</strong><span>Encerradas</span></div>
+      <div><strong data-availability-status="unknown">{{ availability_status_counts.unknown }}</strong><span>Sem confirmação</span></div>
     </div>
     <p class="availability-status-note">
       {% if availability_status_counts.total %}
