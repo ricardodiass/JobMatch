@@ -604,6 +604,14 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     collectable_sources = live_context["collectable_sources"]
     searchable_sources = live_context["searchable_sources"]
     total_postings = live_context["total_postings"]
+    scheduled_runs = _recent_unique_scheduled_runs(db)
+    recent_search_batches = db.scalars(
+        select(SearchBatch).order_by(SearchBatch.created_at.desc()).limit(6)
+    ).all()
+    availability_run = None
+    availability_run_id = request.query_params.get("availability_run_id", "")
+    if availability_run_id.isdigit():
+        availability_run = db.get(AvailabilityCheckRun, int(availability_run_id))
 
     search_run = None
     search_run_id = request.query_params.get("search_run_id", "")
