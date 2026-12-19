@@ -83,7 +83,8 @@ Não faz chamadas à internet. Recusa perfil ausente ou não aprovado, calcula a
 - `Profile`: perfil local e estado de revisão/aprovação.
 - `JobSource`: método, URLs de documentação/termos/robots, risco, revisão e habilitação.
 - `JobPosting`: anúncio normalizado, data de publicação, links, status e metadados públicos.
-- `SearchRun`: origem manual/agendada, contagens, estado e erros da execução.
+- `SearchRun`: origem manual/agendada, contagens, estado, erros, IDs exatos dos anúncios recebidos, completude da coleta e IDs não reencontrados em uma execução completa com os mesmos filtros.
+- A ausência é exibida apenas como “não reencontrada nesta busca”; coletas parciais não geram ausência e nenhum anúncio é encerrado automaticamente.
 - `AutomationSettings`: ativação, termos de busca, horário do último ciclo e resumo de resultado.
 - `JobMatchResult`: nota, critérios, requisitos atendidos/faltantes e explicação.
 - `JobApplication`: acompanhamento privado de uma oportunidade por perfil, com status, data da candidatura e observações locais.
