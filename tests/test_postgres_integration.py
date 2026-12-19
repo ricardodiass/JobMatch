@@ -26,7 +26,13 @@ def test_postgres_migrations_create_indexes_and_cursor_columns() -> None:
     try:
         inspector = inspect(engine)
         tables = set(inspector.get_table_names())
-        assert {"job_sources", "job_postings", "search_runs", "job_match_results", "job_match_snapshots"} <= tables
+        assert {
+            "job_sources",
+            "job_postings",
+            "search_runs",
+            "job_match_results",
+            "job_match_snapshots",
+        } <= tables
 
         columns = {column["name"] for column in inspector.get_columns("search_runs")}
         assert {
