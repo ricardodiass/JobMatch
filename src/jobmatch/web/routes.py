@@ -1,5 +1,6 @@
 """Profile intake, import and review routes for the local web interface."""
 
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -1142,6 +1143,41 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
                 }
             )
 
+    development_skills = []
+    if profile is not None and profile.review_status == "approved":
+        development_rows = db.execute(
+            select(JobMatchResult, JobPosting)
+            .join(JobPosting, JobMatchResult.job_posting_id == JobPosting.id)
+            .where(
+                JobMatchResult.profile_id == profile.id,
+                JobMatchResult.score >= 60,
+                JobPosting.duplicate_of_id.is_(None),
+                JobPosting.availability_status.in_(["active", "unknown"]),
+            )
+            .order_by(JobMatchResult.score.desc(), JobPosting.first_seen_at.desc())
+            .limit(20)
+        ).all()
+        skill_frequency: Counter[str] = Counter()
+        for result, _posting in development_rows:
+            coverage = float(
+                ((result.criterion_scores or {}).get("metadata") or {}).get(
+                    "data_coverage", 0
+                )
+            )
+            if coverage < 40:
+                continue
+            skill_frequency.update(
+                {
+                    str(skill).strip()
+                    for skill in result.requirements_missing or []
+                    if str(skill).strip()
+                }
+            )
+        development_skills = [
+            {"skill": skill, "vacancy_count": count}
+            for skill, count in skill_frequency.most_common(5)
+        ]
+
     latest_run = db.scalar(
         select(SearchRun).order_by(SearchRun.created_at.desc()).limit(1)
     )
@@ -1151,6 +1187,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
         context={
             **live_context,
             "match_rows": match_rows,
+            "development_skills": development_skills,
             "dashboard_page": (
                 dashboard_page
                 if profile is not None and profile.review_status == "approved"
