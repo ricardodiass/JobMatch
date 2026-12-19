@@ -369,6 +369,7 @@ class JobApplication(Base):
         UniqueConstraint("profile_id", "job_posting_id", name="uq_application_profile_posting"),
         Index("ix_job_applications_status", "status"),
         Index("ix_job_applications_updated_at", "updated_at"),
+        Index("ix_job_applications_priority", "priority"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -381,6 +382,7 @@ class JobApplication(Base):
         nullable=False,
     )
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="interested")
+    priority: Mapped[str] = mapped_column(String(20), nullable=False, default="normal")
     notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
     applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     status_changed_at: Mapped[datetime] = mapped_column(
