@@ -1114,7 +1114,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
         elif dashboard_sort == "published":
             ordering = (JobPosting.published_at.desc().nullslast(), JobPosting.last_seen_at.desc())
         else:
-            ordering = (JobPosting.last_seen_at.desc(), JobPosting.published_at.desc().nullslast())
+            ordering = (JobPosting.first_seen_at.desc(), JobPosting.published_at.desc().nullslast())
         rows = db.execute(
             match_query.order_by(*ordering)
             .offset((dashboard_page - 1) * dashboard_page_size)
