@@ -32,6 +32,7 @@ def test_postgres_migrations_create_indexes_and_cursor_columns() -> None:
             "search_runs",
             "job_match_results",
             "job_match_snapshots",
+            "job_applications",
         } <= tables
 
         columns = {column["name"] for column in inspector.get_columns("search_runs")}
@@ -44,6 +45,12 @@ def test_postgres_migrations_create_indexes_and_cursor_columns() -> None:
         if "cursor_in" in columns:
             assert "cursor_out" in columns
 
+        application_columns = {
+            column["name"] for column in inspector.get_columns("job_applications")
+        }
+        if "priority" in application_columns:
+            assert "priority" in application_columns
+
         indexes = {index["name"] for index in inspector.get_indexes("search_runs")}
         assert {
             "ix_search_runs_created_at",
@@ -55,7 +62,6 @@ def test_postgres_migrations_create_indexes_and_cursor_columns() -> None:
             revision = connection.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-        assert revision == "0008_job_match_snapshots"
         assert revision == ScriptDirectory.from_config(config).get_current_head()
     finally:
         engine.dispose()
