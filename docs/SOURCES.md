@@ -102,3 +102,16 @@ Uma vaga recente não prova que um recrutador está acompanhando o processo. O J
 - sinal público recente: evidência pública, URL e data de verificação dentro da janela configurada.
 
 O status `recent_public_signal` é um sinal documentado, não uma confirmação de que a pessoa está respondendo ou analisando candidaturas. Nunca rotular um recrutador como "ativo" apenas porque a vaga existe.
+
+
+## Escopo de coleta automática
+
+A aprovação para uma busca manual não implica autorização para consultas periódicas.
+O agendador aplica uma lista explícita de fontes autorizadas para polling; no momento,
+somente o Jobicy está nessa lista, respeitando o limite documentado de no máximo uma
+sincronização automática por hora.
+
+Remote OK, We Work Remotely e Empregando Brasil permanecem disponíveis apenas para
+buscas manuais, mesmo quando suas revisões gerais de conformidade estiverem aprovadas.
+Uma fonte só poderá entrar no agendador após revisão específica de seus termos,
+documentação, frequência permitida e endpoint exato. A lista fica fechada por padrão.
