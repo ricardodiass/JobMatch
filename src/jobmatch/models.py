@@ -256,6 +256,8 @@ class SearchRun(Base):
     posting_ids: Mapped[list[int]] = mapped_column(JSON, nullable=False, default=list)
     not_seen_posting_ids: Mapped[list[int]] = mapped_column(JSON, nullable=False, default=list)
     collection_complete: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    cursor_in: Mapped[str | None] = mapped_column(Text, nullable=True)
+    cursor_out: Mapped[str | None] = mapped_column(Text, nullable=True)
     records_received: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     postings_created: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     postings_updated: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
