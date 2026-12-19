@@ -6,6 +6,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
 from fastapi.staticfiles import StaticFiles
 from starlette.requests import Request
 
@@ -49,6 +50,30 @@ app.add_middleware(SecurityMiddleware, settings=settings)
 def health() -> dict[str, str]:
     """Simple health check for local development and automated tests."""
     return {"status": "ok", "application": "JobMatch"}
+
+
+@app.get("/ready", response_class=JSONResponse)
+def readiness() -> JSONResponse:
+    """Check database connectivity and the presence of the Alembic version table."""
+    from jobmatch.database import engine
+
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+            revision = connection.execute(
+                text("SELECT version_num FROM alembic_version LIMIT 1")
+            ).scalar_one_or_none()
+        if not revision:
+            raise RuntimeError("Nenhuma revisão Alembic aplicada.")
+    except Exception:
+        return JSONResponse(
+            status_code=503,
+            content={"status": "not_ready", "database": "unavailable_or_unmigrated"},
+        )
+    return JSONResponse(
+        status_code=200,
+        content={"status": "ready", "database": "ok", "migration": revision},
+    )
 
 
 @app.exception_handler(404)
