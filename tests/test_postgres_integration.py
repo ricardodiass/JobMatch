@@ -1,4 +1,5 @@
 """Integration checks against a real PostgreSQL service in CI."""
+# ruff: noqa: I001
 
 import os
 from pathlib import Path
