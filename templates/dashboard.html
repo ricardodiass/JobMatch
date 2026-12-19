@@ -453,6 +453,7 @@
               <div class="match-title-block">
                 <div class="match-role-line">
                   <h3>{{ item.posting.title }}</h3>
+                  {% if item.not_seen_in_selected_run %}<span class="muted-signal">Não reencontrada nesta busca completa com os mesmos filtros. Isso não confirma encerramento.</span>{% endif %}
                   {% if score_value >= 90 %}<span class="hot-match">🔥 Match em destaque</span>{% endif %}
                 </div>
                 <p class="match-company">{{ item.posting.company_name }}</p>

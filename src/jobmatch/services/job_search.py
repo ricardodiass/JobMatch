@@ -119,6 +119,26 @@ def run_manual_search(
         "source_name": source.name,
         "max_pages": max_pages,
     }
+    previous_runs = session.scalars(
+        select(SearchRun)
+        .where(
+            SearchRun.source_id == source.id,
+            SearchRun.triggered_by == triggered_by,
+            SearchRun.status == "completed",
+            SearchRun.collection_complete.is_(True),
+        )
+        .order_by(SearchRun.created_at.desc())
+        .limit(30)
+    ).all()
+    previous_complete_run = next(
+        (
+            previous
+            for previous in previous_runs
+            if previous.query_parameters == query_parameters
+        ),
+        None,
+    )
+
     run = SearchRun(
         source_id=source.id,
         triggered_by=triggered_by,
@@ -153,6 +173,7 @@ def run_manual_search(
         created_count = 0
         updated_count = 0
         duplicate_count = 0
+        posting_ids: set[int] = set()
         for vacancy in vacancies:
             result = upsert_vacancy(session, source, vacancy, now=current_time)
             if result.created:
@@ -169,6 +190,7 @@ def run_manual_search(
                         "A vaga principal de um anúncio duplicado não foi encontrada."
                     )
 
+            posting_ids.add(canonical_posting.id)
             match_data = score_job(
                 profile_data,
                 _posting_match_data(canonical_posting),
@@ -186,6 +208,12 @@ def run_manual_search(
         if stored_run is None:
             raise RuntimeError("O registro da execução de busca desapareceu.")
         stored_run.status = "partial" if collection_is_partial else "completed"
+        stored_run.posting_ids = sorted(posting_ids)
+        stored_run.collection_complete = not collection_is_partial
+        if not collection_is_partial and previous_complete_run is not None:
+            stored_run.not_seen_posting_ids = sorted(
+                set(previous_complete_run.posting_ids or []) - posting_ids
+            )
         if collection_is_partial:
             stored_run.error_message = (
                 "Coleta parcial: limite de páginas atingido; os anúncios recebidos "

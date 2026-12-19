@@ -1091,11 +1091,17 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             else:
                 match_query = match_query.where(JobPosting.id == -1)
         elif search_run is not None and search_run.status in {"completed", "partial"}:
-            match_query = match_query.where(
-                JobPosting.source_id == search_run.source_id,
-                JobPosting.last_seen_at >= search_run.started_at,
-                JobPosting.last_seen_at <= search_run.finished_at,
-            )
+            if search_run.posting_ids or search_run.collection_complete:
+                visible_ids = set(search_run.posting_ids or [])
+                visible_ids.update(search_run.not_seen_posting_ids or [])
+                match_query = match_query.where(JobPosting.id.in_(visible_ids))
+            else:
+                # Older runs use the original time-window membership fallback.
+                match_query = match_query.where(
+                    JobPosting.source_id == search_run.source_id,
+                    JobPosting.last_seen_at >= search_run.started_at,
+                    JobPosting.last_seen_at <= search_run.finished_at,
+                )
         dashboard_sort = request.query_params.get("sort", "recent")
         if dashboard_sort not in {"recent", "score", "published"}:
             dashboard_sort = "recent"
@@ -1128,6 +1134,10 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
                     "posting": posting,
                     "source": source,
                     "application": applications_by_posting.get(posting.id),
+                    "not_seen_in_selected_run": (
+                        search_run is not None
+                        and posting.id in set(search_run.not_seen_posting_ids or [])
+                    ),
                     **_posting_freshness_metadata(posting, now=current_time),
                 }
             )
