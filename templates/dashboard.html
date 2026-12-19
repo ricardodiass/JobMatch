@@ -27,6 +27,23 @@
 
 {% include "partials/dashboard_kpis_live.html" %}
 
+{% if development_skills %}
+  <section class="development-plan" aria-labelledby="development-plan-title">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">PLANO DE EVOLUÇÃO</span>
+        <h2 id="development-plan-title">Competências que aparecem nas vagas-alvo</h2>
+        <p>Competências ausentes com maior frequência nas 20 oportunidades compatíveis mais bem avaliadas. São sugestões de estudo, não requisitos universais.</p>
+      </div>
+    </div>
+    <div class="skill-tags">
+      {% for item in development_skills %}
+        <span class="skill-tag skill-missing">{{ item.skill }} · {{ item.vacancy_count }} vaga(s)</span>
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}
+
 {% if request.query_params.get('recalculated') %}
   <div class="notice success" role="status">{{ request.query_params.get('recalculated') }} compatibilidade(s) recalculada(s) com o perfil aprovado.</div>
 {% endif %}
