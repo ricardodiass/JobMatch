@@ -44,6 +44,8 @@ def test_alembic_creates_current_jobmatch_schema(tmp_path: Path) -> None:
             "posting_ids",
             "not_seen_posting_ids",
             "collection_complete",
+            "cursor_in",
+            "cursor_out",
         }.issubset(search_run_columns)
         automation_columns = {
             column["name"]
