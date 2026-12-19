@@ -173,6 +173,60 @@ def test_scheduled_cycle_runs_terms_and_respects_one_hour_interval(
     assert len(calls) == 4
 
 
+def test_scheduled_search_resumes_saved_jobicy_cursor(
+    automation_session_factory,
+    tmp_path: Path,
+) -> None:
+    from jobmatch.models import SearchRun
+
+    with automation_session_factory() as session:
+        seed_ready_automation(session)
+        source = session.scalar(select(JobSource).where(JobSource.name == "Jobicy"))
+        assert source is not None
+        session.add(
+            SearchRun(
+                source_id=source.id,
+                triggered_by="scheduled",
+                status="partial",
+                query_parameters={
+                    "tag": "python",
+                    "order": "match",
+                    "source_name": "Jobicy",
+                    "max_pages": 2,
+                },
+                cursor_out="opaque-page-3",
+            )
+        )
+        session.commit()
+
+    profile_path = tmp_path / "profile.yaml"
+    profile_path.write_text("profile_status: approved\n", encoding="utf-8")
+    calls = []
+
+    def fake_runner(session, **kwargs):
+        calls.append(kwargs)
+        return SimpleNamespace(
+            status="completed",
+            records_received=0,
+            postings_created=0,
+            postings_updated=0,
+        )
+
+    result = run_scheduled_search_cycle(
+        session_factory=automation_session_factory,
+        profile_path=profile_path,
+        now=NOW + timedelta(hours=2),
+        search_runner=fake_runner,
+        sleeper=lambda _delay: None,
+    )
+
+    assert result == "completed"
+    python_call = next(call for call in calls if call["filters"]["tag"] == "python")
+    devops_call = next(call for call in calls if call["filters"]["tag"] == "devops")
+    assert python_call["start_cursor"] == "opaque-page-3"
+    assert "start_cursor" not in devops_call
+
+
 def test_automatic_search_does_nothing_when_disabled(
     automation_session_factory,
     tmp_path: Path,
