@@ -7,6 +7,12 @@ from sqlalchemy.orm import Session
 
 from jobmatch.models import JobApplication, JobPosting
 
+APPLICATION_PRIORITIES = {
+    "high": "Alta",
+    "normal": "Normal",
+    "low": "Baixa",
+}
+
 APPLICATION_STATUSES = {
     "interested": "Interessado",
     "preparing": "Preparando candidatura",
@@ -26,8 +32,11 @@ def save_application(
     profile_id: int,
     posting_id: int,
     now: datetime | None = None,
+    priority: str = "normal",
 ) -> tuple[JobApplication, bool]:
     """Save a vacancy for follow-up without downgrading an existing application."""
+    if priority not in APPLICATION_PRIORITIES:
+        raise ValueError("Selecione uma prioridade válida para a candidatura.")
     current_time = now or datetime.now(UTC)
     existing = session.scalar(
         select(JobApplication).where(
@@ -56,6 +65,7 @@ def save_application(
         profile_id=profile_id,
         job_posting_id=posting_id,
         status="interested",
+        priority=priority,
         notes="",
         status_changed_at=current_time,
     )
@@ -71,11 +81,14 @@ def update_application(
     profile_id: int,
     status: str,
     notes: str,
+    priority: str | None = None,
     now: datetime | None = None,
 ) -> JobApplication:
     """Update a user's own application state and notes with strict validation."""
     if status not in APPLICATION_STATUSES:
         raise ValueError("Selecione um status válido para a candidatura.")
+    if priority is not None and priority not in APPLICATION_PRIORITIES:
+        raise ValueError("Selecione uma prioridade válida para a candidatura.")
     clean_notes = notes.strip()
     if len(clean_notes) > MAX_APPLICATION_NOTES_LENGTH:
         raise ValueError(
@@ -96,6 +109,8 @@ def update_application(
         application.status = status
         application.status_changed_at = current_time
     application.notes = clean_notes
+    if priority is not None:
+        application.priority = priority
     if status in _APPLIED_STATUSES and application.applied_at is None:
         application.applied_at = current_time
     session.flush()
