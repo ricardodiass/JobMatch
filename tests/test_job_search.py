@@ -140,6 +140,9 @@ def test_manual_search_persists_vacancies_and_matches(
     assert run.records_received == 1
     assert run.postings_created == 1
     assert run.postings_updated == 0
+    assert run.collection_complete is True
+    assert len(run.posting_ids) == 1
+    assert run.not_seen_posting_ids == []
     assert captured["filters"]["tag"] == "python"
     assert captured["source"]["base_url"] == "https://jobicy.com/api/jobs"
     posting = search_session.scalar(select(JobPosting))
