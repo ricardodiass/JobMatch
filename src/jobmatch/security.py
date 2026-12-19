@@ -65,7 +65,7 @@ class SecurityMiddleware:
         request = Request(scope, receive)
         path = request.url.path
 
-        if self.production and path != "/health" and not path.startswith("/static/"):
+        if self.production and path not in {"/health", "/ready"} and not path.startswith("/static/"):
             if not self._valid_basic_auth(request):
                 response = PlainTextResponse(
                     "Autenticação necessária.",
@@ -162,14 +162,31 @@ class SecurityMiddleware:
                 return
 
         async def send_with_cookie(message: dict[str, Any]) -> None:
-            if message["type"] == "http.response.start" and set_cookie:
-                cookie_value = (
-                    f"{CSRF_COOKIE_NAME}={csrf_token}; Path=/; Max-Age=86400; SameSite=Strict"
-                )
-                if self.cookie_secure:
-                    cookie_value += "; Secure"
+            if message["type"] == "http.response.start":
                 headers = list(message.get("headers", []))
-                headers.append((b"set-cookie", cookie_value.encode("latin-1")))
+                headers.extend(
+                    [
+                        (b"x-content-type-options", b"nosniff"),
+                        (b"x-frame-options", b"DENY"),
+                        (b"referrer-policy", b"strict-origin-when-cross-origin"),
+                        (
+                            b"permissions-policy",
+                            b"camera=(), microphone=(), geolocation=()",
+                        ),
+                    ]
+                )
+                if self.production:
+                    headers.append(
+                        (b"strict-transport-security", b"max-age=15552000")
+                    )
+                if set_cookie:
+                    cookie_value = (
+                        f"{CSRF_COOKIE_NAME}={csrf_token}; Path=/; "
+                        "Max-Age=86400; SameSite=Strict"
+                    )
+                    if self.cookie_secure:
+                        cookie_value += "; Secure"
+                    headers.append((b"set-cookie", cookie_value.encode("latin-1")))
                 message = {**message, "headers": headers}
             await send(message)
 
