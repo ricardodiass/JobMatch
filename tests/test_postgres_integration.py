@@ -49,8 +49,7 @@ def test_postgres_migrations_create_indexes_and_cursor_columns() -> None:
             column["name"] for column in inspector.get_columns("job_applications")
         }
         assert {"status", "notes"} <= application_columns
-        if "priority" in application_columns:
-            assert application_columns.issuperset({"priority"})
+        assert "priority" in application_columns
 
         indexes = {index["name"] for index in inspector.get_indexes("search_runs")}
         assert {
