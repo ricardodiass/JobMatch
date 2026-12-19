@@ -7,8 +7,15 @@ from jobmatch.main import readiness
 def test_readiness_reports_database_and_migration(monkeypatch) -> None:
     engine = create_engine("sqlite://")
     with engine.begin() as connection:
-        connection.execute(text("CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL)"))
-        connection.execute(text("INSERT INTO alembic_version (version_num) VALUES ('0004_scheduled_availability')"))
+        connection.execute(
+            text("CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL)")
+        )
+        connection.execute(
+            text(
+                "INSERT INTO alembic_version (version_num) "
+                "VALUES ('0004_scheduled_availability')"
+            )
+        )
     monkeypatch.setattr(database, "engine", engine)
 
     response = readiness()
