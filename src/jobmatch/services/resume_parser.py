@@ -5,6 +5,9 @@ from pathlib import Path
 import pdfplumber
 from docx import Document
 
+MAX_RESUME_PAGES = 100
+MAX_EXTRACTED_RESUME_CHARS = 2_000_000
+
 
 def extract_resume_text(file_path: Path) -> str:
     """Extract readable text from a previously validated PDF or DOCX file."""
@@ -13,7 +16,11 @@ def extract_resume_text(file_path: Path) -> str:
     if suffix == ".pdf":
         try:
             with pdfplumber.open(file_path) as pdf:
+                if len(pdf.pages) > MAX_RESUME_PAGES:
+                    raise ValueError("O PDF excede o limite de páginas permitido.")
                 text = "\n".join(page.extract_text() or "" for page in pdf.pages)
+        except ValueError:
+            raise
         except Exception as exc:
             message = (
                 "Não foi possível ler o PDF. Verifique se o arquivo não está "
@@ -44,6 +51,8 @@ def extract_resume_text(file_path: Path) -> str:
         raise ValueError("Formato não suportado para extração. Use PDF ou DOCX.")
 
     normalized = "\n".join(line.strip() for line in text.splitlines() if line.strip())
+    if len(normalized) > MAX_EXTRACTED_RESUME_CHARS:
+        raise ValueError("O texto extraído do currículo excede o limite permitido.")
     if not normalized:
         raise ValueError(
             "Nenhum texto foi encontrado no currículo. PDFs digitalizados precisam de OCR, "

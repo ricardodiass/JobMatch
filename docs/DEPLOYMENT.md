@@ -143,7 +143,15 @@ Abra http://127.0.0.1:8000 e confira o perfil, vagas, candidaturas, histórico d
 
 ## Backups
 
-Exportar o banco:
+Para criar uma cópia consistente do PostgreSQL e dos arquivos privados em um único diretório com permissões restritas, use o script:
+
+```bash
+sudo bash scripts/backup_docker.sh ./backups
+```
+
+O script usa o arquivo `.env.docker` por padrão; para produção, informe `JOBMATCH_ENV_FILE=.env.production`. Ele cria dumps independentes do banco e do volume privado, gera checksums SHA-256 e não apaga backups antigos. Os arquivos incluem currículos e dados pessoais: armazene-os em local criptografado e com acesso restrito. Teste a restauração periodicamente.
+
+Exportar o banco manualmente:
 
 ```bash
 docker compose --env-file .env.production exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > jobmatch-postgres.sql
@@ -159,7 +167,7 @@ Armazene os backups em local criptografado e com acesso restrito. Teste a restau
 
 ## Verificação de saúde
 
-- `GET /health` retorna o estado básico da aplicação e permanece sem Basic Auth para healthchecks.
-- O healthcheck do Docker consulta a aplicação dentro do container.
+- `GET /health` verifica a vida do processo.
+- `GET /ready` verifica a conexão com o banco e a revisão Alembic aplicada; é usado pelo healthcheck do Docker.
 - O healthcheck PostgreSQL usa `pg_isready`; o app só inicia após o banco ficar saudável.
 - Logs de app e banco vão para stdout/stderr e podem ser consultados com `docker compose logs`.
