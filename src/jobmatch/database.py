@@ -22,7 +22,10 @@ if settings.database_url.startswith("sqlite:///"):
     if database_path != ":memory:":
         Path(database_path).parent.mkdir(parents=True, exist_ok=True)
 
-engine = create_engine(settings.database_url, connect_args=connect_args)
+engine_options = {"connect_args": connect_args}
+if not settings.database_url.startswith("sqlite"):
+    engine_options.update(pool_pre_ping=True, pool_recycle=1800)
+engine = create_engine(settings.database_url, **engine_options)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 
