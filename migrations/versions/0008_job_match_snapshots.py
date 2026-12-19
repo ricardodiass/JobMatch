@@ -22,8 +22,18 @@ def upgrade() -> None:
     op.create_table(
         "job_match_snapshots",
         sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("profile_id", sa.Integer(), sa.ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("job_posting_id", sa.Integer(), sa.ForeignKey("job_postings.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "profile_id",
+            sa.Integer(),
+            sa.ForeignKey("profiles.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
+        sa.Column(
+            "job_posting_id",
+            sa.Integer(),
+            sa.ForeignKey("job_postings.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
         sa.Column("score", sa.Numeric(5, 2), nullable=False),
         sa.Column("criterion_scores", sa.JSON(), nullable=False, server_default="{}"),
         sa.Column("requirements_met", sa.JSON(), nullable=False, server_default="[]"),
@@ -34,7 +44,12 @@ def upgrade() -> None:
         sa.Column("matching_version", sa.Integer(), nullable=False, server_default="1"),
         sa.Column("profile_fingerprint", sa.String(64), nullable=True),
         sa.Column("config_fingerprint", sa.String(64), nullable=True),
-        sa.Column("evaluated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+        sa.Column(
+            "evaluated_at",
+            sa.DateTime(timezone=True),
+            nullable=False,
+            server_default=sa.func.now(),
+        ),
     )
     op.create_index(
         "ix_job_match_snapshots_profile_posting_evaluated",
