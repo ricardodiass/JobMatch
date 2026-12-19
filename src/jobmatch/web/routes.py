@@ -1141,10 +1141,26 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
         context={
             **live_context,
             "match_rows": match_rows,
-            "dashboard_page": dashboard_page if profile is not None and profile.review_status == "approved" else 1,
-            "dashboard_pages": dashboard_pages if profile is not None and profile.review_status == "approved" else 1,
-            "dashboard_total": dashboard_total if profile is not None and profile.review_status == "approved" else 0,
-            "dashboard_sort": dashboard_sort if profile is not None and profile.review_status == "approved" else "recent",
+            "dashboard_page": (
+                dashboard_page
+                if profile is not None and profile.review_status == "approved"
+                else 1
+            ),
+            "dashboard_pages": (
+                dashboard_pages
+                if profile is not None and profile.review_status == "approved"
+                else 1
+            ),
+            "dashboard_total": (
+                dashboard_total
+                if profile is not None and profile.review_status == "approved"
+                else 0
+            ),
+            "dashboard_sort": (
+                dashboard_sort
+                if profile is not None and profile.review_status == "approved"
+                else "recent"
+            ),
             "matching_recalculated_count": matching_recalculated_count,
             "live_updated_at": datetime.now(UTC),
             "latest_run": latest_run,
