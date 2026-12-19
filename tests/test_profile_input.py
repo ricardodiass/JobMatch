@@ -57,3 +57,28 @@ def test_invalid_pdf_content_is_rejected() -> None:
 def test_file_over_size_limit_is_rejected() -> None:
     with pytest.raises(ValueError, match="excede"):
         validate_resume_file("resume.pdf", b"%PDF-" + b"x" * 20, 10)
+
+def test_docx_with_excessive_uncompressed_content_is_rejected(monkeypatch) -> None:
+    monkeypatch.setattr(
+        "jobmatch.services.profile_input.MAX_DOCX_UNCOMPRESSED_BYTES",
+        10,
+    )
+    buffer = BytesIO()
+    with ZipFile(buffer, "w") as archive:
+        archive.writestr("word/document.xml", "<document>content</document>")
+
+    with pytest.raises(ValueError, match="conteúdo interno"):
+        validate_resume_file("resume.docx", buffer.getvalue(), 1024)
+
+
+def test_docx_with_excessive_compression_ratio_is_rejected(monkeypatch) -> None:
+    monkeypatch.setattr(
+        "jobmatch.services.profile_input.MAX_DOCX_COMPRESSION_RATIO",
+        2,
+    )
+    buffer = BytesIO()
+    with ZipFile(buffer, "w") as archive:
+        archive.writestr("word/document.xml", "A" * 1000)
+
+    with pytest.raises(ValueError, match="compactação insegura"):
+        validate_resume_file("resume.docx", buffer.getvalue(), 1024)
