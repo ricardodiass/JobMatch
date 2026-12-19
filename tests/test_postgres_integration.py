@@ -3,15 +3,15 @@
 import os
 from pathlib import Path
 
-import pytest
 from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
+from pytest import mark
 from sqlalchemy import create_engine, inspect, text
 
 
 POSTGRES_URL = os.environ.get("TEST_POSTGRES_URL")
-pytestmark = pytest.mark.skipif(
+pytestmark = mark.skipif(
     not POSTGRES_URL,
     reason="TEST_POSTGRES_URL is only configured by the PostgreSQL CI job.",
 )
