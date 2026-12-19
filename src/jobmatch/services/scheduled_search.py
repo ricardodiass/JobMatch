@@ -204,16 +204,49 @@ def run_scheduled_search_cycle(
                 if query_index:
                     sleeper(1.0)
                 query_index += 1
-                try:
-                    run = search_runner(
-                        session,
-                        profile_path=current_profile_path,
-                        filters={"tag": keyword, "order": "match"},
-                        source_name=source.name,
-                        max_pages=source_max_pages,
-                        now=current_time,
-                        triggered_by="scheduled",
+                start_cursor = None
+                if source.name == "Jobicy":
+                    expected_query = {
+                        "tag": keyword,
+                        "order": "match",
+                        "source_name": source.name,
+                        "max_pages": source_max_pages,
+                    }
+                    recent_source_runs = session.scalars(
+                        select(SearchRun)
+                        .where(
+                            SearchRun.source_id == source.id,
+                            SearchRun.triggered_by == "scheduled",
+                        )
+                        .order_by(SearchRun.created_at.desc())
+                        .limit(30)
+                    ).all()
+                    previous_run = next(
+                        (
+                            previous
+                            for previous in recent_source_runs
+                            if previous.query_parameters == expected_query
+                        ),
+                        None,
                     )
+                    if previous_run is not None:
+                        if previous_run.status == "partial":
+                            start_cursor = previous_run.cursor_out
+                        elif previous_run.status == "failed":
+                            start_cursor = previous_run.cursor_in
+
+                try:
+                    runner_options = {
+                        "profile_path": current_profile_path,
+                        "filters": {"tag": keyword, "order": "match"},
+                        "source_name": source.name,
+                        "max_pages": source_max_pages,
+                        "now": current_time,
+                        "triggered_by": "scheduled",
+                    }
+                    if start_cursor:
+                        runner_options["start_cursor"] = start_cursor
+                    run = search_runner(session, **runner_options)
                     successful_runs += 1
                     if getattr(run, "status", "completed") == "partial":
                         partial_runs += 1

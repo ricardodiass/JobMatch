@@ -73,6 +73,7 @@ def run_manual_search(
     now: datetime | None = None,
     triggered_by: str = "manual",
     fetcher: Callable[..., list[dict[str, Any]]] | None = None,
+    start_cursor: str | None = None,
 ) -> SearchRun:
     """Fetch a bounded result set from one approved source and persist its matches.
 
@@ -145,6 +146,7 @@ def run_manual_search(
         status="running",
         query_parameters=query_parameters,
         started_at=current_time,
+        cursor_in=start_cursor,
     )
     session.add(run)
     session.commit()
@@ -160,6 +162,8 @@ def run_manual_search(
             "filters": adapter_filters,
             "max_pages": max_pages,
         }
+        if start_cursor and source_name == "Jobicy":
+            fetch_options["start_cursor"] = start_cursor
         if (
             source_name == "Jobicy"
             and triggered_by == "scheduled"
@@ -168,6 +172,7 @@ def run_manual_search(
             fetch_options["allow_partial"] = True
         vacancies = selected_fetcher(_source_policy_data(source), **fetch_options)
         collection_is_partial = bool(getattr(vacancies, "is_partial", False))
+        next_cursor = getattr(vacancies, "next_cursor", None)
         vacancies = filter_vacancies(vacancies, filters)
 
         created_count = 0
@@ -210,6 +215,7 @@ def run_manual_search(
         stored_run.status = "partial" if collection_is_partial else "completed"
         stored_run.posting_ids = sorted(posting_ids)
         stored_run.collection_complete = not collection_is_partial
+        stored_run.cursor_out = next_cursor if collection_is_partial else None
         if not collection_is_partial and previous_complete_run is not None:
             stored_run.not_seen_posting_ids = sorted(
                 set(previous_complete_run.posting_ids or []) - posting_ids
@@ -241,6 +247,7 @@ def run_manual_search(
         stored_run = session.get(SearchRun, run_id)
         if stored_run is not None:
             stored_run.status = "failed"
+            stored_run.cursor_out = start_cursor
             stored_run.error_message = str(exc)[:2000]
             stored_run.finished_at = datetime.now(UTC)
             session.commit()

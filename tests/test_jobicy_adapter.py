@@ -153,6 +153,27 @@ def test_rate_limit_retries_same_page_and_honors_retry_after() -> None:
     assert error.value.retry_after == "60"
 
 
+def test_start_cursor_is_sent_to_jobicy_api() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.params["cursor"] == "opaque-cursor"
+        return httpx.Response(
+            200,
+            headers={"content-type": "application/json"},
+            json={"success": True, "jobs": [job_payload(10)], "nextCursor": None},
+        )
+
+    with mock_client(handler) as client:
+        jobs = fetch_jobicy_vacancies(
+            approved_source(),
+            max_pages=1,
+            client=client,
+            start_cursor="opaque-cursor",
+        )
+
+    assert len(jobs) == 1
+    assert jobs[0]["external_id"] == "10"
+
+
 def test_pagination_limit_is_explicit() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(
@@ -175,6 +196,7 @@ def test_pagination_limit_is_explicit() -> None:
 
     assert partial == []
     assert getattr(partial, "is_partial", False) is True
+    assert partial.next_cursor == "next-page"
 
 
 

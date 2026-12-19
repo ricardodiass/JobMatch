@@ -35,6 +35,7 @@
 - [x] Filtros locais na busca manual por cidade/região e modalidade, sem enviar parâmetros não suportados aos provedores
 - [x] Busca manual unificada em todas as fontes aprovadas, com execução sequencial, falhas parciais e histórico agregado por lote
 - [x] Agendamento automático com APScheduler, respeitando no máximo uma sincronização horária na Jobicy
+- [x] Persistência do cursor opaco Jobicy por termo para continuar paginação entre ciclos automáticos
 - [x] Ativação, pausa e palavras-chave da automação configuráveis no dashboard
 - [x] Histórico persistido de buscas automáticas, com resumo das últimas oito execuções no painel
 - [x] Detecção conservadora de duplicatas entre fontes mesmo com URLs diferentes, preservando anúncios originais
