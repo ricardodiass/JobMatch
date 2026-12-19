@@ -47,7 +47,7 @@
 
 ## Fase 3 — Acompanhamento
 
-- [ ] Priorização de candidaturas
+- [x] Priorização manual de candidaturas (alta, normal e baixa), com ordenação automática no painel privado
 - [x] Pipeline privado de candidaturas com interessado, preparando candidatura, candidatado, entrevista, oferta, não selecionado e desistiu
 - [x] Observações privadas, data da primeira candidatura e histórico local por oportunidade
 - [ ] Alertas por e-mail ou Telegram, mediante autorização
