@@ -143,7 +143,15 @@ Abra http://127.0.0.1:8000 e confira o perfil, vagas, candidaturas, histórico d
 
 ## Backups
 
-Exportar o banco:
+Para criar uma cópia consistente do PostgreSQL e dos arquivos privados em um único diretório com permissões restritas, use o script:
+
+```bash
+sudo ./scripts/backup_docker.sh ./backups
+```
+
+O script usa o arquivo `.env.docker` por padrão; para produção, informe `JOBMATCH_ENV_FILE=.env.production`. Ele cria dumps independentes do banco e do volume privado, gera checksums SHA-256 e não apaga backups antigos. Os arquivos incluem currículos e dados pessoais: armazene-os em local criptografado e com acesso restrito. Teste a restauração periodicamente.
+
+Exportar o banco manualmente:
 
 ```bash
 docker compose --env-file .env.production exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > jobmatch-postgres.sql
