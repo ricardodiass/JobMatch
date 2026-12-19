@@ -126,7 +126,8 @@ O Dockerfile executa o FastAPI como usuário não-root. O Compose local usa Post
 
 - O catálogo em `config/sources.yaml` registra fontes candidatas e seus links oficiais.
 - Na inicialização, fontes ausentes são inseridas como desativadas; o seeding não sobrescreve a revisão local existente.
-- O painel `/dashboard` mostra resultados persistidos, estado das fontes, disponibilidade e sinais públicos de recrutadores.
+- O painel `/dashboard` mostra resultados persistidos, estado das fontes, disponibilidade e sinais públicos de recrutadores, com ordenação e paginação no servidor.
+- `/health` verifica a vida do processo; `/ready` verifica conectividade PostgreSQL e a revisão Alembic aplicada. O healthcheck do Compose usa readiness.
 - A busca manual Jobicy exige perfil aprovado, fonte habilitada e revisão de conformidade aprovada.
 - O APScheduler é iniciado e encerrado no lifespan do FastAPI. Ele verifica a configuração a cada minuto, mas a reivindicação atômica persistida permite no máximo um ciclo automático por hora, mesmo após reinícios ou tentativas concorrentes.
 - A automação começa desativada, exige perfil aprovado e fonte Jobicy coletável e pesquisa os termos configurados sequencialmente. Ela só executa enquanto o processo da aplicação está ativo.
