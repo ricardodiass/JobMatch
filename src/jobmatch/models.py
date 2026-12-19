@@ -320,6 +320,47 @@ class AvailabilityCheckRun(Base):
     )
 
 
+class JobMatchSnapshot(Base):
+    """Immutable history of meaningful compatibility recalculations."""
+
+    __tablename__ = "job_match_snapshots"
+    __table_args__ = (
+        Index(
+            "ix_job_match_snapshots_profile_posting_evaluated",
+            "profile_id",
+            "job_posting_id",
+            "evaluated_at",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    profile_id: Mapped[int] = mapped_column(
+        ForeignKey("profiles.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    job_posting_id: Mapped[int] = mapped_column(
+        ForeignKey("job_postings.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    score: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False)
+    criterion_scores: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    requirements_met: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    requirements_missing: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    activity_keywords_matched: Mapped[list[str]] = mapped_column(
+        JSON, nullable=False, default=list
+    )
+    activity_keywords_missing: Mapped[list[str]] = mapped_column(
+        JSON, nullable=False, default=list
+    )
+    explanation: Mapped[str] = mapped_column(Text, nullable=False)
+    matching_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    profile_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    config_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    evaluated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 class JobApplication(Base):
     """A user's private follow-up record for one canonical vacancy."""
 
