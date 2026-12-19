@@ -8,6 +8,9 @@ from uuid import uuid4
 from zipfile import BadZipFile, ZipFile
 
 ALLOWED_RESUME_EXTENSIONS = {".pdf", ".docx"}
+MAX_DOCX_ENTRIES = 1000
+MAX_DOCX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
+MAX_DOCX_COMPRESSION_RATIO = 200
 GITHUB_USERNAME_PATTERN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$")
 
 
@@ -47,6 +50,21 @@ def validate_resume_file(filename: str, content: bytes, max_size_bytes: int) -> 
     if suffix == ".docx":
         try:
             with ZipFile(BytesIO(content)) as archive:
+                entries = archive.infolist()
+                if len(entries) > MAX_DOCX_ENTRIES:
+                    raise ValueError("O arquivo DOCX contém arquivos internos demais.")
+                total_uncompressed = sum(entry.file_size for entry in entries)
+                if total_uncompressed > MAX_DOCX_UNCOMPRESSED_BYTES:
+                    raise ValueError("O conteúdo interno do DOCX excede o limite permitido.")
+                if any(
+                    entry.file_size > 0
+                    and (
+                        entry.compress_size == 0
+                        or entry.file_size / entry.compress_size > MAX_DOCX_COMPRESSION_RATIO
+                    )
+                    for entry in entries
+                ):
+                    raise ValueError("O DOCX apresenta uma taxa de compactação insegura.")
                 if "word/document.xml" not in archive.namelist():
                     raise ValueError("O arquivo DOCX não contém um documento Word válido.")
         except (BadZipFile, OSError) as exc:
