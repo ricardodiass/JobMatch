@@ -239,6 +239,11 @@ class SearchRun(Base):
     """Audit record for a manual or scheduled source search."""
 
     __tablename__ = "search_runs"
+    __table_args__ = (
+        Index("ix_search_runs_created_at", "created_at"),
+        Index("ix_search_runs_triggered_by_created_at", "triggered_by", "created_at"),
+        Index("ix_search_runs_source_created_at", "source_id", "created_at"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     source_id: Mapped[int | None] = mapped_column(
