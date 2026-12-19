@@ -295,7 +295,7 @@ def test_automatic_search_records_partial_failures(
 
 
 
-def test_scheduled_cycle_searches_every_approved_integrated_source(
+def test_scheduled_cycle_excludes_manual_only_sources(
     automation_session_factory,
     tmp_path: Path,
 ) -> None:
@@ -322,7 +322,7 @@ def test_scheduled_cycle_searches_every_approved_integrated_source(
         session.commit()
 
     profile_path = tmp_path / "profile.yaml"
-    profile_path.write_text("profile_status: approved\n", encoding="utf-8")
+    profile_path.write_text("profile_status: approved\\n", encoding="utf-8")
     calls = []
 
     def fake_runner(session, *, filters, source_name, max_pages, **_kwargs):
@@ -343,16 +343,11 @@ def test_scheduled_cycle_searches_every_approved_integrated_source(
     )
 
     assert result == "completed"
-    assert calls == [
-        ("Jobicy", "python", 2),
-        ("Jobicy", "devops", 2),
-        ("Remote OK", "python", 1),
-        ("Remote OK", "devops", 1),
-    ]
+    assert calls == [("Jobicy", "python", 2), ("Jobicy", "devops", 2)]
     with automation_session_factory() as session:
         automation = session.get(AutomationSettings, 1)
         assert automation is not None
-        assert "4/4 consultas concluídas em 2 fonte(s)" in automation.last_run_summary
+        assert "2/2 consultas concluídas em 1 fonte(s)" in automation.last_run_summary
 
 
 
