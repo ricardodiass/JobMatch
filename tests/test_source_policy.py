@@ -112,3 +112,27 @@ def test_source_requires_recent_terms_review() -> None:
 
     with pytest.raises(CollectionBlockedError, match="Termos de Uso"):
         ensure_source_collection_allowed(source, now=NOW)
+
+
+
+def test_manual_only_source_is_rejected_for_scheduled_collection() -> None:
+    source = approved_source()
+    source["name"] = "Remote OK"
+
+    with pytest.raises(CollectionBlockedError, match="apenas buscas manuais"):
+        ensure_source_collection_allowed(
+            source,
+            now=NOW,
+            collection_scope="scheduled",
+        )
+
+
+def test_jobicy_is_allowed_for_scheduled_collection() -> None:
+    source = approved_source()
+    source["name"] = "Jobicy"
+
+    ensure_source_collection_allowed(
+        source,
+        now=NOW,
+        collection_scope="scheduled",
+    )
