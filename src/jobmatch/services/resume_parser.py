@@ -19,6 +19,8 @@ def extract_resume_text(file_path: Path) -> str:
                 if len(pdf.pages) > MAX_RESUME_PAGES:
                     raise ValueError("O PDF excede o limite de páginas permitido.")
                 text = "\n".join(page.extract_text() or "" for page in pdf.pages)
+        except ValueError:
+            raise
         except Exception as exc:
             message = (
                 "Não foi possível ler o PDF. Verifique se o arquivo não está "
