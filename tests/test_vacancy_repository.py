@@ -6,7 +6,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 from jobmatch.database import Base
-from jobmatch.models import JobMatchResult, JobPosting, JobSource, Profile
+from jobmatch.models import JobMatchResult, JobMatchSnapshot, JobPosting, JobSource, Profile
 from jobmatch.services.vacancy_repository import (
     upsert_match_result,
     upsert_vacancy,
@@ -325,10 +325,28 @@ def test_match_result_is_upserted_for_profile_and_vacancy(db_engine) -> None:
             },
             now=NOW,
         )
+
+        third = upsert_match_result(
+            session,
+            profile_id=profile.id,
+            posting_id=posting.id,
+            result={
+                "score": 88,
+                "criterion_scores": {"technologies": {"score": 100, "weight": 35}},
+                "requirements_met": ["Python", "Kubernetes"],
+                "requirements_missing": [],
+                "explanation": "Compatibilidade muito boa.",
+            },
+            now=NOW.replace(minute=5),
+        )
         session.commit()
 
         stored = session.scalar(select(JobMatchResult).where(JobMatchResult.id == first.id))
         assert stored is not None
-        assert first.id == second.id
+        assert first.id == second.id == third.id
         assert float(stored.score) == 88.0
+        snapshots = session.scalars(select(JobMatchSnapshot).order_by(JobMatchSnapshot.id)).all()
+        assert len(snapshots) == 2
+        assert float(snapshots[0].score) == 80.0
+        assert float(snapshots[1].score) == 88.0
         assert stored.requirements_missing == []

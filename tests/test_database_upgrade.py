@@ -29,6 +29,7 @@ def test_alembic_creates_current_jobmatch_schema(tmp_path: Path) -> None:
             "search_runs",
             "automation_settings",
             "job_match_results",
+            "job_match_snapshots",
             "availability_check_runs",
             "alembic_version",
         }.issubset(tables)

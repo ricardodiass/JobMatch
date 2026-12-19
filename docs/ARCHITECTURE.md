@@ -87,7 +87,8 @@ Não faz chamadas à internet. Recusa perfil ausente ou não aprovado, calcula a
 - A ausência é exibida apenas como “não reencontrada nesta busca”; coletas parciais não geram ausência e nenhum anúncio é encerrado automaticamente.
 - O cursor opaco da paginação Jobicy é persistido por execução agendada e termo; a próxima hora continua do cursor quando a coleta anterior foi parcial. Uma coleta completa reinicia o ciclo na primeira página.
 - `AutomationSettings`: ativação, termos de busca, horário do último ciclo e resumo de resultado.
-- `JobMatchResult`: nota, critérios, requisitos atendidos/faltantes e explicação.
+- `JobMatchResult`: nota, critérios, requisitos atendidos/faltantes e explicação atual.
+- `JobMatchSnapshot`: histórico imutável de alterações relevantes na compatibilidade, com versão do algoritmo e fingerprints do perfil/configuração; recalcular sem mudanças não cria snapshots repetidos.
 - `JobApplication`: acompanhamento privado de uma oportunidade por perfil, com status, data da candidatura e observações locais.
 
 ## Princípios

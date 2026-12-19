@@ -1,5 +1,7 @@
 """Explainable rule-based job/profile compatibility scoring."""
 
+import hashlib
+import json
 import re
 import unicodedata
 from pathlib import Path
@@ -472,11 +474,19 @@ def score_job(
         if applicable_weight
         else 0.0
     )
+    profile_fingerprint = hashlib.sha256(
+        json.dumps(profile, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")
+    ).hexdigest()
+    config_fingerprint = hashlib.sha256(
+        json.dumps(settings, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")
+    ).hexdigest()
     criterion_scores["metadata"] = {
         "data_coverage": data_coverage,
         "available_weight": round(applicable_weight, 2),
         "total_weight": 100.0,
         "version": 3,
+        "profile_fingerprint": profile_fingerprint,
+        "config_fingerprint": config_fingerprint,
     }
 
     met_count = len(requirements_met)
