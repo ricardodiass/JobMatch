@@ -65,7 +65,11 @@ class SecurityMiddleware:
         request = Request(scope, receive)
         path = request.url.path
 
-        if self.production and path not in {"/health", "/ready"} and not path.startswith("/static/"):
+        if (
+            self.production
+            and path not in {"/health", "/ready"}
+            and not path.startswith("/static/")
+        ):
             if not self._valid_basic_auth(request):
                 response = PlainTextResponse(
                     "Autenticação necessária.",
