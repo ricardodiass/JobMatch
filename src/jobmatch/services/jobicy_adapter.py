@@ -55,7 +55,12 @@ class JobicyPartialResults(list[dict[str, Any]]):
 
     is_partial = True
 
-    def __init__(self, values: list[dict[str, Any]], *, next_cursor: str | None = None) -> None:
+    def __init__(
+        self,
+        values: list[dict[str, Any]],
+        *,
+        next_cursor: str | None = None,
+    ) -> None:
         super().__init__(values)
         self.next_cursor = next_cursor
 
