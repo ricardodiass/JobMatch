@@ -1540,7 +1540,7 @@ input[type="file"]::file-selector-button { min-height: 30px; padding: 0 10px; ma
 .application-edit-form label { display: grid; align-content: start; gap: 6px; color: var(--text-secondary); font-size: 10px; font-weight: 650; }
 .application-edit-form select, .application-edit-form textarea { width: 100%; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text-primary); padding: 10px 11px; font: inherit; font-size: 11px; }
 .application-edit-form textarea { resize: vertical; min-height: 78px; line-height: 1.5; }
-.application-notes-field { min-width: 0; }
+.application-notes-field { min-width: 0; grid-column: 1 / -1; }
 .application-form-footer { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .application-form-footer span { color: var(--text-tertiary); font-size: 9px; }
 .application-card .button-primary { white-space: nowrap; }
