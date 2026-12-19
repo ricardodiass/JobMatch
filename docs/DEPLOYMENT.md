@@ -168,6 +168,7 @@ Armazene os backups em local criptografado e com acesso restrito. Teste a restau
 ## Verificação de saúde
 
 - `GET /health` verifica a vida do processo.
-- `GET /ready` verifica a conexão com o banco e a revisão Alembic aplicada; é usado pelo healthcheck do Docker.
+- `GET /ready` verifica a conexão com o banco e a revisão Alembic aplicada; é usado pelo healthcheck do Docker e não exige Basic Auth.
+- Respostas incluem `nosniff`, proteção contra framing, política de referência e restrições de permissões; HSTS é enviado em produção HTTPS.
 - O healthcheck PostgreSQL usa `pg_isready`; o app só inicia após o banco ficar saudável.
 - Logs de app e banco vão para stdout/stderr e podem ser consultados com `docker compose logs`.
