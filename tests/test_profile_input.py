@@ -1,5 +1,5 @@
 from io import BytesIO
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
 
@@ -77,7 +77,7 @@ def test_docx_with_excessive_compression_ratio_is_rejected(monkeypatch) -> None:
         2,
     )
     buffer = BytesIO()
-    with ZipFile(buffer, "w") as archive:
+    with ZipFile(buffer, "w", compression=ZIP_DEFLATED) as archive:
         archive.writestr("word/document.xml", "A" * 1000)
 
     with pytest.raises(ValueError, match="compactação insegura"):
