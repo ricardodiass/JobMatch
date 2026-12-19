@@ -8,7 +8,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from jobmatch.models import JobMatchResult, JobPosting, JobSource
+from jobmatch.models import JobMatchResult, JobMatchSnapshot, JobPosting, JobSource
 from jobmatch.services.source_policy import ensure_source_collection_allowed
 from jobmatch.services.vacancy_identity import (
     are_likely_duplicates,
@@ -318,6 +318,11 @@ def upsert_match_result(
             JobMatchResult.job_posting_id == posting_id,
         )
     )
+    snapshot_needed = existing is None or any(
+        getattr(existing, field) != value
+        for field, value in values.items()
+        if field != "evaluated_at"
+    )
     if existing is None:
         existing = JobMatchResult(
             profile_id=profile_id,
@@ -329,5 +334,27 @@ def upsert_match_result(
         for field, value in values.items():
             setattr(existing, field, value)
 
+    session.flush()
+    if snapshot_needed:
+        metadata = values["criterion_scores"].get("metadata", {})
+        session.add(
+            JobMatchSnapshot(
+                profile_id=profile_id,
+                job_posting_id=posting_id,
+                score=score,
+                criterion_scores=values["criterion_scores"],
+                requirements_met=values["requirements_met"],
+                requirements_missing=values["requirements_missing"],
+                activity_keywords_matched=values["activity_keywords_matched"],
+                activity_keywords_missing=values["activity_keywords_missing"],
+                explanation=explanation,
+                matching_version=int(
+                    result.get("matching_version") or metadata.get("version") or 1
+                ),
+                profile_fingerprint=metadata.get("profile_fingerprint"),
+                config_fingerprint=metadata.get("config_fingerprint"),
+                evaluated_at=values["evaluated_at"],
+            )
+        )
     session.flush()
     return existing
