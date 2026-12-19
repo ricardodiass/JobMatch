@@ -137,7 +137,7 @@ def test_unknown_collection_does_not_erase_verified_availability(db_engine) -> N
 
         assert refreshed.posting.availability_status == "closed"
         assert refreshed.posting.availability_evidence == payload["availability_evidence"]
-        assert refreshed.posting.last_verified_at == NOW
+        assert refreshed.posting.last_verified_at == NOW.replace(tzinfo=None)
 
 
 def test_duplicate_vacancy_from_another_source_is_linked(db_engine) -> None:
