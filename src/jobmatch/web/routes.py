@@ -10,7 +10,7 @@ import httpx
 import yaml
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.orm import Session
 from starlette.templating import Jinja2Templates
 
@@ -28,6 +28,7 @@ from jobmatch.models import (
     SearchRun,
 )
 from jobmatch.services.application_tracker import (
+    APPLICATION_PRIORITIES,
     APPLICATION_STATUSES,
     save_application,
     update_application,
@@ -323,7 +324,15 @@ def applications_page(
             .join(JobPosting, JobApplication.job_posting_id == JobPosting.id)
             .join(JobSource, JobPosting.source_id == JobSource.id)
             .where(JobApplication.profile_id == profile.id)
-            .order_by(JobApplication.updated_at.desc(), JobApplication.id.desc())
+            .order_by(
+                case(
+                    (JobApplication.priority == "high", 0),
+                    (JobApplication.priority == "normal", 1),
+                    else_=2,
+                ),
+                JobApplication.updated_at.desc(),
+                JobApplication.id.desc(),
+            )
         ).all()
         for application, _, _ in rows:
             if application.status in application_counts:
@@ -339,6 +348,7 @@ def applications_page(
                 for application, posting, source in rows
             ],
             "application_statuses": APPLICATION_STATUSES,
+            "application_priorities": APPLICATION_PRIORITIES,
             "application_counts": application_counts,
             "message": request.query_params.get("message"),
             "error": request.query_params.get("error"),
@@ -385,6 +395,7 @@ def update_application_status(
     application_id: int,
     status: str = Form(...),
     notes: str = Form(""),
+    priority: str | None = Form(None),
     db: Session = Depends(get_db),
 ) -> RedirectResponse:
     """Persist a status transition and private notes for the current profile."""
@@ -399,6 +410,7 @@ def update_application_status(
             profile_id=profile.id,
             status=status,
             notes=notes,
+            priority=priority,
         )
         db.commit()
         return RedirectResponse(
