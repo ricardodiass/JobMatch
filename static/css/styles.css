@@ -1522,6 +1522,11 @@ input[type="file"]::file-selector-button { min-height: 30px; padding: 0 10px; ma
 .application-title p { margin: 0; color: var(--text-secondary); font-size: 11px; }
 .application-title small { color: var(--text-tertiary); font-size: 9px; }
 .application-status-pill { flex: 0 0 auto; border: 1px solid var(--border); border-radius: 999px; padding: 6px 10px; color: var(--text-secondary); font-size: 9px; font-weight: 750; }
+.application-card-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.application-priority-pill { flex: 0 0 auto; border: 1px solid var(--border); border-radius: 999px; padding: 6px 10px; color: var(--text-secondary); font-size: 9px; font-weight: 750; }
+.application-priority-high { color: #fca5a5; border-color: color-mix(in srgb, #ef4444 35%, var(--border)); }
+.application-priority-normal { color: var(--text-secondary); }
+.application-priority-low { color: var(--text-tertiary); }
 .application-status-interested { color: var(--text-secondary); }
 .application-status-preparing { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
 .application-status-applied { color: #60a5fa; }
