@@ -80,7 +80,10 @@
               <p>{{ item.posting.company_name }}{% if item.posting.location_label %} · {{ item.posting.location_label }}{% endif %}</p>
               <small>{{ item.source.name }} · Atualizado em {{ item.application.updated_at.strftime('%d/%m/%Y às %H:%M') if item.application.updated_at else 'data indisponível' }}</small>
             </div>
-            <span class="application-status-pill application-status-{{ item.application.status }}">{{ application_statuses[item.application.status] }}</span>
+            <div class="application-card-badges">
+              <span class="application-status-pill application-status-{{ item.application.status }}">{{ application_statuses[item.application.status] }}</span>
+              <span class="application-priority-pill application-priority-{{ item.application.priority }}">Prioridade {{ application_priorities[item.application.priority]|lower }}</span>
+            </div>
           </div>
 
           <div class="application-card-links">
@@ -97,6 +100,14 @@
 
           <form action="/applications/{{ item.application.id }}/update" method="post" class="application-edit-form">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label>
+              <span>Prioridade</span>
+              <select name="priority" required>
+                {% for priority, label in application_priorities.items() %}
+                  <option value="{{ priority }}" {% if item.application.priority == priority %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </label>
             <label>
               <span>Etapa atual</span>
               <select name="status" required>

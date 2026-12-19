@@ -47,7 +47,7 @@
 
 ## Fase 3 — Acompanhamento
 
-- [ ] Priorização de candidaturas
+- [x] Priorização manual de candidaturas (alta, normal e baixa), com ordenação automática no painel privado
 - [x] Pipeline privado de candidaturas com interessado, preparando candidatura, candidatado, entrevista, oferta, não selecionado e desistiu
 - [x] Observações privadas, data da primeira candidatura e histórico local por oportunidade
 - [ ] Alertas por e-mail ou Telegram, mediante autorização
@@ -56,7 +56,7 @@
 ## Fase 4 — Inteligência e entrega
 
 - [ ] Camada semântica modular (embeddings/LLM)
-- [ ] Plano de evolução profissional
+- [x] Plano de evolução profissional baseado nas competências ausentes nas vagas-alvo com maior compatibilidade
 - [ ] Sugestões de ajustes de currículo por vaga
 - [x] Alembic com migração de adoção para bancos SQLite existentes
 - [x] Imagem Docker não-root e Compose local com PostgreSQL, volumes e healthchecks

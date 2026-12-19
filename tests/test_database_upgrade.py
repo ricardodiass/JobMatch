@@ -30,6 +30,7 @@ def test_alembic_creates_current_jobmatch_schema(tmp_path: Path) -> None:
             "automation_settings",
             "job_match_results",
             "job_match_snapshots",
+            "job_applications",
             "availability_check_runs",
             "alembic_version",
         }.issubset(tables)
@@ -48,6 +49,11 @@ def test_alembic_creates_current_jobmatch_schema(tmp_path: Path) -> None:
             "cursor_in",
             "cursor_out",
         }.issubset(search_run_columns)
+        application_columns = {
+            column["name"]
+            for column in inspect(engine).get_columns("job_applications")
+        }
+        assert "priority" in application_columns
         automation_columns = {
             column["name"]
             for column in inspect(engine).get_columns("automation_settings")

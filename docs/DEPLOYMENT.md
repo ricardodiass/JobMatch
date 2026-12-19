@@ -149,7 +149,7 @@ Para criar uma cópia consistente do PostgreSQL e dos arquivos privados em um ú
 sudo bash scripts/backup_docker.sh ./backups
 ```
 
-O script usa o arquivo `.env.docker` por padrão; para produção, informe `JOBMATCH_ENV_FILE=.env.production`. Ele cria dumps independentes do banco e do volume privado, gera checksums SHA-256 e não apaga backups antigos. Os arquivos incluem currículos e dados pessoais: armazene-os em local criptografado e com acesso restrito. Teste a restauração periodicamente.
+O script usa o arquivo `.env.docker` por padrão; para produção, execute `sudo env JOBMATCH_ENV_FILE=.env.production bash scripts/backup_docker.sh ./backups`. Ele cria dumps independentes do banco e do volume privado, gera checksums SHA-256 e não apaga backups antigos. Os arquivos incluem currículos e dados pessoais: armazene-os em local criptografado e com acesso restrito. Teste a restauração periodicamente.
 
 Exportar o banco manualmente:
 
