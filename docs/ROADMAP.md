@@ -56,7 +56,7 @@
 ## Fase 4 — Inteligência e entrega
 
 - [ ] Camada semântica modular (embeddings/LLM)
-- [ ] Plano de evolução profissional
+- [x] Plano de evolução profissional baseado nas competências ausentes nas vagas-alvo com maior compatibilidade
 - [ ] Sugestões de ajustes de currículo por vaga
 - [x] Alembic com migração de adoção para bancos SQLite existentes
 - [x] Imagem Docker não-root e Compose local com PostgreSQL, volumes e healthchecks
