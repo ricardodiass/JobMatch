@@ -37,6 +37,14 @@ def test_alembic_creates_current_jobmatch_schema(tmp_path: Path) -> None:
         }
         assert "robots_target_url" in columns
         assert "status_robots_check_details" in columns
+        search_run_columns = {
+            column["name"] for column in inspect(engine).get_columns("search_runs")
+        }
+        assert {
+            "posting_ids",
+            "not_seen_posting_ids",
+            "collection_complete",
+        }.issubset(search_run_columns)
         automation_columns = {
             column["name"]
             for column in inspect(engine).get_columns("automation_settings")
