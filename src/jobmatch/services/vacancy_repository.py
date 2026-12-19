@@ -202,6 +202,10 @@ def upsert_vacancy(
         )
     )
     if existing is not None:
+        # Unknown is not evidence: keep the last verified status and evidence.
+        if availability_status == "unknown" and existing.availability_status != "unknown":
+            values["availability_status"] = existing.availability_status
+            values["availability_evidence"] = existing.availability_evidence
         modified = any(
             getattr(existing, field) != value
             for field, value in values.items()

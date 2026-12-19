@@ -113,6 +113,33 @@ def test_same_external_id_updates_existing_vacancy(db_engine) -> None:
         assert stored is not None
 
 
+def test_unknown_collection_does_not_erase_verified_availability(db_engine) -> None:
+    with Session(db_engine) as session:
+        source = make_source(session, "Source One")
+        payload = {
+            "external_id": "job-verified",
+            "title": "Python Developer",
+            "job_url": "https://example.com/jobs/verified",
+            "availability_status": "closed",
+            "availability_evidence": "A página oficial informa que a vaga foi encerrada.",
+        }
+        posting = upsert_vacancy(session, source, payload, now=NOW).posting
+        posting.last_verified_at = NOW
+        session.flush()
+
+        refreshed = upsert_vacancy(
+            session,
+            source,
+            {**payload, "availability_status": "unknown", "availability_evidence": None},
+            now=NOW,
+        )
+        session.commit()
+
+        assert refreshed.posting.availability_status == "closed"
+        assert refreshed.posting.availability_evidence == payload["availability_evidence"]
+        assert refreshed.posting.last_verified_at == NOW.replace(tzinfo=None)
+
+
 def test_duplicate_vacancy_from_another_source_is_linked(db_engine) -> None:
     with Session(db_engine) as session:
         source_one = make_source(session, "Source One")
