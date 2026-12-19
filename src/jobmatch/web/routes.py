@@ -1096,10 +1096,29 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
                 JobPosting.last_seen_at >= search_run.started_at,
                 JobPosting.last_seen_at <= search_run.finished_at,
             )
+        dashboard_sort = request.query_params.get("sort", "recent")
+        if dashboard_sort not in {"recent", "score", "published"}:
+            dashboard_sort = "recent"
+        try:
+            dashboard_page = max(1, int(request.query_params.get("page", "1")))
+        except ValueError:
+            dashboard_page = 1
+        dashboard_page_size = 25
+        dashboard_total = db.scalar(
+            select(func.count()).select_from(match_query.order_by(None).subquery())
+        ) or 0
+        dashboard_pages = max(1, (dashboard_total + dashboard_page_size - 1) // dashboard_page_size)
+        dashboard_page = min(dashboard_page, dashboard_pages)
+        if dashboard_sort == "score":
+            ordering = (JobMatchResult.score.desc(), JobPosting.published_at.desc())
+        elif dashboard_sort == "published":
+            ordering = (JobPosting.published_at.desc().nullslast(), JobPosting.last_seen_at.desc())
+        else:
+            ordering = (JobPosting.first_seen_at.desc(), JobPosting.published_at.desc().nullslast())
         rows = db.execute(
-            match_query
-            .order_by(JobMatchResult.score.desc(), JobPosting.published_at.desc())
-            .limit(100)
+            match_query.order_by(*ordering)
+            .offset((dashboard_page - 1) * dashboard_page_size)
+            .limit(dashboard_page_size)
         ).all()
         current_time = datetime.now(UTC)
         for result, posting, source in rows:
@@ -1122,6 +1141,26 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
         context={
             **live_context,
             "match_rows": match_rows,
+            "dashboard_page": (
+                dashboard_page
+                if profile is not None and profile.review_status == "approved"
+                else 1
+            ),
+            "dashboard_pages": (
+                dashboard_pages
+                if profile is not None and profile.review_status == "approved"
+                else 1
+            ),
+            "dashboard_total": (
+                dashboard_total
+                if profile is not None and profile.review_status == "approved"
+                else 0
+            ),
+            "dashboard_sort": (
+                dashboard_sort
+                if profile is not None and profile.review_status == "approved"
+                else "recent"
+            ),
             "matching_recalculated_count": matching_recalculated_count,
             "live_updated_at": datetime.now(UTC),
             "latest_run": latest_run,

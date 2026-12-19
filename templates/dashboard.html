@@ -433,6 +433,14 @@
     </div>
     <p class="match-filter-hint" data-match-filter-feedback aria-live="polite">A faixa salarial compara apenas anúncios com salário informado na moeda selecionada.</p>
 
+    <div class="match-results-toolbar">
+      <span>{{ dashboard_total }} oportunidade(s) · página {{ dashboard_page }} de {{ dashboard_pages }}</span>
+      <nav aria-label="Ordenar oportunidades">
+        <a href="/dashboard?sort=recent{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}">Mais recentes</a>
+        <a href="/dashboard?sort=score{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}">Maior compatibilidade</a>
+        <a href="/dashboard?sort=published{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}">Publicação recente</a>
+      </nav>
+    </div>
     <div class="match-list" data-match-list>
       {% for item in match_rows %}
         {% set score_value = item.result.score %}
@@ -587,6 +595,13 @@
         </article>
       {% endfor %}
     </div>
+    {% if dashboard_pages > 1 %}
+      <nav class="pagination" aria-label="Paginação de oportunidades">
+        {% if dashboard_page > 1 %}<a class="button-secondary" href="/dashboard?page={{ dashboard_page - 1 }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}">Anterior</a>{% endif %}
+        <span>Página {{ dashboard_page }} de {{ dashboard_pages }}</span>
+        {% if dashboard_page < dashboard_pages %}<a class="button-secondary" href="/dashboard?page={{ dashboard_page + 1 }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}">Próxima</a>{% endif %}
+      </nav>
+    {% endif %}
     <div class="match-load-more-wrap"><button type="button" class="button-secondary" data-match-load-more hidden>Ver mais vagas</button><span class="match-load-more-count" data-match-load-more-count aria-live="polite"></span></div>
     <div class="filter-empty" data-match-empty hidden>
       <span aria-hidden="true">⌕</span><strong>Nenhum resultado com esses filtros.</strong><p>Tente outra palavra ou selecione uma faixa de compatibilidade diferente.</p>

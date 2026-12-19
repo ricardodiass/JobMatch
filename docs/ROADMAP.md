@@ -63,5 +63,6 @@
 - [x] Ferramenta backup-first para migrar SQLite e arquivos privados para PostgreSQL/volume Docker, com plano dry-run e validação do destino
 - [ ] Executar a migração da instalação local e validar os dados reais no PostgreSQL
 - [x] Proteção CSRF em rotas de alteração e HTTP Basic Auth obrigatório em APP_ENV=production
+- [x] Endpoint de readiness com conectividade do banco e revisão Alembic; pool de conexões com pre-ping e recycle no PostgreSQL
 - [ ] Preparação para deploy seguro (HTTPS, proxy confiável, backups e monitoramento)
 - [x] CI com gate de cobertura mínima, auditoria de dependências e Dependabot semanal
