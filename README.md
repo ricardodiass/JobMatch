@@ -6,7 +6,7 @@ Aplicação local em Python para importar um perfil profissional, consultar font
 
 ## Status
 
-**MVP em desenvolvimento.** Cadastro e aprovação do perfil, importação local de currículo, consulta de dados públicos do GitHub, matching explicável v2, busca manual e pesquisa automática agendada pela Jobicy estão implementados. O matching v2 informa a cobertura dos dados disponíveis e não pontua como atendidos critérios que a vaga não informou. As buscas registram execuções, persistem anúncios e detectam duplicatas. A coleta continua bloqueada por padrão: cada fonte precisa passar pela checagem de documentação, Termos de Uso e robots.txt e ser habilitada manualmente.
+**MVP em evolução.** Cadastro e aprovação do perfil, importação local de currículo, consulta de dados públicos do GitHub, matching explicável v3, busca manual e pesquisa automática agendada pela Jobicy estão implementados. O matching considera cobertura dos dados, mantém histórico de mudanças relevantes nas notas e não pontua como atendidos critérios que a vaga não informou. Cada execução registra exatamente os anúncios encontrados; ausências só são sinalizadas em buscas completas com os mesmos filtros e nunca encerram vagas automaticamente. A paginação Jobicy continua entre ciclos agendados por cursor persistido. O painel oferece paginação, ordenação e sugestões locais de competências a desenvolver. O acompanhamento de candidaturas permite prioridade alta, normal ou baixa. A coleta continua bloqueada por padrão: cada fonte precisa passar pela checagem de documentação, Termos de Uso e robots.txt; somente fontes explicitamente autorizadas podem ser agendadas.
 
 ## Requisitos
 
