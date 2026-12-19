@@ -31,6 +31,10 @@ def _app(settings: Settings) -> TestClient:
     async def private():
         return {"private": True}
 
+    @app.get("/ready")
+    async def ready():
+        return {"status": "ready"}
+
     @app.get("/health")
     async def health():
         return {"status": "ok"}
@@ -151,6 +155,28 @@ def test_production_authentication_requires_credentials_at_startup() -> None:
         validate_security_settings(Settings(app_env="production"))
 
 
+def test_security_headers_are_set_and_hsts_is_production_only() -> None:
+    development = _app(Settings(app_env="development"))
+    development_response = development.get("/")
+    assert development_response.headers["x-content-type-options"] == "nosniff"
+    assert development_response.headers["x-frame-options"] == "DENY"
+    assert development_response.headers["referrer-policy"] == "strict-origin-when-cross-origin"
+    assert "strict-transport-security" not in development_response.headers
+
+    production = _app(
+        Settings(
+            app_env="production",
+            auth_username="jobmatch-admin",
+            auth_password="test-only-password",
+            csrf_secret_key="test-only-csrf-signing-secret",
+            csrf_cookie_secure=True,
+        )
+    )
+    response = production.get("/ready")
+    assert response.status_code == 200
+    assert response.headers["strict-transport-security"] == "max-age=15552000"
+
+
 def test_production_basic_auth_protects_private_pages_but_not_health() -> None:
     client = _app(
         Settings(
@@ -164,12 +190,14 @@ def test_production_basic_auth_protects_private_pages_but_not_health() -> None:
 
     unauthorized = client.get("/private")
     health = client.get("/health")
+    ready = client.get("/ready")
     authorized = client.get("/private", auth=("jobmatch-admin", "test-only-password"))
     wrong_password = client.get("/private", auth=("jobmatch-admin", "wrong"))
 
     assert unauthorized.status_code == 401
     assert unauthorized.headers["www-authenticate"].startswith("Basic")
     assert health.status_code == 200
+    assert ready.status_code == 200
     assert authorized.status_code == 200
     assert authorized.json() == {"private": True}
     assert wrong_password.status_code == 401
