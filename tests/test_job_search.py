@@ -151,6 +151,71 @@ def test_manual_search_persists_vacancies_and_matches(
     assert float(match.score) > 0
 
 
+def test_completed_same_query_records_exact_membership_and_missing_vacancies(
+    search_session: Session,
+    tmp_path: Path,
+) -> None:
+    make_approved_profile(search_session)
+    make_approved_source(search_session)
+    profile_path = tmp_path / "profile.yaml"
+    write_profile(profile_path)
+
+    first = run_manual_search(
+        search_session,
+        profile_path=profile_path,
+        filters={"tag": "python", "order": "match"},
+        now=NOW,
+        fetcher=lambda *_args, **_kwargs: [sample_vacancy()],
+    )
+    assert first.collection_complete is True
+    assert len(first.posting_ids) == 1
+
+    second = run_manual_search(
+        search_session,
+        profile_path=profile_path,
+        filters={"tag": "python", "order": "match"},
+        now=NOW.replace(minute=10),
+        fetcher=lambda *_args, **_kwargs: [],
+    )
+
+    assert second.collection_complete is True
+    assert second.posting_ids == []
+    assert second.not_seen_posting_ids == first.posting_ids
+
+
+def test_partial_collection_does_not_mark_vacancies_as_missing(
+    search_session: Session,
+    tmp_path: Path,
+) -> None:
+    make_approved_profile(search_session)
+    make_approved_source(search_session)
+    profile_path = tmp_path / "profile.yaml"
+    write_profile(profile_path)
+
+    first = run_manual_search(
+        search_session,
+        profile_path=profile_path,
+        filters={"tag": "python", "order": "match"},
+        now=NOW,
+        fetcher=lambda *_args, **_kwargs: [sample_vacancy()],
+    )
+
+    class PartialResults(list):
+        is_partial = True
+
+    second = run_manual_search(
+        search_session,
+        profile_path=profile_path,
+        filters={"tag": "python", "order": "match"},
+        now=NOW.replace(minute=10),
+        fetcher=lambda *_args, **_kwargs: PartialResults(),
+    )
+
+    assert first.posting_ids
+    assert second.collection_complete is False
+    assert second.not_seen_posting_ids == []
+
+
 def test_manual_search_blocks_when_source_is_disabled(
     search_session: Session,
     tmp_path: Path,
