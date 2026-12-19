@@ -55,6 +55,10 @@ class JobicyPartialResults(list[dict[str, Any]]):
 
     is_partial = True
 
+    def __init__(self, values: list[dict[str, Any]], *, next_cursor: str | None = None) -> None:
+        super().__init__(values)
+        self.next_cursor = next_cursor
+
 
 def _validate_source(source: Mapping[str, Any]) -> None:
     ensure_source_collection_allowed(dict(source))
@@ -241,6 +245,7 @@ def fetch_jobicy_vacancies(
     client: httpx.Client | None = None,
     sleeper: Callable[[float], None] = sleep_seconds,
     allow_partial: bool = False,
+    start_cursor: str | None = None,
 ) -> list[dict[str, Any]]:
     """Fetch and normalize Jobicy listings after the source compliance gate.
 
@@ -295,13 +300,18 @@ def fetch_jobicy_vacancies(
         if api_filters.get("order") == "match":
             api_filters.pop("order", None)
 
+    if start_cursor is not None and (
+        not isinstance(start_cursor, str) or not 1 <= len(start_cursor) <= 2048
+    ):
+        raise ValueError("O cursor inicial da Jobicy é inválido.")
+
     params: dict[str, Any] = {"count": _MAX_PAGE_SIZE, **api_filters}
     owns_client = client is None
     api_client = client or httpx.Client(timeout=30.0)
     results: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
-    seen_cursors: set[str] = set()
-    cursor: str | None = None
+    seen_cursors: set[str] = {start_cursor} if start_cursor else set()
+    cursor: str | None = start_cursor
 
     try:
         for _page_number in range(max_pages):
@@ -375,7 +385,7 @@ def fetch_jobicy_vacancies(
             cursor = next_cursor
 
         if allow_partial:
-            return JobicyPartialResults(results)
+            return JobicyPartialResults(results, next_cursor=cursor)
         raise JobicyPaginationLimitError(
             "Limite de páginas atingido; a coleta foi interrompida para evitar "
             "resultado parcial."
