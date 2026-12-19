@@ -1,8 +1,8 @@
 """Integration checks against a real PostgreSQL service in CI."""
 
 import os
-import unittest
 from pathlib import Path
+from unittest import SkipTest
 
 from alembic import command
 from alembic.config import Config
@@ -13,7 +13,7 @@ from sqlalchemy import create_engine, inspect, text
 POSTGRES_URL = os.environ.get("TEST_POSTGRES_URL")
 def test_postgres_migrations_create_indexes_and_cursor_columns() -> None:
     if not POSTGRES_URL:
-        raise unittest.SkipTest(
+        raise SkipTest(
             "TEST_POSTGRES_URL is only configured by the PostgreSQL CI job."
         )
     project_root = Path(__file__).resolve().parents[1]
