@@ -90,6 +90,7 @@ def test_save_application_is_idempotent_and_does_not_downgrade_status(
     )
     assert created is True
     assert application.status == "interested"
+    assert application.priority == "normal"
 
     update_application(
         application_session,
@@ -97,6 +98,7 @@ def test_save_application_is_idempotent_and_does_not_downgrade_status(
         profile_id=profile.id,
         status="interview",
         notes="Entrevista técnica agendada.",
+        priority="high",
         now=NOW,
     )
     saved_again, second_created = save_application(
@@ -110,6 +112,7 @@ def test_save_application_is_idempotent_and_does_not_downgrade_status(
     assert saved_again.id == application.id
     assert saved_again.status == "interview"
     assert saved_again.notes == "Entrevista técnica agendada."
+    assert saved_again.priority == "high"
     assert saved_again.applied_at == NOW
 
 
@@ -202,3 +205,36 @@ def test_application_status_catalog_has_all_pipeline_stages() -> None:
         "rejected",
         "withdrawn",
     }
+
+
+def test_application_priority_is_validated_and_updated(application_session: Session) -> None:
+    profile = _profile(application_session)
+    posting = _posting(application_session)
+    application, _ = save_application(
+        application_session,
+        profile_id=profile.id,
+        posting_id=posting.id,
+        now=NOW,
+    )
+
+    with pytest.raises(ValueError, match="prioridade válida"):
+        update_application(
+            application_session,
+            application_id=application.id,
+            profile_id=profile.id,
+            status="interested",
+            notes="",
+            priority="urgent",
+            now=NOW,
+        )
+
+    updated = update_application(
+        application_session,
+        application_id=application.id,
+        profile_id=profile.id,
+        status="interested",
+        notes="",
+        priority="high",
+        now=NOW,
+    )
+    assert updated.priority == "high"
