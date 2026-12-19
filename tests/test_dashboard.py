@@ -168,7 +168,7 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
                 profile_id=profile.id,
                 job_posting_id=posting.id,
                 score=Decimal("91.00"),
-                criterion_scores={},
+                criterion_scores={"metadata": {"data_coverage": 80}},
                 requirements_met=["Python", "FastAPI"],
                 requirements_missing=["Kubernetes"],
                 activity_keywords_matched=[],
@@ -192,6 +192,8 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
 
     assert response.status_code == 200
     assert 'data-match-level="excellent"' in response.text
+    assert "PLANO DE EVOLUÇÃO" in response.text
+    assert "Kubernetes · 1 vaga(s)" in response.text
     assert 'data-match-job-level="junior"' in response.text
     assert 'data-match-work-mode="remoto"' in response.text
     assert 'data-match-currency="BRL"' in response.text
