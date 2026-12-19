@@ -132,6 +132,7 @@ def run_scheduled_search_cycle(
                 ensure_source_collection_allowed(
                     _source_policy_data(source),
                     now=current_time,
+                    collection_scope="scheduled",
                 )
             except CollectionBlockedError as exc:
                 blocked_sources.append(str(exc)[:180])
