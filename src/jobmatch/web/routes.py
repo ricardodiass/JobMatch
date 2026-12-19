@@ -1096,7 +1096,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
                 visible_ids.update(search_run.not_seen_posting_ids or [])
                 match_query = match_query.where(JobPosting.id.in_(visible_ids))
             else:
-                # Compatibility with historical SearchRun rows created before exact membership tracking.
+                # Historical runs predate exact membership tracking; retain the time-window fallback.
                 match_query = match_query.where(
                     JobPosting.source_id == search_run.source_id,
                     JobPosting.last_seen_at >= search_run.started_at,
