@@ -5,6 +5,9 @@ from datetime import UTC, datetime, timedelta
 ALLOWED_ACCESS_METHODS = {"api", "rss", "xml", "html"}
 DEFAULT_REVIEW_MAX_AGE_DAYS = 30
 
+# Only sources with documented permission for periodic polling belong here.
+SCHEDULED_COLLECTION_ALLOWLIST = frozenset({"Jobicy"})
+
 
 class CollectionBlockedError(RuntimeError):
     """Raised when a source has not passed the collection compliance gate."""
@@ -36,9 +39,17 @@ def ensure_source_collection_allowed(
     *,
     now: datetime | None = None,
     review_max_age_days: int = DEFAULT_REVIEW_MAX_AGE_DAYS,
+    collection_scope: str = "manual",
 ) -> None:
-    """Require enablement, manual approval and a fresh robots check for the exact URL."""
+    """Require a valid source review and enforce the requested collection scope."""
     name = str(source.get("name") or "Fonte sem nome")
+    if collection_scope not in {"manual", "scheduled"}:
+        raise ValueError("Escopo de coleta inválido.")
+    if collection_scope == "scheduled" and name not in SCHEDULED_COLLECTION_ALLOWLIST:
+        raise CollectionBlockedError(
+            f"{name}: a documentação atual permite apenas buscas manuais; "
+            "agendamento automático não autorizado."
+        )
     if source.get("access_method") not in ALLOWED_ACCESS_METHODS:
         raise CollectionBlockedError(f"{name}: método de acesso não reconhecido.")
     if source.get("enabled") is not True:
