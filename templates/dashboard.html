@@ -796,7 +796,7 @@
       {% set page_end = [dashboard_pages, dashboard_page + 2]|min %}
       <nav class="pagination pagination-numbered" aria-label="Paginação de oportunidades">
         {% if dashboard_page > 1 %}
-          <a class="button-secondary pagination-previous" href="/dashboard?page={{ dashboard_page - 1 }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}">← Anterior</a>
+          <a class="button-secondary pagination-previous" href="/dashboard?page={{ dashboard_page - 1 }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}#matches">← Anterior</a>
         {% else %}
           <span class="button-secondary pagination-disabled" aria-disabled="true">← Anterior</span>
         {% endif %}
@@ -820,7 +820,7 @@
         </div>
 
         {% if dashboard_page < dashboard_pages %}
-          <a class="button-secondary pagination-next" href="/dashboard?page={{ dashboard_page + 1 }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}">Próxima →</a>
+          <a class="button-secondary pagination-next" href="/dashboard?page={{ dashboard_page + 1 }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}#matches">Próxima →</a>
         {% else %}
           <span class="button-secondary pagination-disabled" aria-disabled="true">Próxima →</span>
         {% endif %}
