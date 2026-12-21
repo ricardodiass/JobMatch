@@ -50,7 +50,7 @@ def _job(**overrides):
         "benefits": "<p>Trabalho remoto.</p>",
         "published_at": "2026-12-20T10:00:00Z",
         "expires_at": "2027-01-20T00:00:00Z",
-        "url": "https://www.huork.com/br/job/12345-desenvolvedor-python/",
+        "url": "https://www.huork.com/br/job/12345/desenvolvedor-python/",
     }
     return {**payload, **overrides}
 
@@ -76,9 +76,11 @@ def test_huork_fetches_and_normalizes_brazilian_jobs():
         )
 
     assert len(requests) == 1
-    assert requests[0].url == httpx.URL(HUORK_API_URL).copy_with(
-        query=b"country=BR&limit=50&page=1&q=python"
-    )
+    assert requests[0].url.path == "/api/jobs/"
+    assert requests[0].url.params["country"] == "BR"
+    assert requests[0].url.params["limit"] == "50"
+    assert requests[0].url.params["page"] == "1"
+    assert requests[0].url.params["q"] == "python"
     assert len(vacancies) == 1
     vacancy = vacancies[0]
     assert vacancy["external_id"] == "12345"
