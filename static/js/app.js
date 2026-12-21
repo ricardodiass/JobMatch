@@ -1724,7 +1724,7 @@
   const getApplicationBoard = () => $("[data-application-board]");
 
   function clearApplicationDropTargets() {
-    $("[data-application-dropzone].is-drop-target").forEach(zone => zone.classList.remove("is-drop-target"));
+    $$("[data-application-dropzone].is-drop-target").forEach(zone => zone.classList.remove("is-drop-target"));
   }
 
   function moveApplicationCard(card, targetStatus) {
