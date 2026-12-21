@@ -451,12 +451,19 @@
     <p class="match-filter-hint" data-match-filter-feedback aria-live="polite">A faixa salarial compara apenas anúncios com salário informado na moeda selecionada.</p>
 
     <div class="match-results-toolbar">
-      <span>{{ dashboard_total }} oportunidade(s) · página {{ dashboard_page }} de {{ dashboard_pages }}</span>
-      <nav aria-label="Ordenar oportunidades">
-        <a href="/dashboard?sort=recent{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}">Mais recentes</a>
-        <a href="/dashboard?sort=score{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}">Maior compatibilidade</a>
-        <a href="/dashboard?sort=published{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}">Publicação recente</a>
-      </nav>
+      <div class="match-results-summary">
+        <strong>{{ dashboard_total }}</strong>
+        <span>oportunidades encontradas</span>
+        <span class="match-results-page">Página {{ dashboard_page }} de {{ dashboard_pages }}</span>
+      </div>
+      <div class="match-sort-control">
+        <span class="match-sort-caption">ORDENAR POR</span>
+        <nav class="match-sort-options" aria-label="Ordenar oportunidades">
+          <a class="match-sort-option{% if dashboard_sort == 'recent' %} is-active{% endif %}" data-sort="recent" {% if dashboard_sort == 'recent' %}aria-current="page"{% endif %} href="/dashboard?sort=recent&page=1{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}#matches" title="Mostrar primeiro as oportunidades descobertas mais recentemente"><span class="match-sort-icon" aria-hidden="true">◷</span><span>Mais recentes</span></a>
+          <a class="match-sort-option{% if dashboard_sort == 'score' %} is-active{% endif %}" data-sort="score" {% if dashboard_sort == 'score' %}aria-current="page"{% endif %} href="/dashboard?sort=score&page=1{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}#matches" title="Ordenar pela maior compatibilidade com seu perfil"><span class="match-sort-icon" aria-hidden="true">✦</span><span>Maior compatibilidade</span></a>
+          <a class="match-sort-option{% if dashboard_sort == 'published' %} is-active{% endif %}" data-sort="published" {% if dashboard_sort == 'published' %}aria-current="page"{% endif %} href="/dashboard?sort=published&page=1{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}#matches" title="Ordenar pela data de publicação informada pela fonte"><span class="match-sort-icon" aria-hidden="true">▤</span><span>Publicação recente</span></a>
+        </nav>
+      </div>
     </div>
     <div class="match-list" data-match-list>
       {% for item in match_rows %}
@@ -486,33 +493,33 @@
             </div>
 
             <div class="match-meta">
-              {% if item.posting.location_label %}<span><i aria-hidden="true">📍</i>{{ item.posting.location_label }}</span>{% endif %}
+              {% if item.posting.location_label %}<span class="match-meta-item match-meta-location"><i aria-hidden="true">📍</i>{{ item.posting.location_label }}</span>{% endif %}
               {% if item.posting.work_mode %}
-                <span><i aria-hidden="true">{% if item.posting.work_mode == 'remoto' %}🌎{% elif item.posting.work_mode == 'hibrido' %}🏠{% else %}🏢{% endif %}</i>
+                <span class="match-meta-item match-meta-mode"><i aria-hidden="true">{% if item.posting.work_mode == 'remoto' %}🌎{% elif item.posting.work_mode == 'hibrido' %}🏠{% else %}🏢{% endif %}</i>
                   {% if item.posting.work_mode == 'remoto' %}Remoto{% elif item.posting.work_mode == 'hibrido' %}Híbrido{% elif item.posting.work_mode == 'presencial' %}Presencial{% else %}{{ item.posting.work_mode|title }}{% endif %}
                 </span>
               {% endif %}
-              {% if item.posting.level %}<span><i aria-hidden="true">💼</i>{{ item.posting.level|title }}</span>{% endif %}
+              {% if item.posting.level %}<span class="match-meta-item match-meta-level"><i aria-hidden="true">💼</i>{{ item.posting.level|title }}</span>{% endif %}
               {% if item.posting.salary_min is not none or item.posting.salary_max is not none %}
-                <span><i aria-hidden="true">💰</i>
+                <span class="match-meta-item match-meta-salary"><i aria-hidden="true">💰</i>
                   {% if item.posting.salary_min is not none %}{{ item.posting.salary_currency or 'BRL' }} {{ "%.0f"|format(item.posting.salary_min) }}{% endif %}
                   {% if item.posting.salary_min is not none and item.posting.salary_max is not none %}–{% endif %}
                   {% if item.posting.salary_max is not none %}{{ item.posting.salary_currency or 'BRL' }} {{ "%.0f"|format(item.posting.salary_max) }}{% endif %}
                 </span>
               {% endif %}
-              {% if item.posting.published_at %}<span><i aria-hidden="true">◷</i>Publicado em {{ item.posting.published_at.strftime('%d/%m/%Y') }}</span>{% endif %}
-              <span class="match-age-indicator">{{ item.discovery_label }}</span>
-              <span class="match-age-indicator">{{ item.age_label }}</span>
-              <span title="Última vez em que o anúncio foi recebido da fonte">
+              {% if item.posting.published_at %}<span class="match-meta-item match-meta-published"><i aria-hidden="true">◷</i>Publicado em {{ item.posting.published_at.strftime('%d/%m/%Y') }}</span>{% endif %}
+              <span class="match-meta-item match-age-indicator match-age-discovery">{{ item.discovery_label }}</span>
+              <span class="match-meta-item match-age-indicator match-age-publication">{{ item.age_label }}</span>
+              <span class="match-meta-item match-meta-last-seen" title="Última vez em que o anúncio foi recebido da fonte">
                 Última aparição: {{ item.posting.last_seen_at.strftime('%d/%m/%Y') }}
                 {% if item.unseen_days > 0 %}· há {{ item.unseen_days }} dia(s){% endif %}
               </span>
               {% set job_types = item.posting.raw_payload.get('jobType', []) if item.posting.raw_payload else [] %}
               {% if job_types %}
                 {% if job_types is string %}
-                  <span><i aria-hidden="true">⌛</i>{{ job_types|replace('-', ' ')|title }}</span>
+                  <span class="match-meta-item match-meta-type"><i aria-hidden="true">⌛</i>{{ job_types|replace('-', ' ')|title }}</span>
                 {% else %}
-                  {% for job_type in job_types %}<span><i aria-hidden="true">⌛</i>{{ job_type|replace('-', ' ')|title }}</span>{% endfor %}
+                  {% for job_type in job_types %}<span class="match-meta-item match-meta-type"><i aria-hidden="true">⌛</i>{{ job_type|replace('-', ' ')|title }}</span>{% endfor %}
                 {% endif %}
               {% endif %}
             </div>
@@ -554,17 +561,17 @@
               </div>
               <div class="match-actions">
                 {% if item.posting.application_url %}
-                  <a class="button-primary button-apply" href="{{ item.posting.application_url }}" target="_blank" rel="noopener noreferrer">Ver candidatura <span aria-hidden="true">↗</span></a>
-                  {% if item.posting.job_url != item.posting.application_url %}<a class="button-quiet" href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Anúncio original</a>{% endif %}
+                  <a class="button-primary button-apply match-primary-action" href="{{ item.posting.application_url }}" target="_blank" rel="noopener noreferrer">Ver candidatura <span aria-hidden="true">↗</span></a>
+                  {% if item.posting.job_url != item.posting.application_url %}<a class="button-quiet match-secondary-action" href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Anúncio original</a>{% endif %}
                 {% else %}
-                  <a class="button-primary button-apply" href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Ver oportunidade <span aria-hidden="true">↗</span></a>
+                  <a class="button-primary button-apply match-primary-action" href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Ver oportunidade <span aria-hidden="true">↗</span></a>
                 {% endif %}
                 {% if item.application %}
-                  <a class="button-quiet" href="/applications">Acompanhar · {{ application_statuses[item.application.status] }}</a>
+                  <a class="button-quiet match-secondary-action" href="/applications">Acompanhar · {{ application_statuses[item.application.status] }}</a>
                 {% else %}
-                  <form action="/applications/{{ item.posting.id }}/save" method="post">
+                  <form class="match-save-form" action="/applications/{{ item.posting.id }}/save" method="post">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                    <button class="button-quiet" type="submit">＋ Salvar na minha jornada</button>
+                    <button class="button-quiet match-save-button" type="submit">＋ Salvar na minha jornada</button>
                   </form>
                 {% endif %}
               </div>

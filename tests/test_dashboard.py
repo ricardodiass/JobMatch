@@ -186,6 +186,7 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
     try:
         with TestClient(app) as client:
             response = client.get("/dashboard")
+            score_response = client.get("/dashboard?sort=score")
     finally:
         app.dependency_overrides.pop(get_db, None)
         engine.dispose()
@@ -204,6 +205,14 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
     assert 'data-match-salary-max-filter' in response.text
     assert 'data-reset-all-match-filters' in response.text
     assert 'aria-label="Compatibilidade de 91.0 por cento"' in response.text
+    assert 'data-sort="recent" aria-current="page"' in response.text
+    assert 'data-sort="score"' in response.text
+    assert 'data-sort="published"' in response.text
+    assert "ORDENAR POR" in response.text
+    assert "match-meta-last-seen" in response.text
+    assert "match-save-button" in response.text
+    assert score_response.status_code == 200
+    assert 'data-sort="score" aria-current="page"' in score_response.text
     assert "Desenvolvedor Backend Júnior" in response.text
     assert "Python" in response.text
     assert "Kubernetes" in response.text
