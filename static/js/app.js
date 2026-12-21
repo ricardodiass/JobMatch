@@ -984,6 +984,20 @@
     if (!currentMain || !freshMain) throw new Error("Não foi possível atualizar o conteúdo da página.");
 
     const previousScrollY = window.scrollY;
+    const uiState = {
+      matchSearch: matchSearch?.value ?? null,
+      topbarSearch: topbarMatchSearch?.value ?? null,
+      matchFilter: activeMatchFilter,
+      matchView: matchViewButtons.find(button => button.getAttribute("aria-pressed") === "true")?.dataset.matchView || null,
+      matchLevel: matchLevelFilter?.value ?? null,
+      matchMode: matchModeFilter?.value ?? null,
+      matchCity: matchCityFilter?.value ?? null,
+      matchCurrency: matchCurrencyFilter?.value ?? null,
+      matchSalaryMin: matchSalaryMinFilter?.value ?? null,
+      matchSalaryMax: matchSalaryMaxFilter?.value ?? null,
+      sourceStatus: sourceStatusTabs.find(tab => tab.getAttribute("aria-pressed") === "true")?.dataset.sourceStatusTab || null,
+      sourceRisk: sourceRiskFilter?.value ?? null
+    };
     patchElementInPlace(currentMain, freshMain);
     if (parsed.title) document.title = parsed.title;
 
@@ -994,7 +1008,31 @@
     }
 
     matchCards = Array.from(document.querySelectorAll("[data-match-card]"));
+    if (matchSearch && uiState.matchSearch !== null) matchSearch.value = uiState.matchSearch;
+    if (topbarMatchSearch && uiState.topbarSearch !== null) topbarMatchSearch.value = uiState.topbarSearch;
+    activeMatchFilter = uiState.matchFilter;
+    matchFilters.forEach(button => {
+      const selected = button.dataset.matchFilter === activeMatchFilter;
+      button.classList.toggle("is-active", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
+    if (uiState.matchView) setMatchView(uiState.matchView);
+    if (matchLevelFilter && uiState.matchLevel !== null) matchLevelFilter.value = uiState.matchLevel;
+    if (matchModeFilter && uiState.matchMode !== null) matchModeFilter.value = uiState.matchMode;
+    if (matchCityFilter && uiState.matchCity !== null) matchCityFilter.value = uiState.matchCity;
+    if (matchCurrencyFilter && uiState.matchCurrency !== null) matchCurrencyFilter.value = uiState.matchCurrency;
+    if (matchSalaryMinFilter && uiState.matchSalaryMin !== null) matchSalaryMinFilter.value = uiState.matchSalaryMin;
+    if (matchSalaryMaxFilter && uiState.matchSalaryMax !== null) matchSalaryMaxFilter.value = uiState.matchSalaryMax;
+    if (sourceRiskFilter && uiState.sourceRisk !== null) sourceRiskFilter.value = uiState.sourceRisk;
+    if (uiState.sourceStatus) {
+      sourceStatusTabs.forEach(tab => {
+        const selected = tab.dataset.sourceStatusTab === uiState.sourceStatus;
+        tab.classList.toggle("is-active", selected);
+        tab.setAttribute("aria-pressed", String(selected));
+      });
+    }
     applyMatchFilters();
+    filterSources();
 
     if (options.scrollToHash && landingUrl.hash) {
       const anchorId = decodeURIComponent(landingUrl.hash.slice(1));
