@@ -205,7 +205,10 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
     assert 'data-match-salary-max-filter' in response.text
     assert 'data-reset-all-match-filters' in response.text
     assert 'aria-label="Compatibilidade de 91.0 por cento"' in response.text
-    assert 'data-sort="recent" aria-current="page"' in response.text
+    assert 'data-sort="recent" data-preserve-scroll' in response.text
+    assert 'data-sort="recent" aria-current="page"' in response.text.replace(
+        'data-sort="recent" data-preserve-scroll ', 'data-sort="recent" '
+    )
     assert 'data-sort="score"' in response.text
     assert 'data-sort="published"' in response.text
     assert response.text.count("data-preserve-scroll") == 3
