@@ -370,3 +370,19 @@ def test_sources_page_renders_accessible_confirmation_dialog(source_client) -> N
     assert 'data-confirm-cancel' in response.text
     assert 'data-confirm-accept' in response.text
 
+def test_sources_page_uses_accessible_status_tabs_and_readable_compliance_notice(
+    source_client,
+) -> None:
+    client, _session_factory, _source_id = source_client
+    response = client.get("/sources")
+
+    assert response.status_code == 200
+    assert 'role="group" aria-label="Filtrar fontes por situação"' in response.text
+    assert 'data-source-status-tab="all" aria-pressed="true"' in response.text
+    assert 'data-source-status-tab="enabled" aria-pressed="false"' in response.text
+    assert 'data-source-status-tab="pending" aria-pressed="false"' in response.text
+    assert 'data-source-status-tab="blocked" aria-pressed="false"' in response.text
+    assert 'data-source-risk-filter' in response.text
+    assert 'data-source-count aria-live="polite"' in response.text
+    assert "Antes de habilitar uma fonte" in response.text
+    assert "Confirme a permissão do endpoint e as condições de uso." in response.text

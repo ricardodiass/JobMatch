@@ -56,15 +56,32 @@
 {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
 
 <details class="notice info source-warning">
-  <summary><strong>Sobre a revisão de conformidade</strong><span class="notice-toggle">Ver detalhes</span></summary>
+  <summary>
+    <span class="source-warning-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 10.5v5M12 7.5h.01" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+    </span>
+    <span class="source-warning-copy">
+      <strong>Antes de habilitar uma fonte</strong>
+      <span>Confirme a permissão do endpoint e as condições de uso.</span>
+    </span>
+    <span class="notice-toggle">Ver detalhes</span>
+  </summary>
   <p>A verificação automática consulta o robots.txt para o endpoint configurado. Ela não substitui a leitura da documentação, dos Termos de Uso, das regras de atribuição, dos limites e das condições comerciais. Em caso de dúvida, mantenha a fonte desativada.</p>
 </details>
 
-<section class="source-overview" aria-label="Resumo do catálogo">
-  <div><strong>{{ sources|length }}</strong><span>no catálogo</span></div>
-  <div><strong>{{ summary.enabled }}</strong><span>habilitadas</span></div>
-  <div><strong>{{ summary.pending }}</strong><span>pendentes</span></div>
-  <div><strong>{{ summary.blocked }}</strong><span>bloqueadas</span></div>
+<section class="source-overview" role="group" aria-label="Filtrar fontes por situação">
+  <button class="source-overview-tab is-active" type="button" data-source-status-tab="all" aria-pressed="true">
+    <strong>{{ sources|length }}</strong><span>Todas as fontes</span>
+  </button>
+  <button class="source-overview-tab" type="button" data-source-status-tab="enabled" aria-pressed="false">
+    <strong>{{ summary.enabled }}</strong><span>Habilitadas</span>
+  </button>
+  <button class="source-overview-tab" type="button" data-source-status-tab="pending" aria-pressed="false">
+    <strong>{{ summary.pending }}</strong><span>Pendentes</span>
+  </button>
+  <button class="source-overview-tab" type="button" data-source-status-tab="blocked" aria-pressed="false">
+    <strong>{{ summary.blocked }}</strong><span>Bloqueadas</span>
+  </button>
 </section>
 
 <section class="sources-directory">
@@ -74,14 +91,11 @@
     <span class="directory-total">{{ sources|length }} <small>CATÁLOGO</small></span>
   </div>
 
-  <div class="source-filters" aria-label="Filtros de fontes">
-    <label for="source-status-filter">Situação
-      <select id="source-status-filter" data-source-status-filter><option value="all">Todas</option><option value="pending">Pendentes</option><option value="enabled">Habilitadas</option><option value="blocked">Bloqueadas</option></select>
-    </label>
-    <label for="source-risk-filter">Risco
+  <div class="source-filters" aria-label="Filtros complementares de fontes">
+    <label for="source-risk-filter">Filtrar por risco
       <select id="source-risk-filter" data-source-risk-filter><option value="all">Todos os níveis</option><option value="low">Baixo</option><option value="medium">Moderado</option><option value="high">Alto</option></select>
     </label>
-    <span class="filter-result" data-source-count aria-live="polite">{{ sources|length }} fontes</span>
+    <span class="filter-result" data-source-count aria-live="polite">{{ sources|length }} fontes exibidas</span>
   </div>
 
   {% if sources %}

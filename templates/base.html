@@ -21,8 +21,8 @@
       document.querySelector('meta[name="theme-color"]')?.setAttribute("content", themeColor);
     })();
   </script>
-  <link rel="stylesheet" href="{{ url_for('static', path='/css/styles.css') }}?v=confirm-dialog-1">
-  <script src="{{ url_for('static', path='/js/app.js') }}?v=confirm-dialog-1" defer></script>
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/styles.css') }}?v=sources-accessibility-1">
+  <script src="{{ url_for('static', path='/js/app.js') }}?v=sources-accessibility-1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
@@ -49,7 +49,7 @@
         <a class="nav-link {% if current_path == '/' or current_path.startswith('/profile') %}is-active{% endif %}" href="/" {% if current_path == '/' or current_path.startswith('/profile') %}aria-current="page"{% endif %}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0M19 5v5M16.5 7.5h5"/></svg>
           <span>Meu perfil</span>
-          {% if profile is defined and profile and profile.review_status == 'approved' %}<span class="nav-indicator nav-indicator-success" aria-label="Perfil aprovado"></span>{% endif %}
+          {% if profile is defined and profile and profile.review_status == 'approved' %}<span class="nav-indicator nav-indicator-success" role="img" aria-label="Perfil aprovado" title="Perfil aprovado"></span>{% endif %}
         </a>
         <a class="nav-link {% if current_path == '/sources' %}is-active{% endif %}" href="/sources" {% if current_path == '/sources' %}aria-current="page"{% endif %}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 20.5 8v8L12 20.5 3.5 16V8L12 3.5Z"/><path d="m3.8 8.2 8.2 4.4 8.2-4.4M12 12.7v7.5M8 5.7l8.2 4.5"/></svg>

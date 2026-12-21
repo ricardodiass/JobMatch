@@ -804,30 +804,42 @@
     try { localStorage.removeItem(draftKey); } catch { /* Storage is optional. */ }
   }
 
-  // Existing source filters.
-  const sourceStatusFilter = $("[data-source-status-filter]");
+  // Accessible source-status tabs and complementary risk filter.
+  const sourceStatusTabs = $("[data-source-status-tab]");
   const sourceRiskFilter = $("[data-source-risk-filter]");
-  const sourceCards = $$("[data-source-card]");
+  const sourceCards = $("[data-source-card]");
   const sourceCount = $("[data-source-count]");
   const sourceEmpty = $("[data-source-empty]");
+  let activeSourceStatus = sourceStatusTabs.find(tab => tab.getAttribute("aria-pressed") === "true")
+    ?.dataset.sourceStatusTab || "all";
 
   function filterSources() {
-    const status = sourceStatusFilter?.value || "all";
     const risk = sourceRiskFilter?.value || "all";
     let visible = 0;
     sourceCards.forEach(card => {
-      const statusMatches = status === "all" || card.dataset.sourceStatus === status;
+      const statusMatches = activeSourceStatus === "all" || card.dataset.sourceStatus === activeSourceStatus;
       const riskMatches = risk === "all" || card.dataset.sourceRisk === risk;
       const show = statusMatches && riskMatches;
       card.hidden = !show;
       if (!show) card.open = false;
       if (show) visible += 1;
     });
-    if (sourceCount) sourceCount.textContent = visible + (visible === 1 ? " fonte" : " fontes");
+    sourceStatusTabs.forEach(tab => {
+      const selected = tab.dataset.sourceStatusTab === activeSourceStatus;
+      tab.classList.toggle("is-active", selected);
+      tab.setAttribute("aria-pressed", String(selected));
+    });
+    if (sourceCount) {
+      sourceCount.textContent = visible + (visible === 1 ? " fonte exibida" : " fontes exibidas");
+    }
     if (sourceEmpty) sourceEmpty.hidden = visible !== 0;
   }
-  sourceStatusFilter?.addEventListener("change", filterSources);
+  sourceStatusTabs.forEach(tab => tab.addEventListener("click", () => {
+    activeSourceStatus = tab.dataset.sourceStatusTab || "all";
+    filterSources();
+  }));
   sourceRiskFilter?.addEventListener("change", filterSources);
+  filterSources();
 
   // Copy exact endpoint shown in the source catalog.
   $$("[data-copy-target]").forEach(button => button.addEventListener("click", async () => {
