@@ -8,7 +8,7 @@ O catálogo reúne fontes integradas e candidatas. Uma fonte só pode ser coleta
 | CIEE | Brasil; principalmente estágio e aprendizagem | Vitrine pública (link externo); API institucional para IES | Consulta externa; importação automática indisponível |
 | Empregando Brasil | Vagas no Brasil, com cidade e UF | Feed XML oficial | Busca manual, uma requisição por execução |
 | Himalayas | Vagas remotas globais, com filtro por país | API JSON pública | Busca manual, até 3 páginas |
-| Huork | Brasil e Portugal | API JSON pública | Busca manual, até 3 páginas |
+| Huork | Brasil | API JSON pública | Busca manual, até 3 páginas |
 | Jobicy | Vagas remotas | API JSON pública | Busca manual e pesquisa automática |
 | Remote OK | Vagas remotas | API JSON pública | Busca manual, uma requisição por execução |
 | We Work Remotely | Vagas remotas de DevOps e Sysadmin | RSS público | Busca manual, uma requisição por execução |
@@ -20,7 +20,7 @@ O catálogo reúne fontes integradas e candidatas. Uma fonte só pode ser coleta
 - API JSON pública, sem chave, com paginação por página e até 50 anúncios por chamada. A documentação recomenda respeitar ETag, Retry-After e cache de até uma hora.
 - O adaptador consulta somente o endpoint JSON oficial, limita a busca a três páginas, converte a descrição HTML em texto, preserva o link original e aplica filtros de cargo, região e modalidade localmente.
 - O endpoint só informa anúncios publicados e vigentes no momento da resposta; a disponibilidade é mantida como desconhecida até evidência específica.
-- Decisão: integração manual implementada, mas a fonte permanece desativada até a verificação local do endpoint exato em `robots.txt` e a revisão de https://www.huork.com/pt/page/termos/ em Fontes.
+- Decisão: integração manual implementada, mas a fonte permanece desativada até a verificação local do endpoint exato em `robots.txt` e a revisão de https://www.huork.com/terms-of-use/?lang=pt-br em Fontes.
 
 ## Himalayas
 
@@ -29,7 +29,7 @@ O catálogo reúne fontes integradas e candidatas. Uma fonte só pode ser coleta
 - API JSON pública sem chave. O adaptador filtra por país BR, palavra-chave, senioridade e tipo de contratação, consulta até três páginas manuais e continua até uma página vazia; limite atingido é registrado como coleta parcial.
 - O adaptador preserva o `guid` como anúncio original e o `applicationLink` sem alterações para candidatura, como exigem os Termos da API. Vagas expiradas não são importadas.
 - Os Termos permitem exibição em aplicativo operado pelo integrador, exigem link de origem e proíbem repassar os anúncios a outros agregadores, quadros públicos ou feeds externos.
-- Decisão: integração manual implementada para uso no painel pessoal local. Não publicar nem redistribuir anúncios; a fonte permanece desativada até verificar o endpoint exato em `robots.txt` e revisar https://himalayas.app/terms em Fontes.
+- Decisão: integração manual implementada para uso no painel pessoal local. Não publicar nem redistribuir anúncios; a fonte permanece desativada até verificar o endpoint exato em `robots.txt` e revisar https://himalayas.app/docs/remote-jobs-api em Fontes.
 
 ## Arbeitnow
 
