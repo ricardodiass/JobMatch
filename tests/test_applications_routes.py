@@ -114,10 +114,21 @@ def test_application_routes_save_and_update_private_pipeline() -> None:
     assert ajax_saved.headers["location"].startswith("/dashboard?application_save_message=")
     assert "Analista de Infraestrutura Júnior" in saved.text
     assert 'data-application-board' in saved.text
-    assert 'data-application-card data-application-id="1" data-application-status="interested"' in saved.text
+    assert (
+        'data-application-card data-application-id="1" data-application-status="interested"'
+        in saved.text
+    )
     assert 'data-application-update-form' in saved.text
     assert 'draggable="true"' in saved.text
-    for status in ("interested", "preparing", "applied", "interview", "offer", "rejected", "withdrawn"):
+    for status in (
+        "interested",
+        "preparing",
+        "applied",
+        "interview",
+        "offer",
+        "rejected",
+        "withdrawn",
+    ):
         assert f'data-application-column="{status}"' in saved.text
         assert f'data-application-dropzone="{status}"' in saved.text
     assert updated.status_code == 200
