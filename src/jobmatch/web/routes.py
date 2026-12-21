@@ -400,13 +400,20 @@ def remove_application(
     """Delete a private follow-up after explicit confirmation."""
     profile = _latest_profile(db)
     if profile is None or profile.review_status != "approved":
-        return RedirectResponse(url="/applications?error=" + quote("Perfil não aprovado."), status_code=303)
+        return RedirectResponse(
+            url="/applications?error=" + quote("Perfil não aprovado."), status_code=303
+        )
     if confirm != "yes":
-        return RedirectResponse(url="/applications?error=" + quote("Confirme a exclusão."), status_code=303)
+        return RedirectResponse(
+            url="/applications?error=" + quote("Confirme a exclusão."), status_code=303
+        )
     try:
         delete_application(db, application_id=application_id, profile_id=profile.id)
         db.commit()
-        return RedirectResponse(url="/applications?message=" + quote("Candidatura excluída do acompanhamento."), status_code=303)
+        return RedirectResponse(
+            url="/applications?message=" + quote("Candidatura excluída do acompanhamento."),
+            status_code=303,
+        )
     except ValueError as exc:
         db.rollback()
         return RedirectResponse(url="/applications?error=" + quote(str(exc)), status_code=303)
