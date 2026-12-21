@@ -75,6 +75,15 @@ def test_application_routes_save_and_update_private_pipeline() -> None:
                 f"/applications/{posting_id}/save",
                 follow_redirects=True,
             )
+            ajax_saved = post_with_csrf(
+                client,
+                f"/applications/{posting_id}/save",
+                headers={
+                    "Accept": "text/html",
+                    "X-Requested-With": "XMLHttpRequest",
+                },
+                follow_redirects=False,
+            )
             updated = post_with_csrf(
                 client,
                 "/applications/1/update",
@@ -101,6 +110,8 @@ def test_application_routes_save_and_update_private_pipeline() -> None:
     assert 'class="empty-match-state"' not in initial.text
     assert saved.status_code == 200
     assert "Oportunidade adicionada à sua jornada." in saved.text
+    assert ajax_saved.status_code == 303
+    assert ajax_saved.headers["location"].startswith("/dashboard?application_save_message=")
     assert "Analista de Infraestrutura Júnior" in saved.text
     assert updated.status_code == 200
     assert "Acompanhamento atualizado." in updated.text
