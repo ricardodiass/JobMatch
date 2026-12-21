@@ -803,19 +803,19 @@
 
         <div class="pagination-pages" aria-label="Escolher página">
           {% if page_start > 1 %}
-            <a href="/dashboard?page=1&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}" aria-label="Página 1">1</a>
+            <a href="/dashboard?page=1&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}#matches" aria-label="Página 1">1</a>
             {% if page_start > 2 %}<span class="pagination-ellipsis" aria-hidden="true">…</span>{% endif %}
           {% endif %}
           {% for page_number in range(page_start, page_end + 1) %}
             {% if page_number == dashboard_page %}
               <span class="is-current" aria-current="page" aria-label="Página {{ page_number }}, atual">{{ page_number }}</span>
             {% else %}
-              <a href="/dashboard?page={{ page_number }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}" aria-label="Página {{ page_number }}">{{ page_number }}</a>
+              <a href="/dashboard?page={{ page_number }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}#matches" aria-label="Página {{ page_number }}">{{ page_number }}</a>
             {% endif %}
           {% endfor %}
           {% if page_end < dashboard_pages %}
             {% if page_end < dashboard_pages - 1 %}<span class="pagination-ellipsis" aria-hidden="true">…</span>{% endif %}
-            <a href="/dashboard?page={{ dashboard_pages }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}" aria-label="Página {{ dashboard_pages }}">{{ dashboard_pages }}</a>
+            <a href="/dashboard?page={{ dashboard_pages }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}#matches" aria-label="Página {{ dashboard_pages }}">{{ dashboard_pages }}</a>
           {% endif %}
         </div>
 
