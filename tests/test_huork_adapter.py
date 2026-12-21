@@ -7,6 +7,8 @@ from jobmatch.services.huork_adapter import (
     HUORK_API_URL,
     HuorkAPIError,
     HuorkPartialResults,
+    _PAGE_CACHE,
+    _cached_page,
     fetch_huork_vacancies,
 )
 from jobmatch.services.source_policy import CollectionBlockedError
@@ -132,6 +134,38 @@ def test_huork_skips_expired_jobs_and_marks_bounded_results_partial():
     assert isinstance(vacancies, HuorkPartialResults)
     assert [item["external_id"] for item in vacancies] == ["1", "2", "3"]
     assert vacancies.is_partial is True
+
+
+def test_huork_cache_uses_etag_and_revalidates_after_expiry():
+    cache_key = ("python", "BR", 1)
+    _PAGE_CACHE.clear()
+    first_response = httpx.Response(
+        200,
+        headers={
+            "content-type": "application/json",
+            "ETag": '"jobs-v1"',
+            "Cache-Control": "public, max-age=3600",
+        },
+        json={"jobs": [_job()], "pages": 1},
+    )
+
+    payload = _cached_page(cache_key, response=first_response, now=NOW)
+    cached = _cached_page(
+        cache_key,
+        now=NOW.replace(hour=12) + __import__("datetime").timedelta(minutes=30),
+    )
+    assert payload == cached
+    assert _PAGE_CACHE[cache_key][1] == '"jobs-v1"'
+
+    not_modified = httpx.Response(304, headers={"ETag": '"jobs-v1"'})
+    refreshed = _cached_page(
+        cache_key,
+        response=not_modified,
+        now=NOW + __import__("datetime").timedelta(hours=2),
+    )
+    assert refreshed == payload
+    assert _PAGE_CACHE[cache_key][0] == NOW + __import__("datetime").timedelta(hours=3)
+    _PAGE_CACHE.clear()
 
 
 def test_huork_blocks_before_request_without_fresh_approval():
