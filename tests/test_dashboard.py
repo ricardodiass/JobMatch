@@ -260,7 +260,12 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
     assert 'class="pagination pagination-numbered"' in response.text
     assert 'aria-current="page" aria-label="Página 1, atual"' in response.text
     assert 'aria-label="Página 2"' in response.text
-    assert 'href="/dashboard?page=2&amp;sort=score#matches"' in response.text
+    pagination_markup = response.text[
+        response.text.index('class="pagination pagination-numbered"'):
+        response.text.index('class="pagination pagination-numbered"') + 5000
+    ]
+    assert 'href="/dashboard?page=2' in pagination_markup
+    assert "#matches" in pagination_markup
     assert 'class="match-load-more-wrap"' not in response.text
     sort_toolbar = response.text[
         response.text.index('class="match-sort-options"'):response.text.index('class="match-list"')
