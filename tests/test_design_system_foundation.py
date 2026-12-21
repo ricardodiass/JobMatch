@@ -1,11 +1,9 @@
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parents[1]
-
-
 def read_project_file(relative_path: str) -> str:
-    return (ROOT / relative_path).read_text(encoding="utf-8")
+    root = Path(__file__).resolve().parents[1]
+    return (root / relative_path).read_text(encoding="utf-8")
 
 
 def test_design_tokens_define_both_themes_and_required_scales() -> None:
