@@ -5319,3 +5319,26 @@ body.confirm-dialog-open { overflow: hidden; }
   .source-expand,
   .nav-link { transition: none; }
 }
+
+
+/* Shared type scale: labels remain compact, but never collapse below 11–12px. */
+.page-content .eyebrow,
+.page-content .mode-state,
+.page-content .section-kicker,
+.page-content .section-index,
+.page-content .kpi-overline {
+  font-size: 11px;
+}
+.page-content .kpi-caption strong,
+.page-content .kpi-caption > span,
+.page-content .source-chip,
+.page-content .availability,
+.page-content .empty-inline,
+.page-content .below-note {
+  font-size: 12px;
+}
+.profile-state, .environment-state { font-size: 12px; }
+.workspace-copy small, .sidebar-help a, .sidebar-version { font-size: 12px; }
+.sidebar-bottom { font-size: 12px; }
+.button-primary, .button-secondary, .button-danger, .button-quiet { font-size: 14px; }
+.button-inline { font-size: 13px; }
