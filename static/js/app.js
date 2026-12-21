@@ -264,6 +264,43 @@
     }
   });
 
+  // Activity tabs only switch visible panels; no backend state changes.
+  const activityTabs = $("[data-activity-tab]");
+  const activityPanels = $("[data-activity-panel]");
+
+  function activateActivityTab(name, moveFocus = false) {
+    const target = activityTabs.find(tab => tab.dataset.activityTab === name);
+    if (!target) return;
+    activityTabs.forEach(tab => {
+      const selected = tab === target;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      tab.classList.toggle("is-active", selected);
+    });
+    activityPanels.forEach(panel => {
+      panel.hidden = panel.dataset.activityPanel !== name;
+    });
+    if (moveFocus) target.focus({ preventScroll: true });
+  }
+
+  activityTabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => activateActivityTab(tab.dataset.activityTab));
+    tab.addEventListener("keydown", event => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      let nextIndex = index;
+      if (event.key === "ArrowRight") nextIndex = (index + 1) % activityTabs.length;
+      if (event.key === "ArrowLeft") nextIndex = (index - 1 + activityTabs.length) % activityTabs.length;
+      if (event.key === "Home") nextIndex = 0;
+      if (event.key === "End") nextIndex = activityTabs.length - 1;
+      activateActivityTab(activityTabs[nextIndex].dataset.activityTab, true);
+    });
+  });
+
+  $("[data-activity-open]").forEach(link => {
+    link.addEventListener("click", () => activateActivityTab(link.dataset.activityOpen, false));
+  });
+
   // Opportunity filters apply to the 25 server-paginated cards on this page.
     let matchCards = Array.from(document.querySelectorAll(".match-card[data-match-card]"));
   const matchList = $("[data-match-list]");

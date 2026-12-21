@@ -15,9 +15,9 @@
 
 <section class="dashboard-intro">
   <div class="dashboard-intro-copy">
-    <div class="eyebrow"><span class="eyebrow-dot"></span> SEU PRÓXIMO PASSO PROFISSIONAL</div>
-    <h1>Encontre o que combina<br>com <em>sua trajetória.</em></h1>
-    <p>Um panorama claro das suas compatibilidades e do que falta para conectar seu perfil às oportunidades certas.</p>
+    <div class="eyebrow"><span class="eyebrow-dot"></span> VISÃO GERAL</div>
+    <h1>Olá! Seu próximo passo começa aqui.</h1>
+    <p>Veja suas compatibilidades, retome pesquisas e acompanhe o que precisa de atenção.</p>
   </div>
   <div class="intro-actions">
     <a class="button-secondary" href="/">Editar perfil <span aria-hidden="true">↗</span></a>
@@ -84,7 +84,23 @@
   {% endif %}
 {% endif %}
 
-<section class="recent-searches-section" aria-labelledby="recent-searches-title">
+<section class="search-activity-section" aria-labelledby="search-activity-title">
+  <header class="search-activity-header">
+    <div class="search-activity-heading">
+      <span class="section-kicker">WORKSPACE</span>
+      <h2 id="search-activity-title">Atividade de busca</h2>
+      <p>Pesquisas, automação e configuração em um só lugar.</p>
+    </div>
+    <div class="search-activity-tabs" role="tablist" aria-label="Atividade de busca">
+      <button class="search-activity-tab is-active" type="button" role="tab" id="activity-tab-recent" aria-controls="activity-panel-recent" aria-selected="true" tabindex="0" data-activity-tab="recent">Recentes</button>
+      <button class="search-activity-tab" type="button" role="tab" id="activity-tab-manual" aria-controls="activity-panel-manual" aria-selected="false" tabindex="-1" data-activity-tab="manual">Busca manual</button>
+      <button class="search-activity-tab" type="button" role="tab" id="activity-tab-automation" aria-controls="activity-panel-automation" aria-selected="false" tabindex="-1" data-activity-tab="automation">Automação e histórico</button>
+      <button class="search-activity-tab" type="button" role="tab" id="activity-tab-checklist" aria-controls="activity-panel-checklist" aria-selected="false" tabindex="-1" data-activity-tab="checklist">Checklist</button>
+    </div>
+  </header>
+
+  <div class="search-activity-panel" id="activity-panel-recent" role="tabpanel" aria-labelledby="activity-tab-recent" data-activity-panel="recent">
+  <section class="recent-searches-section" aria-labelledby="recent-searches-title">
   <article class="journey-card recent-searches-card">
     <header class="recent-searches-header">
       <div>
@@ -126,14 +142,18 @@
           <strong>Suas pesquisas aparecerão aqui</strong>
           <p>Faça uma busca unificada para acompanhar consultas recentes em todas as fontes.</p>
         </div>
-        <a href="#manual-search">Pesquisar oportunidades <span aria-hidden="true">↗</span></a>
+        <a href="#manual-search" data-activity-open="manual">Pesquisar oportunidades <span aria-hidden="true">↗</span></a>
       </div>
     {% endif %}
   </article>
 </section>
+  </div>
 
-{% include "partials/dashboard_overview_live.html" %}
+  <div class="search-activity-panel" id="activity-panel-checklist" role="tabpanel" aria-labelledby="activity-tab-checklist" data-activity-panel="checklist" hidden>
+    {% include "partials/dashboard_overview_live.html" %}
+  </div>
 
+  <div class="search-activity-panel" id="activity-panel-manual" role="tabpanel" aria-labelledby="activity-tab-manual" data-activity-panel="manual" hidden>
 <section class="manual-search-section" id="manual-search" aria-labelledby="manual-search-title">
   <article class="journey-card manual-search-card">
     <header class="manual-search-header">
@@ -247,10 +267,12 @@
       {% endif %}
     {% endif %}
 
-    <div class="automatic-search-note"><span class="status-dot {% if automation_settings.enabled %}status-dot-green{% else %}status-dot-blue{% endif %}" aria-hidden="true"></span><strong>Pesquisa automática</strong><span data-automation-note>{% if automation_settings.enabled %}Configurada no painel abaixo.{% else %}Configure os termos e ative no painel abaixo.{% endif %}</span></div>
+    <div class="automatic-search-note"><span class="status-dot {% if automation_settings.enabled %}status-dot-green{% else %}status-dot-blue{% endif %}" aria-hidden="true"></span><strong>Pesquisa automática</strong><span data-automation-note>{% if automation_settings.enabled %}Configurada na aba Automação e histórico.{% else %}Configure os termos na aba Automação e histórico.{% endif %}</span></div>
   </article>
 </section>
+  </div>
 
+  <div class="search-activity-panel" id="activity-panel-automation" role="tabpanel" aria-labelledby="activity-tab-automation" data-activity-panel="automation" hidden>
 <section class="automation-section" id="automation" aria-labelledby="automation-title">
   <article class="journey-card automation-card">
     <div class="journey-heading automation-heading">
@@ -375,7 +397,10 @@
   </article>
 
   {% include "partials/dashboard_availability_live.html" %}
-  {% include "partials/automation_history.html" %}</section>
+  {% include "partials/automation_history.html" %}
+</section>
+  </div>
+</section>
 
 <section class="matches-section" id="matches">
   <p class="matches-freshness-note">

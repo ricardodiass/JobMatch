@@ -75,7 +75,7 @@ def test_dashboard_page_renders() -> None:
     assert favicon.status_code == 200
     assert favicon_svg.status_code == 200
     assert "<svg" in favicon_svg.text
-    assert "Encontre o que combina" in response.text
+    assert "Olá! Seu próximo passo começa aqui." in response.text
     assert "Oportunidades compatíveis" in response.text
     assert "Pesquisas recentes" in response.text
     assert "Suas pesquisas aparecerão aqui" in response.text
