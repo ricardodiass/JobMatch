@@ -71,7 +71,7 @@
       <div><span class="mode-state">SEGUNDA ETAPA · GITHUB</span><h2>Conecte seu GitHub</h2><p>Agora informe seu perfil público para analisarmos seus projetos e as tecnologias que aparecem neles.</p></div>
     </div>
     <div class="profile-confirmed-step"><span>✓</span><div><strong>Currículo recebido</strong><small>{{ profile.resume_original_name }}</small></div></div>
-    <form action="/profile/github" method="post" class="profile-flow-form">
+    <form action="/profile/github" method="post" class="profile-flow-form" data-loading-form>
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <div class="field field-full">
         <label for="github_url">Link do perfil do GitHub <span class="required-label">obrigatório</span></label>
@@ -84,8 +84,8 @@
       </div>
       <div class="profile-flow-actions">
         <input type="hidden" name="previous" value="upload">
-        <button class="button-secondary" type="submit" formaction="/profile/back" formnovalidate>Voltar</button>
-        <button class="button-primary" type="submit">Confirmar GitHub e continuar <span aria-hidden="true">→</span></button>
+        <button class="button-secondary" type="submit" formaction="/profile/back" formnovalidate data-loading-label="Voltando…">Voltar</button>
+        <button class="button-primary" type="submit" data-loading-label="Salvando GitHub…">Confirmar GitHub e continuar <span aria-hidden="true">→</span></button>
       </div>
     </form>
 
@@ -95,7 +95,7 @@
       <div><span class="mode-state">TERCEIRA ETAPA · OBJETIVOS</span><h2>O que você está buscando?</h2><p>Use estas preferências para orientar a busca e a comparação com as oportunidades.</p></div>
     </div>
     <div class="profile-confirmed-step"><span>✓</span><div><strong>Currículo recebido</strong><small>{{ profile.resume_original_name }}</small></div><span>✓</span><div><strong>GitHub conectado</strong><small>{{ profile.github_url }}</small></div></div>
-    <form action="/profile/preferences" method="post" class="profile-flow-form">
+    <form action="/profile/preferences" method="post" class="profile-flow-form" data-loading-form>
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <div class="form-grid">
         <div class="field field-full">
@@ -135,8 +135,8 @@
       </div>
       <div class="profile-flow-actions">
         <input type="hidden" name="previous" value="github">
-        <button class="button-secondary" type="submit" formaction="/profile/back" formnovalidate>Voltar</button>
-        <button class="button-primary" type="submit">Confirmar preferências <span aria-hidden="true">→</span></button>
+        <button class="button-secondary" type="submit" formaction="/profile/back" formnovalidate data-loading-label="Voltando…">Voltar</button>
+        <button class="button-primary" type="submit" data-loading-label="Salvando preferências…">Confirmar preferências <span aria-hidden="true">→</span></button>
       </div>
     </form>
 
@@ -156,7 +156,7 @@
       <div><strong>Você receberá um relatório ao final</strong><p>O relatório mostrará o que foi identificado no currículo, o que foi encontrado nos repositórios, limitações da análise e sugestões de melhoria. Você ainda poderá revisar e editar o perfil antes de aprová-lo.</p></div>
     </div>
     <div class="profile-flow-actions">
-      <form action="/profile/back" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="previous" value="preferences"><button class="button-secondary" type="submit">Voltar</button></form>
+      <form action="/profile/back" method="post" data-loading-form><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="previous" value="preferences"><button class="button-secondary" type="submit" data-loading-label="Voltando…">Voltar</button></form>
       <form action="/profile/analyze" method="post" data-loading-form>
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <button class="button-primary" type="submit" data-loading-label="Analisando currículo e GitHub…">Analisar meu perfil <span aria-hidden="true">↗</span></button>
