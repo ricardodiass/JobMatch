@@ -70,13 +70,16 @@ A verificação automática de disponibilidade é independente e também começa
 
 As fontes estão documentadas em [docs/SOURCES.md](docs/SOURCES.md) e em `config/sources.yaml`. Nenhum coletor é executado por padrão.
 
+- Arbeitnow: API JSON pública, principalmente vagas europeias; uso pessoal não comercial e buscas manuais.
 - Empregando Brasil: feed XML oficial, consulta manual, crédito e link original preservados.
+- Himalayas: API JSON pública de vagas remotas; consulta manual, atribuição visível e sem redistribuição a outros agregadores.
+- Huork: API JSON pública, vagas no Brasil e Portugal; consulta manual.
 - Jobicy: API JSON pública, buscas manuais e automáticas; a automação respeita o limite de uma sincronização por hora.
 - Remote OK: feed JSON público, consulta manual.
 - We Work Remotely: RSS público da categoria DevOps/Sysadmin, consulta manual.
 - CIEE: Vitrine Pública disponível em portal externo. A importação automatizada não está disponível sem uma API/feed e autorização próprios.
 
-As quatro fontes com adaptadores permanecem desativadas até a aprovação local da documentação, dos Termos de Uso e do caminho exato no `robots.txt`. O código usa uma política fail-closed e exige revisão recente, habilitação explícita e atribuição adequada.
+As sete fontes com adaptadores permanecem desativadas até a aprovação local da documentação, dos Termos de Uso e do caminho exato no `robots.txt`. O código usa uma política fail-closed e exige revisão recente, habilitação explícita e atribuição adequada. Somente a Jobicy está autorizada para pesquisa automática; as novas fontes são exclusivamente manuais.
 
 ## Sinais de recrutamento
 
@@ -97,7 +100,7 @@ pytest -q --cov=jobmatch --cov-report=term-missing
 ruff check .
 ```
 
-O CI aplica um limite mínimo de 55% de cobertura de linhas, executa `pip-audit` e recebe atualizações semanais de dependências via Dependabot. O relatório de cobertura também é gerado em XML para uso posterior em análise de tendências.
+O CI aplica um limite mínimo de 75% de cobertura de linhas, executa `pip-audit` e recebe atualizações semanais de dependências via Dependabot. O relatório de cobertura também é gerado em XML para uso posterior em análise de tendências.
 
 ## Segurança de ambiente
 
