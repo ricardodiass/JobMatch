@@ -116,7 +116,7 @@ def update_application(
     session.flush()
     return application
 
- 
+
 def delete_application(session: Session, *, application_id: int, profile_id: int) -> None:
     """Remove only the private follow-up record, never the source posting."""
     application = session.scalar(
