@@ -57,3 +57,16 @@ def test_typography_tokens_use_inter_stack_and_opentype_features() -> None:
     assert 'font-feature-settings: "cv11" 1, "ss01" 1;' in css
     assert "font-variant-numeric: tabular-nums;" in css
     assert "--line-body: 1.5;" in css
+
+
+def test_workspace_surfaces_and_sticky_bars_are_opaque_and_layered() -> None:
+    tokens = read_project_file("static/css/design-system.css")
+    shell = read_project_file("static/css/redesign.css")
+
+    assert "--surface-1: #ffffff;" in tokens
+    assert "--surface-2: #f7f9fc;" in tokens
+    assert "--border-subtle: rgba(255, 255, 255, 0.09);" in tokens
+    assert "0 1px 2px rgba(16, 24, 40, 0.06), 0 4px 12px rgba(16, 24, 40, 0.04)" in tokens
+    assert ".topbar {\n  position: sticky;\n  top: 0;" in shell
+    assert ".match-filter-sticky {\n  position: sticky;" in shell
+    assert "background: var(--surface-1);" in shell

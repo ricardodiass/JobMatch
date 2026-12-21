@@ -46,18 +46,18 @@
   --info-border: #35587d;
 
   /* Surfaces · three opaque levels */
-  --surface-canvas: var(--neutral-1000);
-  --surface-1: var(--neutral-900);
-  --surface-2: var(--neutral-800);
-  --surface-hover: #354159;
+  --surface-canvas: #0d1422;
+  --surface-1: #1a2334;
+  --surface-2: #253149;
+  --surface-hover: #2d3b54;
   --surface-inset: #111b2a;
   --surface-inverse: var(--neutral-0);
   --text-primary: var(--neutral-0);
   --text-secondary: var(--neutral-300);
   --text-tertiary: var(--neutral-400);
   --text-disabled: var(--neutral-500);
-  --border-subtle: var(--neutral-800);
-  --border-strong: var(--neutral-700);
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.14);
   --brand-primary: var(--brand-500);
   --brand-hover: var(--brand-600);
   --brand-soft: #29264e;
@@ -136,29 +136,29 @@
   --avatar-tone-brand-text: var(--brand-text);
 
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 12px 28px rgba(0, 0, 0, 0.2);
-  --shadow-card-hover: 0 2px 4px rgba(0, 0, 0, 0.3), 0 18px 36px rgba(0, 0, 0, 0.24);
-  --shadow-popover: 0 2px 6px rgba(0, 0, 0, 0.28), 0 18px 42px rgba(0, 0, 0, 0.34);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.18), 0 4px 12px rgba(0, 0, 0, 0.12);
+  --shadow-card-hover: 0 2px 4px rgba(0, 0, 0, 0.2), 0 8px 18px rgba(0, 0, 0, 0.14);
+  --shadow-popover: 0 2px 6px rgba(0, 0, 0, 0.22), 0 12px 28px rgba(0, 0, 0, 0.24);
   --shadow-focus: 0 0 0 3px var(--brand-soft);
   --motion-standard: 160ms ease;
-  --motion-emphasis: 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-emphasis: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --surface-canvas: var(--neutral-100);
-  --surface-1: var(--neutral-0);
-  --surface-2: #f8f9fc;
-  --surface-hover: #f0f1fb;
-  --surface-inset: #f7f8fc;
+  --surface-canvas: #f0f3f8;
+  --surface-1: #ffffff;
+  --surface-2: #f7f9fc;
+  --surface-hover: #eef2f8;
+  --surface-inset: #f6f8fb;
   --surface-inverse: var(--neutral-1000);
   --text-primary: var(--neutral-1000);
   --text-secondary: var(--neutral-700);
   --text-tertiary: var(--neutral-600);
   --text-disabled: var(--neutral-500);
-  --border-subtle: var(--neutral-200);
-  --border-strong: var(--neutral-300);
+  --border-subtle: #d9e0eb;
+  --border-strong: #c5cfdd;
   --brand-primary: var(--brand-700);
   --brand-hover: var(--brand-800);
   --brand-soft: var(--brand-50);
@@ -178,9 +178,9 @@
   --info-text: #24578f;
   --info-border: #bfd5f0;
 
-  --shadow-card: 0 1px 2px rgba(20, 32, 55, 0.045), 0 10px 26px rgba(20, 32, 55, 0.055);
-  --shadow-card-hover: 0 2px 5px rgba(20, 32, 55, 0.06), 0 16px 34px rgba(20, 32, 55, 0.09);
-  --shadow-popover: 0 2px 6px rgba(20, 32, 55, 0.08), 0 18px 42px rgba(20, 32, 55, 0.16);
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.06), 0 4px 12px rgba(16, 24, 40, 0.04);
+  --shadow-card-hover: 0 2px 4px rgba(16, 24, 40, 0.07), 0 8px 18px rgba(16, 24, 40, 0.06);
+  --shadow-popover: 0 2px 6px rgba(16, 24, 40, 0.08), 0 12px 28px rgba(16, 24, 40, 0.12);
 }
 
 /* Global foundations */
