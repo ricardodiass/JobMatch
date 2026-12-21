@@ -3,6 +3,7 @@
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+  const syncSelectUI = select => window.JobMatchUI?.syncSelect(select);
   const toast = $("[data-toast-region]");
   let toastTimer;
 
@@ -310,10 +311,10 @@
 
   function resetMatchFilters() {
     if (matchSearch) matchSearch.value = "";
-    if (matchLevelFilter) matchLevelFilter.value = "";
-    if (matchModeFilter) matchModeFilter.value = "";
-    if (matchCityFilter) matchCityFilter.value = "";
-    if (matchCurrencyFilter) matchCurrencyFilter.value = "BRL";
+    if (matchLevelFilter) { matchLevelFilter.value = ""; syncSelectUI(matchLevelFilter); }
+    if (matchModeFilter) { matchModeFilter.value = ""; syncSelectUI(matchModeFilter); }
+    if (matchCityFilter) { matchCityFilter.value = ""; syncSelectUI(matchCityFilter); }
+    if (matchCurrencyFilter) { matchCurrencyFilter.value = "BRL"; syncSelectUI(matchCurrencyFilter); }
     if (matchSalaryMinFilter) matchSalaryMinFilter.value = "";
     if (matchSalaryMaxFilter) matchSalaryMaxFilter.value = "";
     if (topbarMatchSearch) topbarMatchSearch.value = "";
@@ -361,22 +362,22 @@
         if (topbarMatchSearch) topbarMatchSearch.value = "";
         break;
       case "level":
-        if (matchLevelFilter) matchLevelFilter.value = "";
+        if (matchLevelFilter) { matchLevelFilter.value = ""; syncSelectUI(matchLevelFilter); }
         matchLevelFilter?.focus({ preventScroll: true });
         break;
       case "mode":
-        if (matchModeFilter) matchModeFilter.value = "";
+        if (matchModeFilter) { matchModeFilter.value = ""; syncSelectUI(matchModeFilter); }
         matchModeFilter?.focus({ preventScroll: true });
         break;
       case "city":
-        if (matchCityFilter) matchCityFilter.value = "";
+        if (matchCityFilter) { matchCityFilter.value = ""; syncSelectUI(matchCityFilter); }
         if (moreMatchFilters) moreMatchFilters.open = true;
         matchCityFilter?.focus({ preventScroll: true });
         break;
       case "salary":
         if (matchSalaryMinFilter) matchSalaryMinFilter.value = "";
         if (matchSalaryMaxFilter) matchSalaryMaxFilter.value = "";
-        if (matchCurrencyFilter) matchCurrencyFilter.value = "BRL";
+        if (matchCurrencyFilter) { matchCurrencyFilter.value = "BRL"; syncSelectUI(matchCurrencyFilter); }
         if (moreMatchFilters) moreMatchFilters.open = true;
         matchSalaryMinFilter?.focus({ preventScroll: true });
         break;
@@ -842,6 +843,7 @@
 
   function syncElementAttributes(current, fresh) {
     const preservedOpen = current.tagName === "DETAILS" ? current.open : null;
+    const preserveCustomSelect = current.tagName === "SELECT" && current.dataset.dsEnhanced === "true";
     Array.from(current.attributes).forEach(attribute => {
       if (!fresh.hasAttribute(attribute.name)) current.removeAttribute(attribute.name);
     });
@@ -850,6 +852,12 @@
         current.setAttribute(attribute.name, attribute.value);
       }
     });
+    if (preserveCustomSelect) {
+      current.classList.add("ds-select-native");
+      current.dataset.dsEnhanced = "true";
+      current.setAttribute("aria-hidden", "true");
+      current.tabIndex = -1;
+    }
     if (preservedOpen !== null) current.open = preservedOpen;
   }
 
@@ -916,6 +924,20 @@
         currentParent.insertBefore(clone, cursor);
         cursor = clone.nextSibling;
       }
+    });
+
+    existing.forEach(node => {
+      if (node.nodeType !== Node.ELEMENT_NODE || !node.hasAttribute("data-ui-preserve")) return;
+      const ownerId = node.dataset.uiOwnerId || "";
+      const ownerName = node.dataset.uiOwnerName || "";
+      const owner = Array.from(currentParent.children).find(child =>
+        child.tagName === "SELECT" &&
+        ((ownerId && child.id === ownerId) || (!ownerId && ownerName && child.name === ownerName))
+      );
+      if (!owner) return;
+      currentParent.insertBefore(node, owner.nextSibling);
+      used.add(node);
+      syncSelectUI(owner);
     });
 
     existing.forEach(node => {
@@ -1019,13 +1041,13 @@
       button.setAttribute("aria-pressed", String(selected));
     });
     if (uiState.matchView) setMatchView(uiState.matchView);
-    if (matchLevelFilter && uiState.matchLevel !== null) matchLevelFilter.value = uiState.matchLevel;
-    if (matchModeFilter && uiState.matchMode !== null) matchModeFilter.value = uiState.matchMode;
-    if (matchCityFilter && uiState.matchCity !== null) matchCityFilter.value = uiState.matchCity;
-    if (matchCurrencyFilter && uiState.matchCurrency !== null) matchCurrencyFilter.value = uiState.matchCurrency;
+    if (matchLevelFilter && uiState.matchLevel !== null) { matchLevelFilter.value = uiState.matchLevel; syncSelectUI(matchLevelFilter); }
+    if (matchModeFilter && uiState.matchMode !== null) { matchModeFilter.value = uiState.matchMode; syncSelectUI(matchModeFilter); }
+    if (matchCityFilter && uiState.matchCity !== null) { matchCityFilter.value = uiState.matchCity; syncSelectUI(matchCityFilter); }
+    if (matchCurrencyFilter && uiState.matchCurrency !== null) { matchCurrencyFilter.value = uiState.matchCurrency; syncSelectUI(matchCurrencyFilter); }
     if (matchSalaryMinFilter && uiState.matchSalaryMin !== null) matchSalaryMinFilter.value = uiState.matchSalaryMin;
     if (matchSalaryMaxFilter && uiState.matchSalaryMax !== null) matchSalaryMaxFilter.value = uiState.matchSalaryMax;
-    if (sourceRiskFilter && uiState.sourceRisk !== null) sourceRiskFilter.value = uiState.sourceRisk;
+    if (sourceRiskFilter && uiState.sourceRisk !== null) { sourceRiskFilter.value = uiState.sourceRisk; syncSelectUI(sourceRiskFilter); }
     if (uiState.sourceStatus) {
       sourceStatusTabs.forEach(tab => {
         const selected = tab.dataset.sourceStatusTab === uiState.sourceStatus;
