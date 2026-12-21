@@ -2018,3 +2018,102 @@ body.match-filter-drawer-open { overflow: hidden; }
   .match-toolbar { grid-column: 1; overflow-x: auto; }
   .match-filters.segmented-control { max-width: 100%; }
 }
+
+
+/* Premium vacancy card finish. */
+.company-avatar[data-avatar-tone="5"] { border-color: var(--avatar-tone-5-border); color: var(--avatar-tone-5-text); background: var(--avatar-tone-5-bg); }
+.company-avatar[data-avatar-tone="6"] { border-color: var(--avatar-tone-6-border); color: var(--avatar-tone-6-text); background: var(--avatar-tone-6-bg); }
+.company-avatar[data-avatar-tone="7"] { border-color: var(--avatar-tone-7-border); color: var(--avatar-tone-7-text); background: var(--avatar-tone-7-bg); }
+.company-avatar[data-avatar-tone="8"] { border-color: var(--avatar-tone-8-border); color: var(--avatar-tone-8-text); background: var(--avatar-tone-8-bg); }
+.match-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--brand-primary) 32%, var(--border-subtle));
+}
+.match-score-badge.score-band-high .score-ring-value,
+.featured-match-card.score-band-high .featured-score-value { stroke: var(--success-text); }
+.match-score-badge.score-band-good .score-ring-value,
+.featured-match-card.score-band-good .featured-score-value { stroke: #9dbd62; }
+.match-score-badge.score-band-medium .score-ring-value,
+.featured-match-card.score-band-medium .featured-score-value { stroke: var(--attention-text); }
+.match-score-badge.score-band-low .score-ring-value,
+.featured-match-card.score-band-low .featured-score-value { stroke: var(--text-tertiary); }
+.skill-group-label {
+  font-size: var(--type-12);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.skill-empty {
+  color: var(--text-tertiary);
+  font-size: var(--type-12);
+  line-height: 24px;
+}
+.skill-tag,
+.skill-more > summary {
+  min-height: 24px;
+  line-height: 22px;
+}
+.match-footer { align-items: center; gap: var(--space-2); }
+.match-context {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.source-chip { flex: 0 0 auto; color: var(--text-secondary); }
+.source-chip a { color: inherit; text-decoration: none; }
+.availability-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+}
+.availability-dot.availability-active { background: var(--success-text); }
+.availability-dot.availability-closed { background: var(--error-text); }
+.availability-dot.availability-unknown { background: var(--attention-text); }
+.availability-dot.availability-unverified { background: var(--attention-text); box-shadow: 0 0 0 2px var(--attention-bg); }
+.availability-freshness {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: var(--type-12);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.availability-freshness.is-unverified { color: var(--text-secondary); }
+.match-save-button.is-saved {
+  display: grid;
+  place-items: center;
+  border-color: var(--success-border);
+  color: var(--success-text);
+  background: var(--success-bg);
+  cursor: default;
+}
+.match-save-button.is-saved svg { fill: currentColor; stroke: currentColor; }
+.match-explanation > summary {
+  justify-content: flex-start;
+  gap: var(--space-2);
+}
+.match-explanation-chevron { margin-left: auto; transition: transform 180ms ease; }
+.match-explanation[open] .match-explanation-chevron { transform: rotate(180deg); }
+.match-explanation-icon,
+.match-explanation-chevron { width: 16px; height: 16px; flex: 0 0 16px; }
+.match-explanation-body { animation: match-details-enter 180ms ease both; }
+.featured-match-company h4 {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  -webkit-line-clamp: unset;
+}
+.featured-match-bottom a { white-space: nowrap; }
+@media (max-width: 48rem) {
+  .match-footer { align-items: center; flex-direction: row; }
+  .match-context { min-width: 0; flex: 1 1 auto; }
+  .match-actions { width: auto; }
+  .match-card-topline {
+    grid-template-columns: 40px minmax(0, 1fr) var(--match-score-size);
+  }
+  .company-avatar { width: 40px; height: 40px; }
+  .match-score-badge,
+  .match-score-badge .score-ring { width: var(--match-score-size); height: var(--match-score-size); }
+}

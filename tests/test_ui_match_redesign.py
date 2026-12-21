@@ -68,3 +68,19 @@ def test_compact_filter_bar_keeps_controls_and_hides_inactive_clear_action() -> 
     assert 'data-reset-all-match-filters' in dashboard
     assert ".match-filter-sticky {\n  display: block;\n  min-height: 56px;" in css
     assert ".match-filter-drawer-footer [data-reset-all-match-filters][disabled] { display: none !important; }" in css
+
+
+def test_vacancy_card_presentation_keeps_two_skill_rows_and_verification_tooltips() -> None:
+    dashboard = read_project_file("templates/dashboard.html")
+    script = read_project_file("static/js/app.js")
+    css = read_project_file("static/css/redesign.css")
+
+    assert "Nenhuma lacuna identificada." in dashboard
+    assert "class=\"availability-dot availability-active\"" in dashboard
+    assert "data-availability-verified=" in dashboard
+    assert "Verificada em " in dashboard
+    assert "hydrateAvailabilityFreshness" in script
+    assert "String((hash % 8) + 1)" in script
+    assert "score_band = 'high' if score_value >= 80 else 'good' if score_value >= 70" in dashboard
+    assert ".company-avatar[data-avatar-tone=\"8\"]" in css
+    assert ".match-explanation-body { animation: match-details-enter 180ms ease both; }" in css

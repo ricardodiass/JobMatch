@@ -439,7 +439,7 @@
         <div class="featured-match-grid">
           {% for item in featured_matches %}
             {% set featured_score = item.result.score %}
-            {% set featured_band = 'high' if featured_score >= 80 else 'medium' if featured_score >= 60 else 'low' %}
+            {% set featured_band = 'high' if featured_score >= 80 else 'good' if featured_score >= 70 else 'medium' if featured_score >= 60 else 'low' %}
             <article class="featured-match-card score-band-{{ featured_band }}">
               <div class="featured-match-top">
                 <div class="featured-match-company">
@@ -475,7 +475,7 @@
               <div class="featured-match-bottom">
                 <span class="featured-match-freshness" data-posting-freshness="{{ (item.posting.published_at or item.posting.first_seen_at).isoformat() }}" data-freshness-fallback="{% if item.unseen_days == 0 %}Vista hoje{% else %}Última aparição há {{ item.unseen_days }} dia(s){% endif %}">{% if item.unseen_days == 0 %}Vista hoje{% else %}Última aparição há {{ item.unseen_days }} dia(s){% endif %}</span>
                 <a href="{{ item.posting.application_url or item.posting.job_url }}" target="_blank" rel="noopener noreferrer" aria-label="Abrir oportunidade {{ item.posting.title }} na fonte original">
-                  Abrir vaga <span aria-hidden="true">↗</span>
+                  Ver vaga <span aria-hidden="true">↗</span>
                 </a>
               </div>
             </article>
@@ -616,7 +616,7 @@
       {% for item in match_rows %}
         {% set score_value = item.result.score %}
         {% set score_level = 'excellent' if score_value >= 85 else 'good' if score_value >= 65 else 'regular' %}
-        {% set score_band = 'high' if score_value >= 80 else 'medium' if score_value >= 60 else 'low' %}
+        {% set score_band = 'high' if score_value >= 80 else 'good' if score_value >= 70 else 'medium' if score_value >= 60 else 'low' %}
         <article class="match-card" id="match-{{ item.posting.id }}" data-match-card data-match-score="{{ score_value }}" data-match-level="{{ score_level }}" data-match-job-level="{{ (item.posting.level or '')|lower }}" data-match-work-mode="{{ (item.posting.work_mode or '')|lower }}" data-match-location="{{ ((item.posting.location_label or '') ~ ' ' ~ (item.posting.locations|join(' ')))|lower }}" data-match-salary-min="{{ item.posting.salary_min if item.posting.salary_min is not none else '' }}" data-match-salary-max="{{ item.posting.salary_max if item.posting.salary_max is not none else '' }}" data-match-currency="{{ (item.posting.salary_currency or '')|upper }}"
           data-match-search="{{ (item.posting.title ~ ' ' ~ item.posting.company_name ~ ' ' ~ item.posting.location_label ~ ' ' ~ (item.posting.technologies|join(' ')) ~ ' ' ~ (item.posting.activities|join(' ')) ~ ' ' ~ (item.result.requirements_met|join(' ')) ~ ' ' ~ (item.result.requirements_missing|join(' ')) ~ ' ' ~ item.source.name)|lower }}">
           <a class="match-card-hitarea" href="{{ item.posting.application_url or item.posting.job_url }}" target="_blank" rel="noopener noreferrer" aria-label="Ver vaga: {{ item.posting.title }} — {{ item.posting.company_name }}"></a>
@@ -670,75 +670,69 @@
               {% endif %}
             </div>
 
-            {% if item.result.requirements_met or item.result.requirements_missing %}
-              <div class="match-skills">
-                {% if item.result.requirements_met %}
-                  <div class="skill-group">
-                    <span class="skill-group-label">NO SEU PERFIL</span>
-                    <div class="skill-tags">
-                      {% for skill in item.result.requirements_met[:4] %}
-                        <span class="skill-tag skill-present" title="{{ skill }}">✓ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
-                      {% endfor %}
-                      {% if item.result.requirements_met|length > 4 %}
-                        <details class="skill-more">
-                          <summary>+{{ item.result.requirements_met|length - 4 }}</summary>
-                          <div class="skill-more-content">
-                            {% for skill in item.result.requirements_met[4:] %}
-                              <span class="skill-tag skill-present" title="{{ skill }}">✓ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
-                            {% endfor %}
-                          </div>
-                        </details>
-                      {% endif %}
-                    </div>
-                  </div>
-                {% endif %}
-                {% if item.result.requirements_missing %}
-                  <div class="skill-group">
-                    <span class="skill-group-label">PONTOS A DESENVOLVER</span>
-                    <div class="skill-tags">
-                      {% for skill in item.result.requirements_missing[:4] %}
-                        <span class="skill-tag skill-missing" title="{{ skill }}">＋ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
-                      {% endfor %}
-                      {% if item.result.requirements_missing|length > 4 %}
-                        <details class="skill-more">
-                          <summary>+{{ item.result.requirements_missing|length - 4 }}</summary>
-                          <div class="skill-more-content">
-                            {% for skill in item.result.requirements_missing[4:] %}
-                              <span class="skill-tag skill-missing" title="{{ skill }}">＋ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
-                            {% endfor %}
-                          </div>
-                        </details>
-                      {% endif %}
-                    </div>
-                  </div>
-                {% endif %}
+            <div class="match-skills">
+              <div class="skill-group">
+                <span class="skill-group-label">No seu perfil</span>
+                <div class="skill-tags">
+                  {% if item.result.requirements_met %}
+                    {% for skill in item.result.requirements_met[:4] %}
+                      <span class="skill-tag skill-present" title="{{ skill }}">✓ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
+                    {% endfor %}
+                    {% if item.result.requirements_met|length > 4 %}
+                      <details class="skill-more">
+                        <summary>+{{ item.result.requirements_met|length - 4 }}</summary>
+                        <div class="skill-more-content">
+                          {% for skill in item.result.requirements_met[4:] %}
+                            <span class="skill-tag skill-present" title="{{ skill }}">✓ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
+                          {% endfor %}
+                        </div>
+                      </details>
+                    {% endif %}
+                  {% else %}
+                    <span class="skill-empty">Nenhuma competência identificada.</span>
+                  {% endif %}
+                </div>
               </div>
-            {% endif %}
+              <div class="skill-group">
+                <span class="skill-group-label">A desenvolver</span>
+                <div class="skill-tags">
+                  {% if item.result.requirements_missing %}
+                    {% for skill in item.result.requirements_missing[:4] %}
+                      <span class="skill-tag skill-missing" title="{{ skill }}">＋ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
+                    {% endfor %}
+                    {% if item.result.requirements_missing|length > 4 %}
+                      <details class="skill-more">
+                        <summary>+{{ item.result.requirements_missing|length - 4 }}</summary>
+                        <div class="skill-more-content">
+                          {% for skill in item.result.requirements_missing[4:] %}
+                            <span class="skill-tag skill-missing" title="{{ skill }}">＋ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
+                          {% endfor %}
+                        </div>
+                      </details>
+                    {% endif %}
+                  {% else %}
+                    <span class="skill-empty">Nenhuma lacuna identificada.</span>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
             <div class="match-footer">
               <div class="match-context">
-                {% if item.source.name == 'Remote OK' %}
-                  <span class="source-chip">Fonte: <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Remote OK · anúncio original</a></span>
-                {% elif item.source.name == 'We Work Remotely' %}
-                  <span class="source-chip">Fonte: <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">We Work Remotely · anúncio original</a></span>
-                {% elif item.source.name == 'Empregando Brasil' %}
-                  <span class="source-chip">Fonte: <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Empregando Brasil · anúncio original</a></span>
-                {% elif item.source.name == 'Huork' %}
-                  <span class="source-chip">Fonte: <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Huork · anúncio original</a></span>
-                {% elif item.source.name == 'Himalayas' %}
-                  <span class="source-chip">Fonte: <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Himalayas · anúncio original</a></span>
-                {% elif item.source.name == 'Arbeitnow' %}
-                  <span class="source-chip">Fonte: <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Arbeitnow · anúncio original</a></span>
+                <span class="source-chip">{{ item.source.name }}</span>
+                {% if item.posting.availability_status == 'active' and item.posting.last_verified_at %}
+                  <span class="availability-dot availability-active" role="img" aria-label="Status confirmado: ativa" title="Status confirmado: ativa"></span>
+                {% elif item.posting.availability_status == 'closed' and item.posting.last_verified_at %}
+                  <span class="availability-dot availability-closed" role="img" aria-label="Status confirmado: encerrada" title="Status confirmado: encerrada"></span>
+                {% elif item.posting.availability_status == 'unknown' and item.posting.last_verified_at %}
+                  <span class="availability-dot availability-unknown" role="img" aria-label="Status consultado: desconhecido" title="Status consultado: desconhecido"></span>
                 {% else %}
-                  <span class="source-chip">Fonte: {{ item.source.name }}</span>
+                  <span class="availability-dot availability-unverified" role="img" aria-label="Não verificada" title="Não verificada"></span>
                 {% endif %}
-                {% if item.posting.availability_status == 'active' %}
-                  <span class="availability availability-active">{% if item.posting.last_verified_at %}● Status confirmado: ativa{% else %}● Anunciada como ativa{% endif %}</span>
-                {% elif item.posting.availability_status == 'closed' %}
-                  <span class="availability availability-closed">{% if item.posting.last_verified_at %}● Status confirmado: encerrada{% else %}● Encerrada{% endif %}</span>
+                {% if item.posting.last_verified_at %}
+                  <span class="availability-freshness" data-availability-verified="{{ item.posting.last_verified_at.isoformat() }}" title="Verificada em {{ item.posting.last_verified_at.strftime('%d/%m/%Y às %H:%M') }} UTC">Verificada</span>
                 {% else %}
-                  <span class="availability availability-unknown">{% if item.posting.last_verified_at %}● Status consultado: desconhecido{% else %}● Não verificada{% endif %}</span>
+                  <span class="availability-freshness is-unverified">Não verificada</span>
                 {% endif %}
-                {% if item.posting.last_verified_at %}<small class="availability-check-date">Verificada em {{ item.posting.last_verified_at.strftime('%d/%m/%Y às %H:%M') }} UTC</small>{% endif %}
               </div>
               <div class="match-actions">
                 {% if item.posting.application_url %}
@@ -748,6 +742,9 @@
                   <a class="button-primary button-apply match-primary-action" href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Ver vaga <span aria-hidden="true">↗</span></a>
                 {% endif %}
                 {% if item.application %}
+                  <span class="match-save-button is-saved" role="img" aria-label="Vaga salva na sua jornada" title="Vaga salva na sua jornada">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h11v15l-5.5-3.7-5.5 3.7v-15Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                  </span>
                   <a class="button-quiet match-secondary-action" href="/applications">Acompanhar · {{ application_statuses[item.application.status] }}</a>
                 {% else %}
                   <form class="match-save-form" action="/applications/{{ item.posting.id }}/save" method="post" data-loading-form data-ajax-form>
@@ -761,7 +758,11 @@
             </div>
 
             <details class="match-explanation">
-              <summary>✨ Entenda esta compatibilidade <span aria-hidden="true">⌄</span></summary>
+              <summary>
+                <svg class="match-explanation-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Entenda esta compatibilidade</span>
+                <svg class="match-explanation-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </summary>
               <div class="match-explanation-body">
                 <p>{{ item.result.explanation }}</p>
                 <div class="match-timing-details">

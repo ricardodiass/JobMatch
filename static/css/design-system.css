@@ -1821,3 +1821,34 @@ body .button-copy {
   font-weight: var(--weight-semibold);
 }
 
+
+
+/* Company avatar tones 5–8 complement the existing semantic palette. */
+:root {
+  --avatar-tone-5-bg: #173d3b;
+  --avatar-tone-5-text: #a3e4dc;
+  --avatar-tone-5-border: #28625d;
+  --avatar-tone-6-bg: #40202c;
+  --avatar-tone-6-text: #ffc0cf;
+  --avatar-tone-6-border: #71384b;
+  --avatar-tone-7-bg: #1d3150;
+  --avatar-tone-7-text: #b7d4ff;
+  --avatar-tone-7-border: #365a8d;
+  --avatar-tone-8-bg: #34264e;
+  --avatar-tone-8-text: #d5c4ff;
+  --avatar-tone-8-border: #59418b;
+}
+:root[data-theme="light"] {
+  --avatar-tone-5-bg: #d9f4ef;
+  --avatar-tone-5-text: #115e59;
+  --avatar-tone-5-border: #a3dcd3;
+  --avatar-tone-6-bg: #ffe4e9;
+  --avatar-tone-6-text: #9f1239;
+  --avatar-tone-6-border: #f5b8c7;
+  --avatar-tone-7-bg: #dbeafe;
+  --avatar-tone-7-text: #1e40af;
+  --avatar-tone-7-border: #b5d2f6;
+  --avatar-tone-8-bg: #ede9fe;
+  --avatar-tone-8-text: #5b21b6;
+  --avatar-tone-8-border: #d1c5fa;
+}

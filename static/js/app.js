@@ -337,7 +337,7 @@
         hash = (hash * 31 + name.charCodeAt(index)) >>> 0;
       }
       avatar.textContent = initials;
-      avatar.setAttribute("data-avatar-tone", String(hash % 5));
+      avatar.setAttribute("data-avatar-tone", String((hash % 8) + 1));
     });
   }
 
@@ -359,6 +359,21 @@
         badge.textContent = badge.dataset.freshnessFallback || "";
         badge.dataset.freshnessState = "known";
       }
+    });
+  }
+
+  function hydrateAvailabilityFreshness(container = document) {
+    const now = Date.now();
+    container.querySelectorAll("[data-availability-verified]").forEach(label => {
+      const verifiedAt = Date.parse(label.dataset.availabilityVerified || "");
+      if (!Number.isFinite(verifiedAt)) return;
+      const elapsedMinutes = Math.max(0, Math.floor((now - verifiedAt) / 60000));
+      let relative;
+      if (elapsedMinutes < 1) relative = "agora";
+      else if (elapsedMinutes < 60) relative = `há ${elapsedMinutes} min`;
+      else if (elapsedMinutes < 1440) relative = `há ${Math.floor(elapsedMinutes / 60)} h`;
+      else relative = `há ${Math.floor(elapsedMinutes / 1440)} d`;
+      label.textContent = `verificada ${relative}`;
     });
   }
 
@@ -419,6 +434,7 @@
 
   hydrateCompanyAvatars();
   hydratePostingFreshness();
+  hydrateAvailabilityFreshness();
 
   function setMatchView(view) {
     if (!matchList || !["grid", "list"].includes(view)) return;
