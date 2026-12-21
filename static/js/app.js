@@ -1023,6 +1023,7 @@
       sourceRisk: sourceRiskFilter?.value ?? null
     };
     patchElementInPlace(currentMain, freshMain);
+    window.JobMatchUI?.enhanceSelects(currentMain);
     if (parsed.title) document.title = parsed.title;
 
     if (options.historyMode === "push") {
