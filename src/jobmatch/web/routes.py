@@ -30,6 +30,7 @@ from jobmatch.models import (
 from jobmatch.services.application_tracker import (
     APPLICATION_PRIORITIES,
     APPLICATION_STATUSES,
+    delete_application,
     save_application,
     update_application,
 )
@@ -388,6 +389,27 @@ def save_posting_for_follow_up(
             url=f"/applications?error={quote(str(exc)[:220])}",
             status_code=303,
         )
+
+
+@router.post("/applications/{application_id}/delete")
+def remove_application(
+    application_id: int,
+    confirm: str = Form(""),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    """Delete a private follow-up after explicit confirmation."""
+    profile = _latest_profile(db)
+    if profile is None or profile.review_status != "approved":
+        return RedirectResponse(url="/applications?error=" + quote("Perfil não aprovado."), status_code=303)
+    if confirm != "yes":
+        return RedirectResponse(url="/applications?error=" + quote("Confirme a exclusão."), status_code=303)
+    try:
+        delete_application(db, application_id=application_id, profile_id=profile.id)
+        db.commit()
+        return RedirectResponse(url="/applications?message=" + quote("Candidatura excluída do acompanhamento."), status_code=303)
+    except ValueError as exc:
+        db.rollback()
+        return RedirectResponse(url="/applications?error=" + quote(str(exc)), status_code=303)
 
 
 @router.post("/applications/{application_id}/update")
