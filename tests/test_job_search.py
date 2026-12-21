@@ -9,7 +9,7 @@ from sqlalchemy.pool import StaticPool
 
 from jobmatch.database import Base
 from jobmatch.models import JobMatchResult, JobPosting, JobSource, Profile, SearchRun
-from jobmatch.services.job_search import run_manual_search
+from jobmatch.services.job_search import SOURCE_FETCHERS, run_manual_search
 from jobmatch.services.source_policy import CollectionBlockedError
 
 NOW = datetime(2026, 12, 16, 12, 0, tzinfo=UTC)
@@ -541,3 +541,7 @@ def test_manual_search_applies_locality_filters_after_adapter_fetch(
         "jobicy-brazil-remote",
         "jobicy-worldwide-remote",
     }
+
+
+def test_new_public_api_sources_are_registered_for_manual_search() -> None:
+    assert {"Huork", "Himalayas", "Arbeitnow"} <= set(SOURCE_FETCHERS)

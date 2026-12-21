@@ -127,6 +127,19 @@ def test_manual_only_source_is_rejected_for_scheduled_collection() -> None:
         )
 
 
+@pytest.mark.parametrize("source_name", ["Huork", "Himalayas", "Arbeitnow"])
+def test_new_sources_are_manual_only(source_name: str) -> None:
+    source = approved_source()
+    source["name"] = source_name
+
+    with pytest.raises(CollectionBlockedError, match="apenas buscas manuais"):
+        ensure_source_collection_allowed(
+            source,
+            now=NOW,
+            collection_scope="scheduled",
+        )
+
+
 def test_jobicy_is_allowed_for_scheduled_collection() -> None:
     source = approved_source()
     source["name"] = "Jobicy"

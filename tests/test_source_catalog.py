@@ -13,8 +13,11 @@ def test_candidate_catalog_contains_only_supported_sources() -> None:
     names = {source["name"] for source in sources}
 
     assert names == {
+        "Arbeitnow",
         "CIEE",
         "Empregando Brasil",
+        "Himalayas",
+        "Huork",
         "Jobicy",
         "Remote OK",
         "We Work Remotely",
@@ -31,6 +34,35 @@ def test_candidate_catalog_contains_only_supported_sources() -> None:
     )
 
 
+def test_new_api_sources_are_manual_candidates_and_start_disabled() -> None:
+    sources = {source["name"]: source for source in load_source_catalog()}
+
+    expected = {
+        "Huork": (
+            "https://www.huork.com/api/jobs/",
+            "https://www.huork.com/robots.txt",
+            "https://www.huork.com/terms-of-use/?lang=pt-br",
+        ),
+        "Himalayas": (
+            "https://himalayas.app/jobs/api/search",
+            "https://himalayas.app/robots.txt",
+            "https://himalayas.app/docs/remote-jobs-api",
+        ),
+        "Arbeitnow": (
+            "https://www.arbeitnow.com/api/job-board-api",
+            "https://www.arbeitnow.com/robots.txt",
+            "https://www.arbeitnow.com/terms",
+        ),
+    }
+    for name, (target, robots_url, terms_url) in expected.items():
+        source = sources[name]
+        assert source["access_method"] == "api"
+        assert source["robots_target_url"] == target
+        assert source["robots_url"] == robots_url
+        assert source["terms_url"] == terms_url
+        assert source["compliance_status"] == "pending_robots_review"
+
+
 def test_seed_candidates_keeps_all_sources_disabled() -> None:
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(engine)
@@ -41,8 +73,8 @@ def test_seed_candidates_keeps_all_sources_disabled() -> None:
 
         sources = session.scalars(select(JobSource).order_by(JobSource.name)).all()
 
-        assert inserted == 5
-        assert len(sources) == 5
+        assert inserted == 8
+        assert len(sources) == 8
         assert all(source.enabled is False for source in sources)
         assert all(source.last_compliance_check_at is None for source in sources)
 
@@ -73,7 +105,7 @@ def test_seeding_does_not_overwrite_an_existing_review() -> None:
 
         stored = session.scalar(select(JobSource).where(JobSource.name == "Jobicy"))
 
-        assert inserted == 4
+        assert inserted == 7
         assert stored is not None
         assert stored.compliance_notes == "Revisado pelo usuário; aguardando decisão."
         assert stored.compliance_status == "pending_robots_review"

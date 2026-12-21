@@ -229,7 +229,7 @@
         <div>
           <p>Espaço exige todos os termos. Vírgula, ponto e vírgula ou “OU” indicam alternativas. Exemplo: <strong>python devops</strong> procura resultados com os dois termos; <strong>python, devops</strong> aceita um ou outro.</p>
           <p>Localidade e modalidade são filtros aplicados após a normalização dos anúncios. Em buscas por cidade, vagas remotas liberadas para todo o Brasil ou sem restrição geográfica também podem aparecer; vagas restritas a outros países são excluídas.</p>
-          <p>A Jobicy permite até 3 páginas por busca; Remote OK, We Work Remotely e Empregando Brasil consultam um único endpoint. Cada anúncio mantém o crédito e o link da fonte original. A presença em um feed não confirma, por si só, que a vaga continua aberta.</p>
+          <p>Jobicy, Huork, Himalayas e Arbeitnow permitem até 3 páginas por busca; Remote OK, We Work Remotely e Empregando Brasil consultam um único feed. Cada anúncio mantém o crédito e o link da fonte original. A presença em um feed não confirma, por si só, que a vaga continua aberta.</p>
           <a href="/sources">Consultar fontes, permissões e condições de uso ↗</a>
         </div>
       </details>
@@ -371,7 +371,7 @@
       {% include "partials/dashboard_automation_controls_live.html" %}
       <div class="notice" data-automation-feedback role="status" aria-live="polite" hidden></div>
     </form>
-    <p class="automation-footnote">A automação roda enquanto o JobMatch estiver aberto e consulta todas as fontes integradas que estiverem aprovadas e habilitadas. A primeira coleta automática não substitui a busca manual de teste.</p>
+    <p class="automation-footnote">A automação roda enquanto o JobMatch estiver aberto. No momento, somente a Jobicy está autorizada para ciclos automáticos; as demais fontes são consultadas manualmente após aprovação. A primeira coleta automática não substitui a busca manual de teste.</p>
   </article>
 
   {% include "partials/dashboard_availability_live.html" %}
@@ -547,6 +547,12 @@
                   <span class="source-chip">Fonte: <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">We Work Remotely · anúncio original</a></span>
                 {% elif item.source.name == 'Empregando Brasil' %}
                   <span class="source-chip">Fonte: <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Empregando Brasil · anúncio original</a></span>
+                {% elif item.source.name == 'Huork' %}
+                  <span class="source-chip">Fonte: <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Huork · anúncio original</a></span>
+                {% elif item.source.name == 'Himalayas' %}
+                  <span class="source-chip">Fonte: <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Himalayas · anúncio original</a></span>
+                {% elif item.source.name == 'Arbeitnow' %}
+                  <span class="source-chip">Fonte: <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Arbeitnow · anúncio original</a></span>
                 {% else %}
                   <span class="source-chip">Fonte: {{ item.source.name }}</span>
                 {% endif %}
