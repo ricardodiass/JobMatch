@@ -4156,3 +4156,27 @@ body.confirm-dialog-open { overflow: hidden; }
   .featured-match-grid { grid-template-columns: minmax(0,1fr); }
   .match-meta .match-meta-location-mode { flex-basis: 100%; }
 }
+
+
+@keyframes match-explanation-reveal {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.match-explanation[open] .match-explanation-body {
+  animation: match-explanation-reveal 180ms ease-out both;
+}
+.match-criterion-meter { margin: 4px 0 7px; }
+.match-timing-details span { display: inline-flex; align-items: center; }
+.featured-match-card:focus-within {
+  border-color: var(--border-hover);
+}
+@media (prefers-reduced-motion: reduce) {
+  .featured-match-card,
+  .featured-match-bottom > a,
+  .match-explanation[open] .match-explanation-body {
+    animation: none;
+    transition: none;
+  }
+  .featured-match-card:hover,
+  .featured-match-bottom > a:hover { transform: none; }
+}
