@@ -168,7 +168,10 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
                 profile_id=profile.id,
                 job_posting_id=posting.id,
                 score=Decimal("91.00"),
-                criterion_scores={"metadata": {"data_coverage": 80}},
+                criterion_scores={
+                    "metadata": {"data_coverage": 80},
+                    "technologies": {"available": True, "score": 92},
+                },
                 requirements_met=[
                     "Python",
                     "FastAPI",
