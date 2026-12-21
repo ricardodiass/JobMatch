@@ -20,7 +20,7 @@ BASE_SOURCE = {
     "enabled": True,
     "compliance_status": "approved",
     "documentation_url": "https://himalayas.app/api",
-    "terms_url": "https://himalayas.app/terms",
+    "terms_url": "https://himalayas.app/docs/remote-jobs-api",
     "robots_url": "https://himalayas.app/robots.txt",
     "robots_target_url": HIMALAYAS_SEARCH_URL,
     "robots_check_status": "allowed",
