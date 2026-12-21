@@ -86,7 +86,7 @@
 
   // Preserve the current viewport when the server reorders dashboard opportunities.
   const sortScrollStorageKey = "jobmatch.dashboard.sort-scroll";
-  $("[data-preserve-scroll]").forEach(link => {
+  $$("[data-preserve-scroll]").forEach(link => {
     link.addEventListener("click", event => {
       if (
         event.defaultPrevented ||
