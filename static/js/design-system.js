@@ -14,28 +14,33 @@
 
   function getLabel(select) {
     const parentLabel = select.closest("label");
+    const associatedLabel = parentLabel || select.labels?.[0];
     const labelledSpan = parentLabel?.querySelector(":scope > span");
-    if (labelledSpan) {
-      if (!labelledSpan.id) {
-        generatedId += 1;
-        labelledSpan.id = "ds-select-label-" + generatedId;
-      }
-      return { labelledBy: labelledSpan.id, text: labelledSpan.textContent.trim() };
+    const labelText = labelledSpan?.textContent.trim()
+      || associatedLabel?.textContent.trim().replace(/\\s+/g, " ")
+      || select.getAttribute("aria-label")
+      || select.name
+      || "Selecionar opção";
+    const labelledElement = labelledSpan || associatedLabel;
+    if (labelledElement && !labelledElement.id) {
+      generatedId += 1;
+      labelledElement.id = "ds-select-label-" + generatedId;
     }
 
-    const associatedLabel = select.labels?.[0];
-    const labelText = associatedLabel?.textContent.trim().replace(/\s+/g, " ");
-    if (labelText) {
-      if (!associatedLabel.id) {
-        generatedId += 1;
-        associatedLabel.id = "ds-select-label-" + generatedId;
-      }
-      return { labelledBy: associatedLabel.id, text: labelText };
+    const helper = parentLabel?.querySelector(":scope > small, :scope > .field-help");
+    if (helper && !helper.id) {
+      generatedId += 1;
+      helper.id = "ds-select-help-" + generatedId;
     }
+    const describedBy = [
+      select.getAttribute("aria-describedby"),
+      helper?.id
+    ].filter(Boolean).join(" ");
 
     return {
-      labelledBy: "",
-      text: select.getAttribute("aria-label") || select.name || "Selecionar opção"
+      labelledBy: labelledElement?.id || "",
+      describedBy,
+      text: labelText
     };
   }
 
@@ -166,11 +171,12 @@
     trigger.setAttribute("aria-disabled", String(select.disabled));
     trigger.tabIndex = select.disabled ? -1 : 0;
     trigger.setAttribute("aria-required", String(select.required));
-    if (select.getAttribute("aria-describedby")) {
-      trigger.setAttribute("aria-describedby", select.getAttribute("aria-describedby"));
-    } else {
-      trigger.removeAttribute("aria-describedby");
-    }
+    const describedBy = [
+      select.getAttribute("aria-describedby"),
+      root.dataset.describedBy
+    ].filter(Boolean).join(" ");
+    if (describedBy) trigger.setAttribute("aria-describedby", describedBy);
+    else trigger.removeAttribute("aria-describedby");
 
     buildListbox({ select, root, trigger, listbox });
     if (root.classList.contains("is-open")) {
@@ -227,6 +233,7 @@
     root.dataset.uiPreserve = "true";
     root.dataset.uiOwnerId = select.id || "";
     root.dataset.uiOwnerName = select.name || "";
+    root.dataset.describedBy = labels.describedBy || "";
 
     const trigger = document.createElement("div");
     trigger.className = "ds-select-trigger";
