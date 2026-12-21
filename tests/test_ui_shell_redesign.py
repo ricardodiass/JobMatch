@@ -111,7 +111,11 @@ def test_responsive_breakpoints_and_accessibility_hooks_cover_workspace_surfaces
     assert 'aria-label="Compatibilidade de ' in dashboard
     assert 'class="source-expand" aria-hidden="true"' in sources
     assert 'aria-label="{{ step.label }} —' in profile
-    assert 'data-application-drag-handle aria-describedby="application-board-help" aria-label=' in applications
+    drag_handle_hook = (
+        'data-application-drag-handle '
+        'aria-describedby="application-board-help" aria-label='
+    )
+    assert drag_handle_hook in applications
     assert 'event.key === "ArrowRight"' in script
     assert ".match-meta-location-mode { min-width: 0; max-width: 42%; flex: 1 1 42%; }" in shell
 
