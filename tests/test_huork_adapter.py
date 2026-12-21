@@ -196,7 +196,7 @@ def test_huork_rejects_wrong_robots_target_before_request():
         return httpx.Response(200, json={"jobs": [], "pages": 1})
 
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
-        with pytest.raises(HuorkAPIError, match="endpoint aprovado"):
+        with pytest.raises(CollectionBlockedError, match="caminho verificado"):
             fetch_huork_vacancies(
                 {**BASE_SOURCE, "robots_target_url": "https://www.huork.com/api/other"},
                 filters={"tag": "python"},
