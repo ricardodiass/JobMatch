@@ -169,7 +169,13 @@ def _normalize_job(
         countries = [str(value).strip().upper() for value in restrictions if str(value).strip()]
     else:
         countries = []
-    country_names = {\n        "BR": "Brasil",\n        "BRAZIL": "Brasil",\n        "US": "Estados Unidos",\n        "UNITED STATES": "Estados Unidos",\n        "PT": "Portugal",\n    }
+    country_names = {
+        "BR": "Brasil",
+        "BRAZIL": "Brasil",
+        "US": "Estados Unidos",
+        "UNITED STATES": "Estados Unidos",
+        "PT": "Portugal",
+    }
     locations = [country_names.get(value, value) for value in countries]
     if not locations:
         locations = ["Worldwide"]
