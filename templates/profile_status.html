@@ -4,7 +4,13 @@
 <section class="profile-flow-hero profile-report-hero">
   <div>
     <span class="eyebrow"><span class="eyebrow-line"></span> RESULTADO DO MEU PERFIL</span>
-    <h1>{% if approved %}Seu perfil está <em>concluído.</em>{% else %}Análise concluída. <em>Confira o resultado.</em>{% endif %}</h1>
+    <div class="profile-report-title-row">
+      <h1>{% if approved %}Seu perfil está <em>concluído.</em>{% else %}Análise concluída. <em>Confira o resultado.</em>{% endif %}</h1>
+      <span class="profile-approved-badge {% if not approved %}is-pending{% endif %}">
+        <span aria-hidden="true">{% if approved %}✓{% else %}●{% endif %}</span>
+        <span>{% if approved %}Perfil aprovado{% else %}Aguardando sua revisão{% endif %}</span>
+      </span>
+    </div>
     <p>{% if approved %}As informações foram revisadas e aprovadas. Veja o diagnóstico do currículo e das evidências públicas do GitHub.{% else %}O JobMatch organizou as informações encontradas. Veja o que foi identificado e o que pode ser melhorado antes de aprovar.{% endif %}</p>
   </div>
 </section>
@@ -15,18 +21,12 @@
 <section class="profile-process-card">
   <div class="profile-report-section-heading">
     <div><span class="mode-state">ACOMPANHAMENTO</span><h2>Etapas do perfil</h2></div>
-    <span class="profile-approved-badge {% if not approved %}is-pending{% endif %}">
-      <span aria-hidden="true">{% if approved %}✓{% else %}●{% endif %}</span>
-      <span>{% if approved %}Perfil aprovado{% else %}Aguardando sua revisão{% endif %}</span>
-      <small>Etapas concluídas: {% if approved %}5 de 5{% else %}4 de 5{% endif %}</small>
-    </span>
   </div>
   <ol class="profile-process-stepper" aria-label="Progresso do perfil">
     {% for step in process_steps %}
-      <li class="{% if step.done %}is-done{% else %}is-pending{% endif %}" {% if not step.done %}aria-current="step"{% endif %} data-process-step>
-        <span class="profile-process-mark" aria-hidden="true">{% if step.done %}✓{% else %}{{ '%02d'|format(loop.index) }}{% endif %}</span>
+      <li class="{% if step.done %}is-done{% else %}is-pending{% endif %}" aria-label="{{ step.label }} — {% if step.done %}Concluída{% else %}Pendente{% endif %}" {% if not step.done %}aria-current="step"{% endif %} data-process-step>
+        <span class="profile-process-mark" aria-hidden="true">{% if step.done %}✓{% else %}{{ loop.index }}{% endif %}</span>
         <strong>{{ step.label }}</strong>
-        <small>{% if step.done %}Concluída{% else %}Pendente{% endif %}</small>
       </li>
     {% endfor %}
   </ol>
@@ -52,7 +52,7 @@
     </div>
     <h3>O que o JobMatch identificou</h3>
     <ul class="profile-feedback-list">
-      {% for item in feedback.resume.feedback %}<li>{{ item }}</li>{% endfor %}
+      {% for item in feedback.resume.feedback %}<li><span aria-hidden="true">•</span><span>{{ item }}</span></li>{% endfor %}
     </ul>
     {% if feedback.resume.skills %}
       <div class="profile-feedback-tags" aria-label="Competências identificadas no currículo">
@@ -83,7 +83,7 @@
     </div>
     <h3>O que o JobMatch identificou</h3>
     <ul class="profile-feedback-list">
-      {% for item in feedback.github.feedback %}<li>{{ item }}</li>{% endfor %}
+      {% for item in feedback.github.feedback %}<li><span aria-hidden="true">•</span><span>{{ item }}</span></li>{% endfor %}
     </ul>
     {% if feedback.github.languages %}
       <div class="profile-feedback-tags">
@@ -126,14 +126,14 @@
   </article>
 </section>
 
-<section class="profile-development-section" aria-labelledby="profile-development-title">
+<section class="profile-report-next profile-report-next-combined" aria-labelledby="profile-development-title">
+  <div class="profile-development-section">
   <div class="profile-development-heading">
     <div>
-      <span class="mode-state">PRÓXIMO PASSO</span>
+      <span class="mode-state">COMPETÊNCIAS PARA DESENVOLVER</span>
       <h2 id="profile-development-title">Como melhorar meu match</h2>
       <p>Competências que aparecem com frequência em oportunidades compatíveis e ainda não foram identificadas no seu perfil.</p>
     </div>
-    <a href="/dashboard">Ver oportunidades ↗</a>
   </div>
   {% if approved and development_skills %}
     <div class="profile-development-skills">
@@ -155,22 +155,22 @@
       Aprove seu perfil para começar a comparar suas competências com os requisitos das oportunidades.
     </div>
   {% endif %}
-</section>
-
-<section class="profile-report-next">
+</div>
+  <div class="profile-report-next-summary">
   {% if approved %}
-    <div><span class="mode-state">PRÓXIMA ETAPA</span><h2>Seu perfil pode ser usado nas buscas.</h2><p>As competências, evidências e preferências aprovadas serão consideradas na comparação com as vagas. Você pode atualizar o perfil quando quiser.</p></div>
+    <div><span class="mode-state">PRÓXIMA ETAPA</span><h2>Perfil pronto para novas oportunidades.</h2></div>
     <div class="profile-report-actions">
       <a class="button-primary button-inline" href="/dashboard">Ver oportunidades ↗</a>
       <form action="/profile/restart" method="post" data-loading-form><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button-secondary" type="submit" data-loading-label="Preparando atualização…">Atualizar meu perfil</button></form>
     </div>
   {% else %}
-    <div><span class="mode-state">ÚLTIMA ETAPA</span><h2>Revise antes de aprovar.</h2><p>O relatório é um diagnóstico automático. Confira o perfil estruturado, corrija qualquer dado incorreto e só então aprove.</p></div>
+    <div><span class="mode-state">ÚLTIMA ETAPA</span><h2>Revise antes de aprovar.</h2><p>Confira o perfil estruturado, corrija os dados necessários e aprove quando estiver tudo certo.</p></div>
     <div class="profile-report-actions">
       <a class="button-primary button-inline" href="/profile/review">Revisar dados e aprovar ↗</a>
       <form action="/profile/analyze" method="post" data-loading-form><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button-secondary" type="submit" data-loading-label="Analisando novamente…">Executar análise novamente</button></form>
     </div>
   {% endif %}
+  </div>
 </section>
 
 <p class="profile-flow-footnote">Esta análise resume o que foi possível identificar automaticamente. Ela não avalia sua capacidade profissional de forma definitiva nem substitui a revisão das informações originais.</p>

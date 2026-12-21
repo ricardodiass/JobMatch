@@ -2147,3 +2147,153 @@ body.match-filter-drawer-open { overflow: hidden; }
 @media (max-width: 620px) {
   .readiness-approved-banner { align-items: flex-start; flex-wrap: wrap; }
 }
+
+
+/* Profile status: one connected stepper and one consolidated next-step surface. */
+.profile-report-title-row {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.profile-report-title-row h1 { margin: 0; }
+.profile-report-title-row .profile-approved-badge { flex: 0 0 auto; }
+.profile-process-card { padding: 18px 22px; }
+.profile-process-card .profile-report-section-heading { margin-bottom: 14px; }
+.profile-process-stepper {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: start;
+  gap: 0;
+  padding: 0;
+}
+.profile-process-stepper::before {
+  position: absolute;
+  top: 14px;
+  right: 10%;
+  left: 10%;
+  height: 1px;
+  background: var(--border-strong);
+  content: "";
+}
+.profile-process-stepper li {
+  display: grid;
+  min-width: 0;
+  justify-items: center;
+  gap: 6px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: center;
+}
+.profile-process-stepper li:not(:last-child)::after { display: none; }
+.profile-process-mark {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 29px;
+  height: 29px;
+  place-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface-1);
+  color: var(--text-secondary);
+  font-size: var(--type-13);
+  font-variant-numeric: tabular-nums;
+}
+.profile-process-stepper li.is-done .profile-process-mark {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+.profile-process-stepper li strong {
+  max-width: 100%;
+  font-size: var(--type-12);
+  font-weight: var(--weight-medium);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.profile-process-stepper li small { display: none; }
+.profile-feedback-list {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.profile-feedback-list li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+}
+.profile-feedback-list li > span:first-child {
+  display: grid;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--brand-text);
+  background: var(--brand-soft);
+  font-size: var(--type-12);
+  line-height: 1;
+}
+.profile-report-next-combined {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.profile-report-next-combined > .profile-development-section {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.profile-report-next-combined .profile-development-heading {
+  align-items: flex-start;
+  margin-bottom: var(--space-3);
+}
+.profile-report-next-combined .profile-development-heading p {
+  max-width: 56rem;
+  margin: 0;
+}
+.profile-report-next-summary {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+.profile-report-next-summary > div:first-child { min-width: 0; }
+.profile-report-next-summary h2 {
+  margin: 0;
+  font-size: var(--type-16);
+}
+.profile-report-next-combined .profile-development-empty {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  padding: 8px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-8);
+  color: var(--text-secondary);
+  background: var(--surface-2);
+  font-size: var(--type-13);
+}
+@media (max-width: 620px) {
+  .profile-process-card { padding: 16px 12px; }
+  .profile-process-stepper li { padding-inline: 2px; }
+  .profile-process-stepper li strong { font-size: 11px; }
+  .profile-report-next-summary { align-items: stretch; flex-direction: column; }
+  .profile-report-next-combined .profile-report-actions { width: 100%; }
+  .profile-report-next-combined .profile-report-actions > a,
+  .profile-report-next-combined .profile-report-actions > form,
+  .profile-report-next-combined .profile-report-actions > form > button { width: 100%; }
+}
