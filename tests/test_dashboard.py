@@ -212,7 +212,7 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
                 JobMatchResult(
                     profile_id=profile.id,
                     job_posting_id=extra_posting.id,
-                    score=Decimal("70.00"),
+                    score=Decimal("70.00") - Decimal(index) / Decimal("100"),
                     criterion_scores={},
                     requirements_met=["Python"],
                     requirements_missing=[],
