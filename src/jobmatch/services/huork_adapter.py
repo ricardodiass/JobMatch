@@ -1,8 +1,8 @@
 """Compliant client for Huork's public Brazilian jobs JSON API."""
 
 import re
-from copy import deepcopy
 from collections.abc import Mapping
+from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from html.parser import HTMLParser
 from threading import Lock
