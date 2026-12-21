@@ -196,6 +196,24 @@ def test_himalayas_rejects_non_official_job_guid():
             )
 
 
+def test_himalayas_rejects_non_official_application_link():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={"content-type": "application/json"},
+            json={"jobs": [_job(applicationLink="https://jobs.example.com/apply/123")]},
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        with pytest.raises(HimalayasAPIError, match="applicationLink"):
+            fetch_himalayas_vacancies(
+                BASE_SOURCE,
+                filters={"tag": "python"},
+                client=client,
+                now=NOW,
+            )
+
+
 def test_himalayas_rejects_unknown_filters():
     with pytest.raises(ValueError, match="Filtros Himalayas"):
         fetch_himalayas_vacancies(
