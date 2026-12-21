@@ -118,13 +118,14 @@ def _application_url(value: Any) -> str:
         valid_port = False
     if (
         parsed.scheme != "https"
-        or not parsed.hostname
+        or parsed.hostname != "himalayas.app"
         or not valid_port
         or parsed.username is not None
         or parsed.password is not None
+        or not parsed.path.startswith("/companies/")
     ):
         raise HimalayasAPIError(
-            "Himalayas retornou um applicationLink que não é uma URL HTTPS válida."
+            "Himalayas retornou um applicationLink que não é uma URL oficial válida."
         )
     return raw
 
@@ -168,7 +169,7 @@ def _normalize_job(
         countries = [str(value).strip().upper() for value in restrictions if str(value).strip()]
     else:
         countries = []
-    country_names = {"BR": "Brasil", "US": "Estados Unidos", "PT": "Portugal"}
+    country_names = {\n        "BR": "Brasil",\n        "BRAZIL": "Brasil",\n        "US": "Estados Unidos",\n        "UNITED STATES": "Estados Unidos",\n        "PT": "Portugal",\n    }
     locations = [country_names.get(value, value) for value in countries]
     if not locations:
         locations = ["Worldwide"]
