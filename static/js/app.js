@@ -804,15 +804,20 @@
     try { localStorage.removeItem(draftKey); } catch { /* Storage is optional. */ }
   }
 
-  // Existing source filters.
-  const sourceStatusFilter = $("[data-source-status-filter]");
+  // Source status counters are also the primary status filters.
+  const sourceStatusTabs = $("[data-source-status-tab]");
   const sourceRiskFilter = $("[data-source-risk-filter]");
-  const sourceCards = $$("[data-source-card]");
+  const sourceCards = $("[data-source-card]");
   const sourceCount = $("[data-source-count]");
   const sourceEmpty = $("[data-source-empty]");
 
+  function activeSourceStatus() {
+    return sourceStatusTabs.find(tab => tab.getAttribute("aria-pressed") === "true")
+      ?.dataset.sourceStatusTab || "all";
+  }
+
   function filterSources() {
-    const status = sourceStatusFilter?.value || "all";
+    const status = activeSourceStatus();
     const risk = sourceRiskFilter?.value || "all";
     let visible = 0;
     sourceCards.forEach(card => {
@@ -823,10 +828,22 @@
       if (!show) card.open = false;
       if (show) visible += 1;
     });
-    if (sourceCount) sourceCount.textContent = visible + (visible === 1 ? " fonte" : " fontes");
+    if (sourceCount) {
+      sourceCount.textContent = visible + (visible === 1 ? " fonte exibida" : " fontes exibidas");
+    }
     if (sourceEmpty) sourceEmpty.hidden = visible !== 0;
   }
-  sourceStatusFilter?.addEventListener("change", filterSources);
+
+  sourceStatusTabs.forEach(tab => {
+    tab.addEventListener("click", () => {
+      sourceStatusTabs.forEach(item => {
+        const selected = item === tab;
+        item.setAttribute("aria-pressed", String(selected));
+        item.classList.toggle("is-active", selected);
+      });
+      filterSources();
+    });
+  });
   sourceRiskFilter?.addEventListener("change", filterSources);
 
   // Copy exact endpoint shown in the source catalog.

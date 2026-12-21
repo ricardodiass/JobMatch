@@ -8,7 +8,7 @@ from sqlalchemy.pool import StaticPool
 
 from jobmatch.database import Base, get_db
 from jobmatch.main import app
-from jobmatch.models import JobSource
+from jobmatch.models import JobPosting, JobSource, SearchRun
 from jobmatch.services.robots_inspector import RobotsInspection
 from security_helpers import post_with_csrf
 
@@ -52,8 +52,34 @@ def source_client():
         engine.dispose()
 
 
-def test_sources_page_renders_review_links(source_client) -> None:
-    client, _session_factory, _source_id = source_client
+def test_sources_page_renders_review_links_and_collection_metrics(source_client) -> None:
+    client, session_factory, source_id = source_client
+    collection_time = datetime(2026, 12, 21, 14, 30, tzinfo=UTC)
+    with session_factory() as session:
+        for index in range(2):
+            session.add(
+                JobPosting(
+                    source_id=source_id,
+                    external_id=f"source-opening-{index}",
+                    duplicate_fingerprint=f"{index + 1:064x}",
+                    title=f"Opportunity {index}",
+                    company_name="Example Company",
+                    description="A test vacancy.",
+                    job_url=f"https://jobs.example.com/{index}",
+                )
+            )
+        session.add(
+            SearchRun(
+                source_id=source_id,
+                triggered_by="manual",
+                status="completed",
+                started_at=collection_time,
+                finished_at=collection_time,
+                records_received=2,
+            )
+        )
+        session.commit()
+
     response = client.get("/sources")
     assert response.status_code == 200
     assert "REDE DE INTEGRAÇÕES" in response.text
@@ -61,6 +87,19 @@ def test_sources_page_renders_review_links(source_client) -> None:
     assert "Documentação oficial" in response.text
     assert "Termos de Uso" in response.text
     assert "https://jobs.example.com/api/jobs" in response.text
+    assert 'data-source-status-tab="all"' in response.text
+    assert 'data-source-status-tab="enabled"' in response.text
+    assert 'data-source-status-tab="pending"' in response.text
+    assert 'data-source-status-tab="blocked"' in response.text
+    assert 'data-source-risk-filter' in response.text
+    assert 'data-source-status-filter' not in response.text
+    assert (
+        'aria-label="2 vagas no catálogo. Última coleta em 21/12/2026 às 14:30 UTC."'
+        in response.text
+    )
+    assert 'href="/sources" aria-current="page"' in response.text
+    assert "Workspace pessoal" in response.text
+    assert "workspace-chevron" not in response.text
 
 
 def test_inspection_disables_source_when_robots_blocks(
