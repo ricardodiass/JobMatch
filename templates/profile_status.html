@@ -17,7 +17,8 @@
     <div><span class="mode-state">ACOMPANHAMENTO</span><h2>Etapas do perfil</h2></div>
     <span class="profile-approved-badge {% if not approved %}is-pending{% endif %}">
       <span aria-hidden="true">{% if approved %}✓{% else %}●{% endif %}</span>
-      {% if approved %}Perfil aprovado{% else %}Aguardando aprovação{% endif %}
+      <span>{% if approved %}Perfil aprovado{% else %}Aguardando sua revisão{% endif %}</span>
+      <small>Etapas concluídas: {% if approved %}5 de 5{% else %}4 de 5{% endif %}</small>
     </span>
   </div>
   <ol class="profile-process-stepper" aria-label="Progresso do perfil">
