@@ -208,6 +208,8 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
     assert 'data-sort="recent" aria-current="page"' in response.text
     assert 'data-sort="score"' in response.text
     assert 'data-sort="published"' in response.text
+    assert response.text.count("data-preserve-scroll") == 3
+    assert "#matches" not in response.text[response.text.index('class="match-sort-options"'):response.text.index('class="match-list"')]
     assert "ORDENAR POR" in response.text
     assert "match-meta-last-seen" in response.text
     assert "match-save-button" in response.text
