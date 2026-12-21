@@ -94,8 +94,8 @@
     widget.trigger.setAttribute("aria-expanded", "true");
 
     const selectedIndex = widget.select.selectedIndex >= 0 ? widget.select.selectedIndex : 0;
-    const optionNode = widget.root.listbox.querySelector('[data-option-index="' + selectedIndex + '"]');
-    const firstEnabled = widget.root.listbox.querySelector('[role="option"]:not([aria-disabled="true"])');
+    const optionNode = widget.listbox.querySelector('[data-option-index="' + selectedIndex + '"]');
+    const firstEnabled = widget.listbox.querySelector('[role="option"]:not([aria-disabled="true"])');
     setActive(widget, optionNode ? selectedIndex : Number(firstEnabled?.dataset.optionIndex ?? 0));
   }
 
