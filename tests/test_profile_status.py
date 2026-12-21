@@ -1,8 +1,8 @@
+import yaml
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
-import yaml
 
 from jobmatch.config import settings
 from jobmatch.database import Base, get_db
