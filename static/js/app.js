@@ -1129,7 +1129,7 @@
     }
     if (event.key !== "Tab" || !confirmationPanel) return;
 
-    const focusable = $(
+    const focusable = $$(
       'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
       confirmationPanel
     ).filter(element => !element.hidden);
@@ -1180,7 +1180,7 @@
     if (event.target === confirmationRoot) finishConfirmation(false);
   });
 
-  $("form").forEach(form => form.addEventListener("submit", event => {
+  $$("form").forEach(form => form.addEventListener("submit", event => {
     const submitter = event.submitter;
     const message = submitter?.dataset.confirm || form.dataset.confirm;
     if (!message) return;
