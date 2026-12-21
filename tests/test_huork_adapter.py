@@ -4,10 +4,10 @@ import httpx
 import pytest
 
 from jobmatch.services.huork_adapter import (
+    _PAGE_CACHE,
     HUORK_API_URL,
     HuorkAPIError,
     HuorkPartialResults,
-    _PAGE_CACHE,
     _cached_page,
     fetch_huork_vacancies,
 )
