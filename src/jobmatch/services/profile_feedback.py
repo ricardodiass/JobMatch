@@ -161,9 +161,8 @@ def build_profile_feedback(profile: dict[str, Any]) -> dict[str, Any]:
         )
     if github_evidence_skills:
         github_feedback.append(
-            "Competências com evidência em projetos: "
-            + ", ".join(github_evidence_skills[:12])
-            + "."
+            f"Foram identificadas {len(github_evidence_skills)} competência(s) "
+            "com evidência em projetos públicos."
         )
     else:
         github_feedback.append(
