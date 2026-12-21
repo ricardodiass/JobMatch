@@ -93,7 +93,10 @@ def test_sources_page_renders_review_links_and_collection_metrics(source_client)
     assert 'data-source-status-tab="blocked"' in response.text
     assert 'data-source-risk-filter' in response.text
     assert 'data-source-status-filter' not in response.text
-    assert 'aria-label="2 vagas no catálogo. Última coleta em 21/12/2026 às 14:30 UTC."' in response.text
+    assert (
+        'aria-label="2 vagas no catálogo. Última coleta em 21/12/2026 às 14:30 UTC."'
+        in response.text
+    )
     assert 'href="/sources" aria-current="page"' in response.text
     assert "Workspace pessoal" in response.text
     assert "workspace-chevron" not in response.text
