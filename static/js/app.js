@@ -1727,6 +1727,20 @@
     $$("[data-application-dropzone].is-drop-target").forEach(zone => zone.classList.remove("is-drop-target"));
   }
 
+  function hasUnsavedApplicationEdits(form) {
+    const notes = form.querySelector('textarea[name="notes"]');
+    const defaultSelection = select => Array.from(select?.options || [])
+      .find(option => option.defaultSelected)?.value || "";
+    const priority = form.querySelector('select[name="priority"]');
+    const status = form.querySelector('select[name="status"]');
+
+    return Boolean(
+      (notes && notes.value !== notes.defaultValue) ||
+      (priority && priority.value !== defaultSelection(priority)) ||
+      (status && status.value !== defaultSelection(status))
+    );
+  }
+
   function moveApplicationCard(card, targetStatus) {
     if (!card || !targetStatus || targetStatus === card.dataset.applicationStatus) return;
     const form = card.querySelector("[data-application-update-form]");
@@ -1737,6 +1751,10 @@
     }
     if (form.dataset.ajaxBusy === "true") {
       announce("Esta candidatura já está sendo atualizada.");
+      return;
+    }
+    if (hasUnsavedApplicationEdits(form)) {
+      announce("Salve ou descarte as alterações em Editar detalhes antes de mover o cartão.");
       return;
     }
 
