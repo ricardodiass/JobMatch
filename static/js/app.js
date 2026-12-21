@@ -1628,7 +1628,9 @@
     if (event.target === confirmationRoot) finishConfirmation(false);
   });
 
-  $$("form").forEach(form => form.addEventListener("submit", event => {
+  document.addEventListener("submit", event => {
+    const form = event.target.closest("form");
+    if (!form) return;
     const submitter = event.submitter;
     const message = submitter?.dataset.confirm || form.dataset.confirm;
     if (!message) return;
@@ -1678,10 +1680,11 @@
       if (submitter?.form === form) form.requestSubmit(submitter);
       else form.requestSubmit();
     });
-  }));
+  }, true);
 
-  Array.from(document.querySelectorAll("form[data-loading-form]")).forEach(form => form.addEventListener("submit", event => {
-    if (event.defaultPrevented || form.matches("[data-ajax-form]")) return;
+  document.addEventListener("submit", event => {
+    const form = event.target.closest("form[data-loading-form]");
+    if (!form || event.defaultPrevented || form.matches("[data-ajax-form]")) return;
     const button = event.submitter || $("button[type='submit']", form);
     const label = button?.dataset.loadingLabel;
     if (button && label) {
@@ -1689,7 +1692,7 @@
       else button.textContent = label;
       button.setAttribute("aria-busy", "true");
     }
-  }));
+  });
 
   if (stepPanels.length) renderStep();
   applyMatchFilters();
