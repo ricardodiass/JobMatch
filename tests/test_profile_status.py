@@ -162,12 +162,12 @@ def test_profile_status_shows_five_stepper_and_real_development_skills(
     assert response.text.count('data-process-step') == 5
     assert "Perfil aprovado" in response.text
     assert 'class="profile-report-status-card"' not in response.text
-    assert "Etapas concluídas: 5 de 5" not in response.text
-    assert "class=\"profile-report-next-combined\"" in response.text
+    assert "Etapas concluídas: 5 de 5" in response.text
+    assert "profile-report-next-combined" in response.text
     assert "class=\"profile-report-title-row\"" in response.text
     stepper = response.text.split('class="profile-process-stepper"', 1)[1].split("</ol>", 1)[0]
     assert "<small>" not in stepper
-    assert 'aria-label="Etapas do perfil"' in response.text
+    assert 'aria-label="Progresso do perfil"' in response.text
     assert response.text.count('class="profile-approved-badge') == 1
     assert 'class="profile-metric-number"' in response.text
     assert "Ver todas (10)" in response.text

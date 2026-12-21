@@ -2556,3 +2556,14 @@ body.match-filter-drawer-open { overflow: hidden; }
   .profile-process-stepper li { padding-inline: 1px; }
   .profile-process-stepper li strong { font-size: var(--type-12); }
 }
+
+
+.profile-process-count {
+  color: var(--text-tertiary);
+  font-size: var(--type-12);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 620px) {
+  .profile-process-count { font-size: var(--type-12); }
+}

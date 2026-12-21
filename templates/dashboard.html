@@ -400,7 +400,13 @@
             </div>
             <div class="match-footer">
               <div class="match-context">
-                <span class="source-chip">{{ item.source.name }}</span>
+                <span class="source-chip">
+                  {% if item.source.name == 'We Work Remotely' %}
+                    <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">We Work Remotely · anúncio original</a>
+                  {% else %}
+                    {{ item.source.name }}
+                  {% endif %}
+                </span>
                 {% if item.posting.availability_status == 'active' and item.posting.last_verified_at %}
                   <span class="availability-dot availability-active" role="img" aria-label="Status confirmado: ativa" title="Status confirmado: ativa"></span>
                 {% elif item.posting.availability_status == 'closed' and item.posting.last_verified_at %}

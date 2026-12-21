@@ -21,6 +21,9 @@
 <section class="profile-process-card">
   <div class="profile-report-section-heading">
     <div><span class="mode-state">ACOMPANHAMENTO</span><h2>Etapas do perfil</h2></div>
+    <span class="profile-process-count">
+      Etapas concluídas: {{ process_steps|selectattr("done")|list|length }} de {{ process_steps|length }}
+    </span>
   </div>
   <ol class="profile-process-stepper" aria-label="Progresso do perfil">
     {% for step in process_steps %}

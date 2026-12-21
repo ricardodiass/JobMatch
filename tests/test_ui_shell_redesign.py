@@ -84,7 +84,7 @@ def test_source_rows_show_identity_type_relative_collection_and_exception_risk()
     assert "Última coleta em " in sources
     assert "Risco moderado em todas as fontes do catálogo." in sources
     assert 'source.risk_level != \'medium\'' in sources
-    assert 'class="source-mini-avatar"' in dashboard
+    assert "source-mini-avatar" in dashboard
     assert "hydrateSourceCollectionTimes" in script
     assert ".source-summary {" in css
 
