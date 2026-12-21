@@ -525,6 +525,13 @@ def test_dashboard_live_overview_refreshes_search_and_availability_metrics() -> 
             assert "DevOps Engineer 1" in featured
             assert "DevOps Engineer 3" in featured
             assert "DevOps Engineer 2" not in featured
+            complete_list = dashboard.text[
+                dashboard.text.index('class="match-list"'):
+                dashboard.text.index('class="match-load-more-wrap"')
+            ]
+            assert complete_list.index("DevOps Engineer 1") < complete_list.index(
+                "DevOps Engineer 2"
+            ) < complete_list.index("DevOps Engineer 3")
 
             first = client.get("/dashboard/live-overview")
             assert first.status_code == 200
