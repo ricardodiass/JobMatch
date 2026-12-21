@@ -891,7 +891,9 @@
     Array.from(freshParent.childNodes).forEach(freshChild => {
       const identity = nodeIdentity(freshChild);
       let candidate = identity
-        ? existing.find(node => !used.has(node) && nodeIdentity(node) === identity)
+        ? existing.find(node =>
+          !used.has(node) && nodeIdentity(node) === identity && sameNodeKind(node, freshChild)
+        )
         : null;
 
       if (!candidate && cursor && !used.has(cursor) && !nodeIdentity(cursor) &&
