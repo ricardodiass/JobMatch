@@ -39,7 +39,8 @@ def test_same_page_actions_have_ajax_and_loading_feedback() -> None:
     applications = read_project_file("templates/applications.html")
 
     assert 'data-ajax-form data-manual-search-form' in dashboard
-    assert 'data-ajax-form' in dashboard.split('action="/dashboard/verify-statuses"', 1)[1].split(">", 1)[0]
+    verify_form = dashboard.split('action="/dashboard/verify-statuses"', 1)[1].split(">", 1)[0]
+    assert "data-ajax-form" in verify_form
     assert 'data-ajax-form' in overview
     assert 'data-ajax-form' in availability
     assert sources.count("data-ajax-form") == 4
