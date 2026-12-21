@@ -355,3 +355,18 @@ def test_ciee_source_page_explains_institutional_access_gate(source_client) -> N
     assert "Aguardando liberação institucional" not in response.text
     assert "Aguardando definição do endpoint de consulta" not in response.text
     assert 'action="/sources/' + str(source_id) + '/inspect"' not in response.text
+
+
+def test_sources_page_renders_accessible_confirmation_dialog(source_client) -> None:
+    client, _session_factory, _source_id = source_client
+
+    response = client.get("/sources")
+
+    assert response.status_code == 200
+    assert 'data-confirm-dialog hidden' in response.text
+    assert 'role="alertdialog"' in response.text
+    assert 'aria-modal="true"' in response.text
+    assert 'aria-labelledby="confirm-dialog-title"' in response.text
+    assert 'data-confirm-cancel' in response.text
+    assert 'data-confirm-accept' in response.text
+
