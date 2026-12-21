@@ -5,9 +5,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from jobmatch.database import Base
-from jobmatch.models import JobPosting, JobSource, Profile
+from jobmatch.models import JobApplication, JobPosting, JobSource, Profile
 from jobmatch.services.application_tracker import (
     APPLICATION_STATUSES,
+    delete_application,
     save_application,
     update_application,
 )
@@ -238,3 +239,19 @@ def test_application_priority_is_validated_and_updated(application_session: Sess
         now=NOW,
     )
     assert updated.priority == "high"
+
+def test_delete_application_only_removes_own_follow_up(application_session: Session) -> None:
+    owner = _profile(application_session)
+    other = _profile(application_session)
+    posting = _posting(application_session)
+    application, _ = save_application(
+        application_session, profile_id=owner.id, posting_id=posting.id, now=NOW
+    )
+    application_id = application.id
+    with pytest.raises(ValueError, match="não foi encontrada"):
+        delete_application(application_session, application_id=application_id, profile_id=other.id)
+    delete_application(application_session, application_id=application_id, profile_id=owner.id)
+    assert application_session.get(JobApplication, application_id) is None
+    assert application_session.get(JobPosting, posting.id) is not None
+    with pytest.raises(ValueError, match="não foi encontrada"):
+        delete_application(application_session, application_id=application_id, profile_id=owner.id)

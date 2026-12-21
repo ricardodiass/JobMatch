@@ -115,3 +115,17 @@ def update_application(
         application.applied_at = current_time
     session.flush()
     return application
+
+
+def delete_application(session: Session, *, application_id: int, profile_id: int) -> None:
+    """Remove only the private follow-up record, never the source posting."""
+    application = session.scalar(
+        select(JobApplication).where(
+            JobApplication.id == application_id,
+            JobApplication.profile_id == profile_id,
+        )
+    )
+    if application is None:
+        raise ValueError("A candidatura não foi encontrada no seu perfil.")
+    session.delete(application)
+    session.flush()
