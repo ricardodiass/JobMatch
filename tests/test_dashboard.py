@@ -218,7 +218,8 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
     assert "match-meta-last-seen" in response.text
     assert "match-save-button" in response.text
     assert score_response.status_code == 200
-    assert 'data-sort="score" aria-current="page"' in score_response.text
+    assert 'data-sort="score" data-preserve-scroll' in score_response.text
+    assert 'aria-current="page"' in score_response.text
     assert "Desenvolvedor Backend Júnior" in response.text
     assert "Python" in response.text
     assert "Kubernetes" in response.text
