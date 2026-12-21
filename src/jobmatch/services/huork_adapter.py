@@ -169,15 +169,6 @@ def _normalize_job(job: Mapping[str, Any], *, now: datetime) -> dict[str, Any] |
         (name for name, terms in _ALLOWED_LEVELS.items() if _has_term(searchable, terms)),
         None,
     )
-    contract_type = next(
-        (
-            name
-            for name, terms in _CONTRACT_TYPES.items()
-            if _has_term(contract.casefold(), terms)
-        ),
-        None,
-    )
-
     expires_at = _published_at(job.get("expires_at"))
     if expires_at:
         try:
