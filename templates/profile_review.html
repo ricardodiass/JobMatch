@@ -29,7 +29,7 @@
   </div>
   <div class="review-main">
     <div class="form-heading"><div><span class="mode-state">DADOS ESTRUTURADOS</span><h2>Perfil profissional</h2></div><span class="status-pill status-warning">Aguardando aprovação</span></div>
-    <form action="/profile/approve" method="post">
+    <form action="/profile/approve" method="post" data-loading-form>
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <div class="field">
         <label for="profile_yaml">Conteúdo do perfil (YAML) <span class="required-label">obrigatório</span></label>
@@ -41,7 +41,7 @@
         <div><strong>Antes de aprovar</strong><p>Uma tecnologia mencionada em um README não é tratada como comprovação de código. Confira também localização, formação e experiências.</p></div>
       </div>
       <div class="form-actions">
-        <button class="button-primary" type="submit" data-confirm="Aprovar estas informações? O perfil será usado para calcular compatibilidade.">Aprovar e continuar <span aria-hidden="true">↗</span></button>
+        <button class="button-primary" type="submit" data-loading-label="Aprovando perfil…" data-confirm="Aprovar estas informações? O perfil será usado para calcular compatibilidade.">Aprovar e continuar <span aria-hidden="true">↗</span></button>
         <a class="button-secondary button-inline" href="/profile/status">Voltar ao relatório</a>
       </div>
     </form>
