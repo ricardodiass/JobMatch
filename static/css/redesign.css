@@ -2469,3 +2469,90 @@ body.match-filter-drawer-open { overflow: hidden; }
     max-width: none;
   }
 }
+
+
+/* Responsive guardrails for narrow screens and touch targets. */
+.page-content,
+.page-content > section,
+.dashboard-intro,
+.match-list,
+.profile-report-grid,
+.source-list,
+.application-board {
+  min-width: 0;
+  max-width: 100%;
+}
+.match-filters .filter-pill,
+.match-more-filters > summary,
+.match-filter-drawer-close,
+.topbar-actions button,
+.source-expand,
+.application-drag-handle {
+  min-height: 40px;
+}
+.match-filters .filter-pill { min-height: 40px; }
+@media (max-width: 820px) {
+  .topbar { min-width: 0; }
+  .topbar-context { min-width: 0; }
+  .command-trigger { min-width: 0; }
+  .match-filter-row,
+  .match-primary-filters,
+  .match-results-toolbar,
+  .match-toolbar { min-width: 0; max-width: 100%; }
+}
+@media (max-width: 620px) {
+  .source-summary .source-risk { display: inline-flex; }
+  .match-meta {
+    display: flex;
+    min-width: 0;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow: hidden;
+  }
+  .match-meta-item {
+    min-width: 0;
+    max-width: 40%;
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .match-meta-location-mode { min-width: 0; max-width: 42%; flex: 1 1 42%; }
+  .match-meta-salary { max-width: 30%; }
+  .profile-process-stepper li strong { font-size: var(--type-12); }
+}
+@media (max-width: 390px) {
+  .topbar {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+  .topbar-context { max-width: 7rem; }
+  .topbar-context strong { font-size: var(--type-12); }
+  .topbar-actions { gap: 4px; }
+  .profile-state,
+  .environment-state {
+    max-width: 88px;
+    min-width: 0;
+    justify-content: center;
+    padding-inline: 6px;
+    font-size: var(--type-12);
+  }
+  .command-trigger {
+    gap: 6px;
+    padding-inline: 7px;
+  }
+  .command-trigger > span { font-size: var(--type-12); }
+  .match-filters.segmented-control {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+  }
+  .match-filters .filter-pill {
+    flex: 0 0 auto;
+    min-height: 40px;
+    scroll-snap-align: start;
+  }
+  .profile-process-stepper { gap: 0; }
+  .profile-process-stepper li { padding-inline: 1px; }
+  .profile-process-stepper li strong { font-size: var(--type-12); }
+}

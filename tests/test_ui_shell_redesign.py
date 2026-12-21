@@ -87,3 +87,38 @@ def test_source_rows_show_identity_type_relative_collection_and_exception_risk()
     assert 'class="source-mini-avatar"' in dashboard
     assert "hydrateSourceCollectionTimes" in script
     assert ".source-summary {" in css
+
+
+def test_responsive_breakpoints_and_accessibility_hooks_cover_workspace_surfaces() -> None:
+    shell = read_project_file("static/css/redesign.css")
+    tokens = read_project_file("static/css/design-system.css")
+    dashboard = read_project_file("templates/dashboard.html")
+    sources = read_project_file("templates/sources.html")
+    profile = read_project_file("templates/profile_status.html")
+    applications = read_project_file("templates/applications.html")
+    script = read_project_file("static/js/app.js")
+
+    for breakpoint in (
+        "@media (max-width: 1200px)",
+        "@media (max-width: 820px)",
+        "@media (max-width: 620px)",
+        "@media (max-width: 390px)",
+    ):
+        assert breakpoint in shell
+    assert ":where(:focus-visible)" in tokens
+    assert "@media (prefers-reduced-motion: reduce)" in tokens
+    assert 'role="tablist" aria-label="Atividade de busca"' in dashboard
+    assert 'aria-label="Compatibilidade de ' in dashboard
+    assert 'class="source-expand" aria-hidden="true"' in sources
+    assert 'aria-label="{{ step.label }} —' in profile
+    assert 'data-application-drag-handle aria-describedby="application-board-help" aria-label=' in applications
+    assert 'event.key === "ArrowRight"' in script
+    assert ".match-meta-location-mode { min-width: 0; max-width: 42%; flex: 1 1 42%; }" in shell
+
+
+def test_touch_controls_have_minimum_target_height() -> None:
+    shell = read_project_file("static/css/redesign.css")
+
+    assert ".match-filters .filter-pill { min-height: 40px; }" in shell
+    assert ".match-more-filters > summary" in shell
+    assert ".application-drag-handle" in shell
