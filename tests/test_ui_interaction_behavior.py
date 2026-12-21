@@ -35,7 +35,10 @@ def test_global_search_submits_to_server_and_is_independent_of_page_filter() -> 
     script = read_project_file("static/js/app.js")
     routes = read_project_file("src/jobmatch/web/routes.py")
 
-    assert 'role="search" aria-label="Buscar oportunidades" action="/dashboard#matches" method="get"' in base
+    assert (
+        'role="search" aria-label="Buscar oportunidades" '
+        'action="/dashboard#matches" method="get"'
+    ) in base
     assert 'type="search" name="q"' in base
     assert "dashboard_search_query.split()" in routes
     assert "cast(JobPosting.technologies, String)" in routes
@@ -47,9 +50,15 @@ def test_profile_evidence_expansion_is_separate_and_width_constrained() -> None:
     template = read_project_file("templates/profile_status.html")
     styles = read_project_file("static/css/styles.css")
 
-    assert 'class="profile-feedback-tags" aria-label="Competências identificadas no currículo"' in template
+    assert (
+        'class="profile-feedback-tags" '
+        'aria-label="Competências identificadas no currículo"'
+    ) in template
     assert '.profile-feedback-more {\n  display: block;\n  width: 100%;' in styles
-    assert '.profile-feedback-tags > span,\n.profile-feedback-tags-more > span {\n  box-sizing: border-box;' in styles
+    assert (
+        ".profile-feedback-tags > span,\n"
+        ".profile-feedback-tags-more > span {\n  box-sizing: border-box;"
+    ) in styles
 
 
 def test_same_page_actions_have_ajax_and_loading_feedback() -> None:
