@@ -277,7 +277,11 @@ def fetch_huork_vacancies(
     current_time = now or datetime.now(UTC)
     if current_time.tzinfo is None:
         current_time = current_time.replace(tzinfo=UTC)
-    request_tag = tag if tag and "," not in tag and ";" not in tag and " ou " not in tag.casefold() else ""
+    request_tag = (
+        tag
+        if tag and "," not in tag and ";" not in tag and " ou " not in tag.casefold()
+        else ""
+    )
     owns_client = client is None
     api_client = client or httpx.Client(timeout=25.0, follow_redirects=False)
     results: list[dict[str, Any]] = []
