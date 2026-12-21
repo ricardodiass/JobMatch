@@ -35,7 +35,7 @@ def _job(**overrides):
     payload = {
         "title": "Remote Python Engineer",
         "guid": "https://himalayas.app/companies/example/jobs/remote-python-engineer",
-        "applicationLink": "https://jobs.example.com/apply/123",
+        "applicationLink": "https://himalayas.app/companies/example/jobs/remote-python-engineer?utm_source=api",
         "companyName": "Example Remote",
         "companySlug": "example",
         "employmentType": "Full Time",
