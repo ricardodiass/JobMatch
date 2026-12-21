@@ -19,7 +19,7 @@ BASE_SOURCE = {
     "enabled": True,
     "compliance_status": "approved",
     "documentation_url": "https://www.huork.com/widgets/",
-    "terms_url": "https://www.huork.com/pt/page/termos/",
+    "terms_url": "https://www.huork.com/terms-of-use/?lang=pt-br",
     "robots_url": "https://www.huork.com/robots.txt",
     "robots_target_url": HUORK_API_URL,
     "robots_check_status": "allowed",
