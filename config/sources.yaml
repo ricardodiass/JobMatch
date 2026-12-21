@@ -99,7 +99,7 @@ sources:
     access_method: api
     base_url: https://www.huork.com
     documentation_url: https://www.huork.com/widgets/
-    terms_url: https://www.huork.com/pt/page/termos/
+    terms_url: https://www.huork.com/terms-of-use/?lang=pt-br
     robots_url: https://www.huork.com/robots.txt
     robots_target_url: https://www.huork.com/api/jobs/
     risk_level: medium
@@ -117,7 +117,7 @@ sources:
     access_method: api
     base_url: https://himalayas.app
     documentation_url: https://himalayas.app/api
-    terms_url: https://himalayas.app/terms
+    terms_url: https://himalayas.app/docs/remote-jobs-api
     robots_url: https://himalayas.app/robots.txt
     robots_target_url: https://himalayas.app/jobs/api/search
     risk_level: medium
