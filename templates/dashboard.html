@@ -84,324 +84,6 @@
   {% endif %}
 {% endif %}
 
-<section class="search-activity-section" aria-labelledby="search-activity-title">
-  <header class="search-activity-header">
-    <div class="search-activity-heading">
-      <span class="section-kicker">WORKSPACE</span>
-      <h2 id="search-activity-title">Atividade de busca</h2>
-      <p>Pesquisas, automação e configuração em um só lugar.</p>
-    </div>
-    <div class="search-activity-tabs" role="tablist" aria-label="Atividade de busca">
-      <button class="search-activity-tab is-active" type="button" role="tab" id="activity-tab-recent" aria-controls="activity-panel-recent" aria-selected="true" tabindex="0" data-activity-tab="recent">Recentes</button>
-      <button class="search-activity-tab" type="button" role="tab" id="activity-tab-manual" aria-controls="activity-panel-manual" aria-selected="false" tabindex="-1" data-activity-tab="manual">Busca manual</button>
-      <button class="search-activity-tab" type="button" role="tab" id="activity-tab-automation" aria-controls="activity-panel-automation" aria-selected="false" tabindex="-1" data-activity-tab="automation">Automação e histórico</button>
-      <button class="search-activity-tab" type="button" role="tab" id="activity-tab-checklist" aria-controls="activity-panel-checklist" aria-selected="false" tabindex="-1" data-activity-tab="checklist">Checklist</button>
-    </div>
-  </header>
-
-  <div class="search-activity-panel" id="activity-panel-recent" role="tabpanel" aria-labelledby="activity-tab-recent" data-activity-panel="recent">
-  <section class="recent-searches-section" aria-labelledby="recent-searches-title">
-  <article class="journey-card recent-searches-card">
-    <header class="recent-searches-header">
-      <div>
-        <span class="section-kicker">BUSCA UNIFICADA</span>
-        <h2 id="recent-searches-title">Pesquisas recentes</h2>
-        <p>Retome uma consulta para revisar os anúncios encontrados nas fontes.</p>
-      </div>
-      <div class="recent-searches-counter" aria-label="{{ recent_search_batches|length }} de 6 pesquisas recentes">
-        <strong>{{ "%02d"|format(recent_search_batches|length) }}</strong>
-        <span><b>/ 06</b><small>consultas</small></span>
-      </div>
-    </header>
-
-    {% if recent_search_batches %}
-      <div class="recent-searches-grid">
-        {% for batch in recent_search_batches %}
-          <a class="recent-search-item" href="/dashboard?search_batch_id={{ batch.id }}#matches">
-            <div class="recent-search-item-head">
-              <strong>{{ batch.query_parameters.get('tag', 'Consulta unificada') }}</strong>
-              <span class="recent-search-state recent-search-state-{{ batch.status }}">
-                {% if batch.status == 'completed' %}Concluída{% elif batch.status == 'partial' %}Parcial{% elif batch.status == 'failed' %}Falhou{% elif batch.status == 'running' %}Em andamento{% else %}{{ batch.status|title }}{% endif %}
-              </span>
-            </div>
-            <div class="recent-search-item-meta">
-              <span>{% if batch.created_at %}{{ batch.created_at.strftime('%d/%m/%Y · %H:%M') }} UTC{% else %}Data indisponível{% endif %}</span>
-              <span title="{{ batch.source_names|join(', ') }}">{{ batch.successful_source_names|length }}/{{ batch.source_names|length }} fontes</span>
-            </div>
-            <div class="recent-search-item-foot">
-              <span>{{ batch.records_received }} anúncios encontrados</span>
-              <span class="recent-search-open">Ver resultados <span aria-hidden="true">↗</span></span>
-            </div>
-          </a>
-        {% endfor %}
-      </div>
-    {% else %}
-      <div class="recent-searches-empty">
-        <span class="recent-searches-empty-icon" aria-hidden="true">⌕</span>
-        <div>
-          <strong>Suas pesquisas aparecerão aqui</strong>
-          <p>Faça uma busca unificada para acompanhar consultas recentes em todas as fontes.</p>
-        </div>
-        <a href="#manual-search" data-activity-open="manual">Pesquisar oportunidades <span aria-hidden="true">↗</span></a>
-      </div>
-    {% endif %}
-  </article>
-</section>
-  </div>
-
-  <div class="search-activity-panel" id="activity-panel-checklist" role="tabpanel" aria-labelledby="activity-tab-checklist" data-activity-panel="checklist" hidden>
-    {% include "partials/dashboard_overview_live.html" %}
-  </div>
-
-  <div class="search-activity-panel" id="activity-panel-manual" role="tabpanel" aria-labelledby="activity-tab-manual" data-activity-panel="manual" hidden>
-<section class="manual-search-section" id="manual-search" aria-labelledby="manual-search-title">
-  <article class="journey-card manual-search-card">
-    <header class="manual-search-header">
-      <div class="manual-search-heading-copy">
-        <span class="section-kicker">BUSCA MANUAL · FONTES APROVADAS</span>
-        <h2 id="manual-search-title">Pesquisar oportunidades</h2>
-        <p>Encontre vagas por cargo ou tecnologia e compare cada resultado com o seu perfil.</p>
-      </div>
-      <span class="manual-search-status"><span class="status-dot {% if searchable_sources %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span>{% if searchable_sources %}{{ searchable_sources|length }} fonte(s) disponível(is){% else %}Fonte não habilitada{% endif %}</span>
-    </header>
-
-    {% if not profile_approved %}
-      <div class="manual-search-gate">
-        <div><strong>Seu perfil precisa estar aprovado</strong><p>Configure o currículo e o GitHub para comparar as oportunidades com suas competências.</p></div>
-        <a class="button-primary" href="{% if profile_saved %}/profile/review{% else %}/{% endif %}">{% if profile_saved %}Revisar meu perfil{% else %}Configurar meu perfil{% endif %} ↗</a>
-      </div>
-    {% elif not searchable_sources %}
-      <div class="manual-search-gate">
-        <div><strong>Nenhuma fonte está pronta para consulta</strong><p>Revise as permissões de robots.txt, a documentação e os Termos de Uso das plataformas.</p></div>
-        <a class="button-secondary" href="/sources">Revisar fontes ↗</a>
-      </div>
-    {% else %}
-      <form class="manual-search-form manual-search-form-v2" action="/dashboard/search" method="post" data-loading-form data-ajax-form data-manual-search-form>
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-
-        <div class="manual-search-primary">
-          <label class="search-query-field" for="manual-search-query">
-            <span>O que você procura?</span>
-            <input id="manual-search-query" type="search" name="tag" minlength="2" maxlength="140" required placeholder="Ex.: estágio em infraestrutura, Python, DevOps" aria-describedby="search-query-help" value="{{ selected_search_filters.get('tag', '') }}" data-search-primary>
-            <small id="search-query-help">Espaço exige todos os termos. Vírgula, ponto e vírgula ou “OU” buscam alternativas.</small>
-          </label>
-          <label class="search-source-field" for="manual-search-source">
-            <span>Onde pesquisar?</span>
-            <select id="manual-search-source" name="source_name" required>
-              <option value="__all__" {% if selected_search_filters.get('source_name') == '__all__' %}selected{% endif %}>Todas as fontes aprovadas</option>
-              {% for source in searchable_sources %}
-                <option value="{{ source.name }}" {% if selected_search_filters.get('source_name', 'Jobicy') == source.name %}selected{% endif %}>{{ source.name }}</option>
-              {% endfor %}
-            </select>
-            <small>{{ searchable_sources|length }} plataforma(s) disponível(is) para busca.</small>
-          </label>
-        </div>
-
-        <div class="manual-search-filter-heading">
-          <div><strong>Refinar resultados</strong><span>Filtros opcionais para aproximar a busca do que você procura.</span></div>
-          <span>OPCIONAL</span>
-        </div>
-        <div class="manual-search-filters">
-          <label class="search-location-field" for="manual-search-location">
-            <span>Cidade ou região</span>
-            <input id="manual-search-location" type="text" name="location" maxlength="100" placeholder="Ex.: Brasília - DF" value="{{ default_search_location }}">
-          </label>
-          <label for="manual-search-mode">
-            <span>Modalidade</span>
-            <select id="manual-search-mode" name="work_mode">
-              <option value="" {% if not default_search_work_mode %}selected{% endif %}>Todas</option>
-              <option value="remoto" {% if default_search_work_mode == 'remoto' %}selected{% endif %}>Remoto</option>
-              <option value="hibrido" {% if default_search_work_mode == 'hibrido' %}selected{% endif %}>Híbrido</option>
-              <option value="presencial" {% if default_search_work_mode == 'presencial' %}selected{% endif %}>Presencial</option>
-            </select>
-          </label>
-          <label for="manual-search-level">
-            <span>Nível</span>
-            <select id="manual-search-level" name="level">
-              <option value="">Todos</option>
-              <option value="entry-level" {% if selected_search_filters.get('level') == 'entry-level' %}selected{% endif %}>Entrada</option>
-              <option value="junior" {% if selected_search_filters.get('level') == 'junior' %}selected{% endif %}>Júnior</option>
-              <option value="midweight" {% if selected_search_filters.get('level') == 'midweight' %}selected{% endif %}>Pleno</option>
-              <option value="senior" {% if selected_search_filters.get('level') == 'senior' %}selected{% endif %}>Sênior</option>
-              <option value="director" {% if selected_search_filters.get('level') == 'director' %}selected{% endif %}>Direção</option>
-            </select>
-          </label>
-          <label for="manual-search-contract">
-            <span>Contratação</span>
-            <select id="manual-search-contract" name="job_type">
-              <option value="">Todos os tipos</option>
-              <option value="internship" {% if selected_search_filters.get('type') == 'internship' %}selected{% endif %}>Estágio</option>
-              <option value="full-time" {% if selected_search_filters.get('type') == 'full-time' %}selected{% endif %}>Tempo integral</option>
-              <option value="part-time" {% if selected_search_filters.get('type') == 'part-time' %}selected{% endif %}>Meio período</option>
-              <option value="contract" {% if selected_search_filters.get('type') == 'contract' %}selected{% endif %}>Contrato</option>
-            </select>
-          </label>
-        </div>
-
-        <div class="manual-search-submit-row">
-          <p><strong>A busca compara os anúncios com seu perfil aprovado.</strong><span>Os filtros de localidade e modalidade são aplicados aos resultados normalizados.</span></p>
-          <button class="button-primary" type="submit" data-loading-label="Pesquisando oportunidades…">Pesquisar oportunidades <span aria-hidden="true">↗</span></button>
-        </div>
-      </form>
-
-      <details class="manual-search-guidance">
-        <summary>Como a busca funciona e de onde vêm os resultados</summary>
-        <div>
-          <p>Espaço exige todos os termos. Vírgula, ponto e vírgula ou “OU” indicam alternativas. Exemplo: <strong>python devops</strong> procura resultados com os dois termos; <strong>python, devops</strong> aceita um ou outro.</p>
-          <p>Localidade e modalidade são filtros aplicados após a normalização dos anúncios. Em buscas por cidade, vagas remotas liberadas para todo o Brasil ou sem restrição geográfica também podem aparecer; vagas restritas a outros países são excluídas.</p>
-          <p>Jobicy, Huork, Himalayas e Arbeitnow permitem até 3 páginas por busca; Remote OK, We Work Remotely e Empregando Brasil consultam um único feed. Cada anúncio mantém o crédito e o link da fonte original. A presença em um feed não confirma, por si só, que a vaga continua aberta.</p>
-          <a href="/sources">Consultar fontes, permissões e condições de uso ↗</a>
-        </div>
-      </details>
-    {% endif %}
-
-    {% if total_postings > 0 %}
-      {% if status_check_ready %}
-        <form class="availability-check-action" action="/dashboard/verify-statuses" method="post" data-loading-form data-ajax-form>
-          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-          <span>As vagas salvas podem ter mudado de status desde a última busca.</span>
-          <button class="button-secondary" type="submit" data-loading-label="Verificando vagas…">Verificar disponibilidade das vagas ↻</button>
-        </form>
-      {% else %}
-        <p class="manual-search-footnote">Para verificar se as vagas continuam abertas, confira também o robots.txt do endpoint de status em <a href="/sources">Fontes</a>.</p>
-      {% endif %}
-    {% endif %}
-
-    <div class="automatic-search-note"><span class="status-dot {% if automation_settings.enabled %}status-dot-green{% else %}status-dot-blue{% endif %}" aria-hidden="true"></span><strong>Pesquisa automática</strong><span data-automation-note>{% if automation_settings.enabled %}Configurada na aba Automação e histórico.{% else %}Configure os termos na aba Automação e histórico.{% endif %}</span></div>
-  </article>
-</section>
-  </div>
-
-  <div class="search-activity-panel" id="activity-panel-automation" role="tabpanel" aria-labelledby="activity-tab-automation" data-activity-panel="automation" hidden>
-<section class="automation-section" id="automation" aria-labelledby="automation-title">
-  <article class="journey-card automation-card">
-    <div class="journey-heading automation-heading">
-      <div>
-        <span class="section-kicker">MONITORAMENTO</span>
-        <h2 id="automation-title">Pesquisa automática</h2>
-        <p>O JobMatch consulta as palavras-chave abaixo em um único ciclo, respeitando o intervalo mínimo de uma hora.</p>
-      </div>
-      {% include "partials/dashboard_automation_state_live.html" %}
-    </div>
-
-    <div class="automation-config-grid">
-      <div class="automation-config">
-        <span class="automation-label">FREQUÊNCIA</span>
-        <strong>Uma vez por hora, no máximo</strong>
-        <small>Primeira execução em até um minuto após ativar.</small>
-      </div>
-      <div class="automation-config">
-        <span class="automation-label">ESCOPO</span>
-        <strong>Até 6 palavras-chave</strong>
-        <small>Até 2 páginas da Jobicy por palavra-chave.</small>
-      </div>
-      <div class="automation-config">
-        <span class="automation-label">ÚLTIMO CICLO</span>
-        <strong data-automation-last-run>{% if automation_settings.last_run_at %}{{ automation_settings.last_run_at.strftime('%d/%m/%Y às %H:%M') }} UTC{% else %}Ainda não executado{% endif %}</strong>
-        <small>{% if not automation_profile_ready %}Perfil aprovado indisponível{% elif not automation_sources_ready %}Aguardando fonte liberada{% elif automation_settings.last_run_status == 'running' %}Em execução{% elif automation_settings.last_run_status == 'completed' %}Concluído{% elif automation_settings.last_run_status == 'partial' %}Concluído com falhas{% elif automation_settings.last_run_status == 'failed' %}Falhou{% elif automation_settings.last_run_status == 'blocked' %}Bloqueado por pré-requisito{% elif automation_operational %}Aguardando próximo ciclo{% else %}Aguardando ativação{% endif %}</small>
-      </div>
-    </div>
-    {% include "partials/dashboard_automatic_search_live.html" %}
-
-    {% if not profile_approved %}
-      <aside class="automation-prerequisite-card automation-prerequisite-warning" role="status" aria-labelledby="automation-prerequisite-title">
-        <span class="automation-prerequisite-icon" aria-hidden="true">!</span>
-        <div class="automation-prerequisite-copy">
-          <span class="automation-prerequisite-kicker">PRÉ-REQUISITO PENDENTE</span>
-          <strong id="automation-prerequisite-title">Perfil profissional ainda não aprovado</strong>
-          <p>Revise as informações importadas do currículo e do GitHub para liberar as pesquisas automáticas. Enquanto isso, nenhum novo ciclo será executado.</p>
-        </div>
-        <a class="automation-prerequisite-action" href="{% if profile_saved %}/profile/review{% else %}/{% endif %}">
-          {% if profile_saved %}Revisar perfil{% else %}Configurar perfil{% endif %}
-          <span aria-hidden="true">↗</span>
-        </a>
-      </aside>
-    {% elif not automation_profile_ready %}
-      <aside class="automation-prerequisite-card automation-prerequisite-warning" role="status" aria-labelledby="automation-prerequisite-title">
-        <span class="automation-prerequisite-icon" aria-hidden="true">!</span>
-        <div class="automation-prerequisite-copy">
-          <span class="automation-prerequisite-kicker">ARQUIVO DO PERFIL AUSENTE</span>
-          <strong id="automation-prerequisite-title">O perfil aprovado não está disponível para a automação</strong>
-          <p>Reimporte e aprove seu perfil para que o arquivo privado usado na análise esteja disponível. A automação não executará buscas enquanto isso.</p>
-        </div>
-        <a class="automation-prerequisite-action" href="/profile/review">Revisar perfil <span aria-hidden="true">↗</span></a>
-      </aside>
-    {% elif not automation_sources_ready %}
-      <aside class="automation-prerequisite-card automation-prerequisite-warning" role="status" aria-labelledby="automation-prerequisite-title">
-        <span class="automation-prerequisite-icon" aria-hidden="true">!</span>
-        <div class="automation-prerequisite-copy">
-          <span class="automation-prerequisite-kicker">FONTES NÃO LIBERADAS</span>
-          <strong id="automation-prerequisite-title">Nenhuma fonte integrada está pronta</strong>
-          <p>Aprove e habilite ao menos uma fonte com integração automática na seção Fontes para liberar novas pesquisas.</p>
-        </div>
-        <a class="automation-prerequisite-action" href="/sources">
-          Revisar fontes <span aria-hidden="true">↗</span>
-        </a>
-      </aside>
-    {% elif automation_settings.last_run_status == 'blocked' and automation_settings.last_run_summary %}
-      <aside class="automation-prerequisite-card automation-prerequisite-warning" role="status">
-        <span class="automation-prerequisite-icon" aria-hidden="true">!</span>
-        <div class="automation-prerequisite-copy">
-          <span class="automation-prerequisite-kicker">ÚLTIMO CICLO BLOQUEADO</span>
-          <strong>É necessário revisar um pré-requisito</strong>
-          <p>{{ automation_settings.last_run_summary }}</p>
-        </div>
-        <a class="automation-prerequisite-action" href="/sources">Verificar fontes <span aria-hidden="true">↗</span></a>
-      </aside>
-    {% elif automation_settings.last_run_summary %}
-      <div class="automation-run-feedback automation-run-feedback-{{ automation_settings.last_run_status }}" role="status">
-        <span class="automation-run-feedback-dot" aria-hidden="true"></span>
-        <div>
-          <strong>{% if automation_settings.last_run_status == 'completed' %}Último ciclo concluído{% elif automation_settings.last_run_status == 'partial' %}Último ciclo concluído parcialmente{% elif automation_settings.last_run_status == 'failed' %}O último ciclo encontrou um erro{% else %}Informação do último ciclo{% endif %}</strong>
-          <p>{{ automation_settings.last_run_summary }}</p>
-        </div>
-      </div>
-    {% endif %}
-
-    <form class="automation-form" action="/dashboard/automation" method="post" data-automation-form>
-<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <div class="automation-keyword-heading">
-        <label for="automation-keyword-entry">Adicione os termos que deseja pesquisar</label>
-        <span class="automation-keyword-limit">ATÉ 6 TERMOS</span>
-      </div>
-      <div class="automation-keyword-entry-row">
-        <input
-          id="automation-keyword-entry"
-          type="text"
-          maxlength="80"
-          autocomplete="off"
-          placeholder="Ex.: suporte técnico"
-          aria-describedby="automation-keyword-help automation-keyword-feedback"
-          data-automation-keyword-input
-        >
-        <button class="button-secondary automation-keyword-add" type="button" data-automation-keyword-add>Adicionar</button>
-      </div>
-      <div class="automation-keyword-guidance">
-        <p id="automation-keyword-help">Digite <strong>um termo por vez</strong> e pressione Enter. Somente os termos adicionados abaixo serão usados na busca.</p>
-        <span data-automation-keyword-count>0 de 6</span>
-      </div>
-      <div class="automation-keyword-chips" data-automation-keyword-chips aria-label="Termos selecionados">
-        {% for keyword in automation_settings.keywords %}
-          <span class="automation-keyword-chip">
-            <span>{{ keyword }}</span>
-            <button type="button" data-remove-keyword aria-label="Remover {{ keyword }}">×</button>
-          </span>
-        {% endfor %}
-      </div>
-      <p class="automation-keyword-feedback" id="automation-keyword-feedback" data-automation-keyword-feedback role="status" aria-live="polite">Adicione de 1 a 6 termos de busca. Você pode remover qualquer etiqueta antes de salvar.</p>
-      <textarea id="automation-keywords" name="keywords" maxlength="500" hidden data-max-keywords="6">{{ automation_settings.keywords|join('\n') }}</textarea>
-      {% include "partials/dashboard_automation_controls_live.html" %}
-      <div class="notice" data-automation-feedback role="status" aria-live="polite" hidden></div>
-    </form>
-    <p class="automation-footnote">A automação roda enquanto o JobMatch estiver aberto. No momento, somente a Jobicy está autorizada para ciclos automáticos; as demais fontes são consultadas manualmente após aprovação. A primeira coleta automática não substitui a busca manual de teste.</p>
-  </article>
-
-  {% include "partials/dashboard_availability_live.html" %}
-  {% include "partials/automation_history.html" %}
-</section>
-  </div>
-</section>
-
 <section class="matches-section" id="matches">
   <p class="matches-freshness-note">
     A data de publicação e a última aparição na fonte são informações distintas.
@@ -430,12 +112,12 @@
             <span class="section-kicker">SELEÇÃO PARA VOCÊ</span>
             <h3 id="featured-matches-title">Melhores matches</h3>
             <p>As oportunidades disponíveis com maior compatibilidade com seu perfil.</p>
+            {% if featured_matches[0].result.score < 85 %}
+              <p class="featured-matches-guidance">Nenhuma vaga atingiu 85% de compatibilidade.</p>
+            {% endif %}
           </div>
           <span class="featured-matches-count">{{ featured_matches|length }} destaque(s)</span>
         </div>
-        {% if featured_matches[0].result.score < 85 %}
-          <p class="featured-matches-guidance">Nenhuma vaga disponível atingiu 85% de compatibilidade. Estas são as melhores opções encontradas até agora.</p>
-        {% endif %}
         <div class="featured-match-grid">
           {% for item in featured_matches %}
             {% set featured_score = item.result.score %}
@@ -921,6 +603,324 @@
       </div>
     </div>
   {% endif %}
+</section>
+
+<section class="search-activity-section" aria-labelledby="search-activity-title">
+  <header class="search-activity-header">
+    <div class="search-activity-heading">
+      <span class="section-kicker">WORKSPACE</span>
+      <h2 id="search-activity-title">Atividade de busca</h2>
+      <p>Pesquisas, automação e configuração em um só lugar.</p>
+    </div>
+    <div class="search-activity-tabs" role="tablist" aria-label="Atividade de busca">
+      <button class="search-activity-tab is-active" type="button" role="tab" id="activity-tab-recent" aria-controls="activity-panel-recent" aria-selected="true" tabindex="0" data-activity-tab="recent">Recentes</button>
+      <button class="search-activity-tab" type="button" role="tab" id="activity-tab-manual" aria-controls="activity-panel-manual" aria-selected="false" tabindex="-1" data-activity-tab="manual">Busca manual</button>
+      <button class="search-activity-tab" type="button" role="tab" id="activity-tab-automation" aria-controls="activity-panel-automation" aria-selected="false" tabindex="-1" data-activity-tab="automation">Automação e histórico</button>
+      <button class="search-activity-tab" type="button" role="tab" id="activity-tab-checklist" aria-controls="activity-panel-checklist" aria-selected="false" tabindex="-1" data-activity-tab="checklist">Checklist</button>
+    </div>
+  </header>
+
+  <div class="search-activity-panel" id="activity-panel-recent" role="tabpanel" aria-labelledby="activity-tab-recent" data-activity-panel="recent">
+  <section class="recent-searches-section" aria-labelledby="recent-searches-title">
+  <article class="journey-card recent-searches-card">
+    <header class="recent-searches-header">
+      <div>
+        <span class="section-kicker">BUSCA UNIFICADA</span>
+        <h2 id="recent-searches-title">Pesquisas recentes</h2>
+        <p>Retome uma consulta para revisar os anúncios encontrados nas fontes.</p>
+      </div>
+      <div class="recent-searches-counter" aria-label="{{ recent_search_batches|length }} de 6 pesquisas recentes">
+        <strong>{{ "%02d"|format(recent_search_batches|length) }}</strong>
+        <span><b>/ 06</b><small>consultas</small></span>
+      </div>
+    </header>
+
+    {% if recent_search_batches %}
+      <div class="recent-searches-grid">
+        {% for batch in recent_search_batches %}
+          <a class="recent-search-item" href="/dashboard?search_batch_id={{ batch.id }}#matches">
+            <div class="recent-search-item-head">
+              <strong>{{ batch.query_parameters.get('tag', 'Consulta unificada') }}</strong>
+              <span class="recent-search-state recent-search-state-{{ batch.status }}">
+                {% if batch.status == 'completed' %}Concluída{% elif batch.status == 'partial' %}Parcial{% elif batch.status == 'failed' %}Falhou{% elif batch.status == 'running' %}Em andamento{% else %}{{ batch.status|title }}{% endif %}
+              </span>
+            </div>
+            <div class="recent-search-item-meta">
+              <span>{% if batch.created_at %}{{ batch.created_at.strftime('%d/%m/%Y · %H:%M') }} UTC{% else %}Data indisponível{% endif %}</span>
+              <span title="{{ batch.source_names|join(', ') }}">{{ batch.successful_source_names|length }}/{{ batch.source_names|length }} fontes</span>
+            </div>
+            <div class="recent-search-item-foot">
+              <span>{{ batch.records_received }} anúncios encontrados</span>
+              <span class="recent-search-open">Ver resultados <span aria-hidden="true">↗</span></span>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="recent-searches-empty">
+        <span class="recent-searches-empty-icon" aria-hidden="true">⌕</span>
+        <div>
+          <strong>Suas pesquisas aparecerão aqui</strong>
+          <p>Faça uma busca unificada para acompanhar consultas recentes em todas as fontes.</p>
+        </div>
+        <a href="#manual-search" data-activity-open="manual">Pesquisar oportunidades <span aria-hidden="true">↗</span></a>
+      </div>
+    {% endif %}
+  </article>
+</section>
+  </div>
+
+  <div class="search-activity-panel" id="activity-panel-checklist" role="tabpanel" aria-labelledby="activity-tab-checklist" data-activity-panel="checklist" hidden>
+    {% include "partials/dashboard_overview_live.html" %}
+  </div>
+
+  <div class="search-activity-panel" id="activity-panel-manual" role="tabpanel" aria-labelledby="activity-tab-manual" data-activity-panel="manual" hidden>
+<section class="manual-search-section" id="manual-search" aria-labelledby="manual-search-title">
+  <article class="journey-card manual-search-card">
+    <header class="manual-search-header">
+      <div class="manual-search-heading-copy">
+        <span class="section-kicker">BUSCA MANUAL · FONTES APROVADAS</span>
+        <h2 id="manual-search-title">Pesquisar oportunidades</h2>
+        <p>Encontre vagas por cargo ou tecnologia e compare cada resultado com o seu perfil.</p>
+      </div>
+      <span class="manual-search-status"><span class="status-dot {% if searchable_sources %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span>{% if searchable_sources %}{{ searchable_sources|length }} fonte(s) disponível(is){% else %}Fonte não habilitada{% endif %}</span>
+    </header>
+
+    {% if not profile_approved %}
+      <div class="manual-search-gate">
+        <div><strong>Seu perfil precisa estar aprovado</strong><p>Configure o currículo e o GitHub para comparar as oportunidades com suas competências.</p></div>
+        <a class="button-primary" href="{% if profile_saved %}/profile/review{% else %}/{% endif %}">{% if profile_saved %}Revisar meu perfil{% else %}Configurar meu perfil{% endif %} ↗</a>
+      </div>
+    {% elif not searchable_sources %}
+      <div class="manual-search-gate">
+        <div><strong>Nenhuma fonte está pronta para consulta</strong><p>Revise as permissões de robots.txt, a documentação e os Termos de Uso das plataformas.</p></div>
+        <a class="button-secondary" href="/sources">Revisar fontes ↗</a>
+      </div>
+    {% else %}
+      <form class="manual-search-form manual-search-form-v2" action="/dashboard/search" method="post" data-loading-form data-ajax-form data-manual-search-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="manual-search-primary">
+          <label class="search-query-field" for="manual-search-query">
+            <span>O que você procura?</span>
+            <input id="manual-search-query" type="search" name="tag" minlength="2" maxlength="140" required placeholder="Ex.: estágio em infraestrutura, Python, DevOps" aria-describedby="search-query-help" value="{{ selected_search_filters.get('tag', '') }}" data-search-primary>
+            <small id="search-query-help">Espaço exige todos os termos. Vírgula, ponto e vírgula ou “OU” buscam alternativas.</small>
+          </label>
+          <label class="search-source-field" for="manual-search-source">
+            <span>Onde pesquisar?</span>
+            <select id="manual-search-source" name="source_name" required>
+              <option value="__all__" {% if selected_search_filters.get('source_name') == '__all__' %}selected{% endif %}>Todas as fontes aprovadas</option>
+              {% for source in searchable_sources %}
+                <option value="{{ source.name }}" {% if selected_search_filters.get('source_name', 'Jobicy') == source.name %}selected{% endif %}>{{ source.name }}</option>
+              {% endfor %}
+            </select>
+            <small>{{ searchable_sources|length }} plataforma(s) disponível(is) para busca.</small>
+          </label>
+        </div>
+
+        <div class="manual-search-filter-heading">
+          <div><strong>Refinar resultados</strong><span>Filtros opcionais para aproximar a busca do que você procura.</span></div>
+          <span>OPCIONAL</span>
+        </div>
+        <div class="manual-search-filters">
+          <label class="search-location-field" for="manual-search-location">
+            <span>Cidade ou região</span>
+            <input id="manual-search-location" type="text" name="location" maxlength="100" placeholder="Ex.: Brasília - DF" value="{{ default_search_location }}">
+          </label>
+          <label for="manual-search-mode">
+            <span>Modalidade</span>
+            <select id="manual-search-mode" name="work_mode">
+              <option value="" {% if not default_search_work_mode %}selected{% endif %}>Todas</option>
+              <option value="remoto" {% if default_search_work_mode == 'remoto' %}selected{% endif %}>Remoto</option>
+              <option value="hibrido" {% if default_search_work_mode == 'hibrido' %}selected{% endif %}>Híbrido</option>
+              <option value="presencial" {% if default_search_work_mode == 'presencial' %}selected{% endif %}>Presencial</option>
+            </select>
+          </label>
+          <label for="manual-search-level">
+            <span>Nível</span>
+            <select id="manual-search-level" name="level">
+              <option value="">Todos</option>
+              <option value="entry-level" {% if selected_search_filters.get('level') == 'entry-level' %}selected{% endif %}>Entrada</option>
+              <option value="junior" {% if selected_search_filters.get('level') == 'junior' %}selected{% endif %}>Júnior</option>
+              <option value="midweight" {% if selected_search_filters.get('level') == 'midweight' %}selected{% endif %}>Pleno</option>
+              <option value="senior" {% if selected_search_filters.get('level') == 'senior' %}selected{% endif %}>Sênior</option>
+              <option value="director" {% if selected_search_filters.get('level') == 'director' %}selected{% endif %}>Direção</option>
+            </select>
+          </label>
+          <label for="manual-search-contract">
+            <span>Contratação</span>
+            <select id="manual-search-contract" name="job_type">
+              <option value="">Todos os tipos</option>
+              <option value="internship" {% if selected_search_filters.get('type') == 'internship' %}selected{% endif %}>Estágio</option>
+              <option value="full-time" {% if selected_search_filters.get('type') == 'full-time' %}selected{% endif %}>Tempo integral</option>
+              <option value="part-time" {% if selected_search_filters.get('type') == 'part-time' %}selected{% endif %}>Meio período</option>
+              <option value="contract" {% if selected_search_filters.get('type') == 'contract' %}selected{% endif %}>Contrato</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="manual-search-submit-row">
+          <p><strong>A busca compara os anúncios com seu perfil aprovado.</strong><span>Os filtros de localidade e modalidade são aplicados aos resultados normalizados.</span></p>
+          <button class="button-primary" type="submit" data-loading-label="Pesquisando oportunidades…">Pesquisar oportunidades <span aria-hidden="true">↗</span></button>
+        </div>
+      </form>
+
+      <details class="manual-search-guidance">
+        <summary>Como a busca funciona e de onde vêm os resultados</summary>
+        <div>
+          <p>Espaço exige todos os termos. Vírgula, ponto e vírgula ou “OU” indicam alternativas. Exemplo: <strong>python devops</strong> procura resultados com os dois termos; <strong>python, devops</strong> aceita um ou outro.</p>
+          <p>Localidade e modalidade são filtros aplicados após a normalização dos anúncios. Em buscas por cidade, vagas remotas liberadas para todo o Brasil ou sem restrição geográfica também podem aparecer; vagas restritas a outros países são excluídas.</p>
+          <p>Jobicy, Huork, Himalayas e Arbeitnow permitem até 3 páginas por busca; Remote OK, We Work Remotely e Empregando Brasil consultam um único feed. Cada anúncio mantém o crédito e o link da fonte original. A presença em um feed não confirma, por si só, que a vaga continua aberta.</p>
+          <a href="/sources">Consultar fontes, permissões e condições de uso ↗</a>
+        </div>
+      </details>
+    {% endif %}
+
+    {% if total_postings > 0 %}
+      {% if status_check_ready %}
+        <form class="availability-check-action" action="/dashboard/verify-statuses" method="post" data-loading-form data-ajax-form>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <span>As vagas salvas podem ter mudado de status desde a última busca.</span>
+          <button class="button-secondary" type="submit" data-loading-label="Verificando vagas…">Verificar disponibilidade das vagas ↻</button>
+        </form>
+      {% else %}
+        <p class="manual-search-footnote">Para verificar se as vagas continuam abertas, confira também o robots.txt do endpoint de status em <a href="/sources">Fontes</a>.</p>
+      {% endif %}
+    {% endif %}
+
+    <div class="automatic-search-note"><span class="status-dot {% if automation_settings.enabled %}status-dot-green{% else %}status-dot-blue{% endif %}" aria-hidden="true"></span><strong>Pesquisa automática</strong><span data-automation-note>{% if automation_settings.enabled %}Configurada na aba Automação e histórico.{% else %}Configure os termos na aba Automação e histórico.{% endif %}</span></div>
+  </article>
+</section>
+  </div>
+
+  <div class="search-activity-panel" id="activity-panel-automation" role="tabpanel" aria-labelledby="activity-tab-automation" data-activity-panel="automation" hidden>
+<section class="automation-section" id="automation" aria-labelledby="automation-title">
+  <article class="journey-card automation-card">
+    <div class="journey-heading automation-heading">
+      <div>
+        <span class="section-kicker">MONITORAMENTO</span>
+        <h2 id="automation-title">Pesquisa automática</h2>
+        <p>O JobMatch consulta as palavras-chave abaixo em um único ciclo, respeitando o intervalo mínimo de uma hora.</p>
+      </div>
+      {% include "partials/dashboard_automation_state_live.html" %}
+    </div>
+
+    <div class="automation-config-grid">
+      <div class="automation-config">
+        <span class="automation-label">FREQUÊNCIA</span>
+        <strong>Uma vez por hora, no máximo</strong>
+        <small>Primeira execução em até um minuto após ativar.</small>
+      </div>
+      <div class="automation-config">
+        <span class="automation-label">ESCOPO</span>
+        <strong>Até 6 palavras-chave</strong>
+        <small>Até 2 páginas da Jobicy por palavra-chave.</small>
+      </div>
+      <div class="automation-config">
+        <span class="automation-label">ÚLTIMO CICLO</span>
+        <strong data-automation-last-run>{% if automation_settings.last_run_at %}{{ automation_settings.last_run_at.strftime('%d/%m/%Y às %H:%M') }} UTC{% else %}Ainda não executado{% endif %}</strong>
+        <small>{% if not automation_profile_ready %}Perfil aprovado indisponível{% elif not automation_sources_ready %}Aguardando fonte liberada{% elif automation_settings.last_run_status == 'running' %}Em execução{% elif automation_settings.last_run_status == 'completed' %}Concluído{% elif automation_settings.last_run_status == 'partial' %}Concluído com falhas{% elif automation_settings.last_run_status == 'failed' %}Falhou{% elif automation_settings.last_run_status == 'blocked' %}Bloqueado por pré-requisito{% elif automation_operational %}Aguardando próximo ciclo{% else %}Aguardando ativação{% endif %}</small>
+      </div>
+    </div>
+    {% include "partials/dashboard_automatic_search_live.html" %}
+
+    {% if not profile_approved %}
+      <aside class="automation-prerequisite-card automation-prerequisite-warning" role="status" aria-labelledby="automation-prerequisite-title">
+        <span class="automation-prerequisite-icon" aria-hidden="true">!</span>
+        <div class="automation-prerequisite-copy">
+          <span class="automation-prerequisite-kicker">PRÉ-REQUISITO PENDENTE</span>
+          <strong id="automation-prerequisite-title">Perfil profissional ainda não aprovado</strong>
+          <p>Revise as informações importadas do currículo e do GitHub para liberar as pesquisas automáticas. Enquanto isso, nenhum novo ciclo será executado.</p>
+        </div>
+        <a class="automation-prerequisite-action" href="{% if profile_saved %}/profile/review{% else %}/{% endif %}">
+          {% if profile_saved %}Revisar perfil{% else %}Configurar perfil{% endif %}
+          <span aria-hidden="true">↗</span>
+        </a>
+      </aside>
+    {% elif not automation_profile_ready %}
+      <aside class="automation-prerequisite-card automation-prerequisite-warning" role="status" aria-labelledby="automation-prerequisite-title">
+        <span class="automation-prerequisite-icon" aria-hidden="true">!</span>
+        <div class="automation-prerequisite-copy">
+          <span class="automation-prerequisite-kicker">ARQUIVO DO PERFIL AUSENTE</span>
+          <strong id="automation-prerequisite-title">O perfil aprovado não está disponível para a automação</strong>
+          <p>Reimporte e aprove seu perfil para que o arquivo privado usado na análise esteja disponível. A automação não executará buscas enquanto isso.</p>
+        </div>
+        <a class="automation-prerequisite-action" href="/profile/review">Revisar perfil <span aria-hidden="true">↗</span></a>
+      </aside>
+    {% elif not automation_sources_ready %}
+      <aside class="automation-prerequisite-card automation-prerequisite-warning" role="status" aria-labelledby="automation-prerequisite-title">
+        <span class="automation-prerequisite-icon" aria-hidden="true">!</span>
+        <div class="automation-prerequisite-copy">
+          <span class="automation-prerequisite-kicker">FONTES NÃO LIBERADAS</span>
+          <strong id="automation-prerequisite-title">Nenhuma fonte integrada está pronta</strong>
+          <p>Aprove e habilite ao menos uma fonte com integração automática na seção Fontes para liberar novas pesquisas.</p>
+        </div>
+        <a class="automation-prerequisite-action" href="/sources">
+          Revisar fontes <span aria-hidden="true">↗</span>
+        </a>
+      </aside>
+    {% elif automation_settings.last_run_status == 'blocked' and automation_settings.last_run_summary %}
+      <aside class="automation-prerequisite-card automation-prerequisite-warning" role="status">
+        <span class="automation-prerequisite-icon" aria-hidden="true">!</span>
+        <div class="automation-prerequisite-copy">
+          <span class="automation-prerequisite-kicker">ÚLTIMO CICLO BLOQUEADO</span>
+          <strong>É necessário revisar um pré-requisito</strong>
+          <p>{{ automation_settings.last_run_summary }}</p>
+        </div>
+        <a class="automation-prerequisite-action" href="/sources">Verificar fontes <span aria-hidden="true">↗</span></a>
+      </aside>
+    {% elif automation_settings.last_run_summary %}
+      <div class="automation-run-feedback automation-run-feedback-{{ automation_settings.last_run_status }}" role="status">
+        <span class="automation-run-feedback-dot" aria-hidden="true"></span>
+        <div>
+          <strong>{% if automation_settings.last_run_status == 'completed' %}Último ciclo concluído{% elif automation_settings.last_run_status == 'partial' %}Último ciclo concluído parcialmente{% elif automation_settings.last_run_status == 'failed' %}O último ciclo encontrou um erro{% else %}Informação do último ciclo{% endif %}</strong>
+          <p>{{ automation_settings.last_run_summary }}</p>
+        </div>
+      </div>
+    {% endif %}
+
+    <form class="automation-form" action="/dashboard/automation" method="post" data-automation-form>
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="automation-keyword-heading">
+        <label for="automation-keyword-entry">Adicione os termos que deseja pesquisar</label>
+        <span class="automation-keyword-limit">ATÉ 6 TERMOS</span>
+      </div>
+      <div class="automation-keyword-entry-row">
+        <input
+          id="automation-keyword-entry"
+          type="text"
+          maxlength="80"
+          autocomplete="off"
+          placeholder="Ex.: suporte técnico"
+          aria-describedby="automation-keyword-help automation-keyword-feedback"
+          data-automation-keyword-input
+        >
+        <button class="button-secondary automation-keyword-add" type="button" data-automation-keyword-add>Adicionar</button>
+      </div>
+      <div class="automation-keyword-guidance">
+        <p id="automation-keyword-help">Digite <strong>um termo por vez</strong> e pressione Enter. Somente os termos adicionados abaixo serão usados na busca.</p>
+        <span data-automation-keyword-count>0 de 6</span>
+      </div>
+      <div class="automation-keyword-chips" data-automation-keyword-chips aria-label="Termos selecionados">
+        {% for keyword in automation_settings.keywords %}
+          <span class="automation-keyword-chip">
+            <span>{{ keyword }}</span>
+            <button type="button" data-remove-keyword aria-label="Remover {{ keyword }}">×</button>
+          </span>
+        {% endfor %}
+      </div>
+      <p class="automation-keyword-feedback" id="automation-keyword-feedback" data-automation-keyword-feedback role="status" aria-live="polite">Adicione de 1 a 6 termos de busca. Você pode remover qualquer etiqueta antes de salvar.</p>
+      <textarea id="automation-keywords" name="keywords" maxlength="500" hidden data-max-keywords="6">{{ automation_settings.keywords|join('\n') }}</textarea>
+      {% include "partials/dashboard_automation_controls_live.html" %}
+      <div class="notice" data-automation-feedback role="status" aria-live="polite" hidden></div>
+    </form>
+    <p class="automation-footnote">A automação roda enquanto o JobMatch estiver aberto. No momento, somente a Jobicy está autorizada para ciclos automáticos; as demais fontes são consultadas manualmente após aprovação. A primeira coleta automática não substitui a busca manual de teste.</p>
+  </article>
+
+  {% include "partials/dashboard_availability_live.html" %}
+  {% include "partials/automation_history.html" %}
+</section>
+  </div>
 </section>
 
 <section class="sources-summary-panel">

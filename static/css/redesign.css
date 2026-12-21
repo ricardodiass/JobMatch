@@ -2117,3 +2117,33 @@ body.match-filter-drawer-open { overflow: hidden; }
   .match-score-badge,
   .match-score-badge .score-ring { width: var(--match-score-size); height: var(--match-score-size); }
 }
+
+
+/* Dashboard hierarchy: approved readiness becomes a quiet status line. */
+.readiness-approved-banner {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 8px 12px;
+  border: 1px solid var(--success-border);
+  border-radius: var(--radius-8);
+  color: var(--success-text);
+  background: var(--success-bg);
+  font-size: var(--type-13);
+}
+.readiness-approved-banner > strong { font-weight: var(--weight-semibold); }
+.readiness-approved-banner > span:last-child { color: var(--text-secondary); }
+.featured-matches-heading { align-items: flex-start; }
+.featured-matches-guidance {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  margin: var(--space-1) 0 0;
+  color: var(--text-tertiary);
+  font-size: var(--type-12);
+  line-height: 1.35;
+}
+@media (max-width: 620px) {
+  .readiness-approved-banner { align-items: flex-start; flex-wrap: wrap; }
+}

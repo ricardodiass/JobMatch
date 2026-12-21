@@ -8,6 +8,13 @@
   data-live-signature="{{ profile.id if profile else 'none' }}:{{ profile.review_status if profile else 'none' }}:{{ collectable_source_count }}:{{ searchable_sources|length }}:{{ jobicy_source_ready }}:{{ status_check_ready }}:{{ automation_settings.enabled }}:{{ automation_settings.last_run_at.isoformat() if automation_settings.last_run_at else 'never' }}:{{ automation_settings.last_run_status }}"
 >
   <section class="overview-bento" aria-label="Estado do JobMatch">
+    {% if profile_approved and sources_ready %}
+      <div class="readiness-approved-banner" role="status">
+        <span aria-hidden="true">✓</span>
+        <strong>Perfil aprovado</strong>
+        <span>{{ searchable_sources|length }} fonte(s) disponíveis para consulta.</span>
+      </div>
+    {% else %}
     <article class="readiness-card">
       <div class="readiness-card-head">
         <span class="readiness-icon" aria-hidden="true">✦</span>
@@ -34,7 +41,9 @@
         <span class="readiness-note">{% if profile_approved and searchable_sources %}{{ searchable_sources|length }} plataforma(s) pronta(s) para consulta.{% else %}A aprovação do perfil e das fontes libera a busca e a comparação de vagas.{% endif %}</span>
       </div>
     </article>
+    {% endif %}
 
+    {% if journey_completed < 3 %}
     <article class="journey-card journey-card-refined">
       <header class="journey-heading">
         <div>
@@ -66,6 +75,7 @@
         </li>
       </ol>
     </article>
+    {% endif %}
   </section>
 
   <section class="search-status-row search-status-row-refined" aria-label="Disponibilidade da pesquisa">

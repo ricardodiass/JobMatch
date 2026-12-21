@@ -50,3 +50,22 @@ def test_activity_empty_state_opens_manual_search_tab() -> None:
 
     assert 'data-activity-open="manual"' in dashboard
     assert 'link.dataset.activityOpen' in script
+
+
+def test_dashboard_orders_matches_before_activity_and_sources() -> None:
+    dashboard = read_project_file("templates/dashboard.html")
+
+    assert dashboard.index('class="dashboard-intro"') < dashboard.index('include "partials/dashboard_kpis_live.html"')
+    assert dashboard.index('class="matches-section"') < dashboard.index('class="search-activity-section"')
+    assert dashboard.index('class="search-activity-section"') < dashboard.index('class="sources-summary-panel"')
+    assert 'class="featured-matches-guidance"' in dashboard
+
+
+def test_completed_profile_uses_compact_readiness_banner_and_hides_full_checklist() -> None:
+    overview = read_project_file("templates/partials/dashboard_overview_live.html")
+    styles = read_project_file("static/css/redesign.css")
+
+    assert "{% if profile_approved and sources_ready %}" in overview
+    assert 'class="readiness-approved-banner"' in overview
+    assert "{% if journey_completed < 3 %}" in overview
+    assert ".readiness-approved-banner" in styles
