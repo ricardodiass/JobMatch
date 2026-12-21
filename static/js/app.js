@@ -1642,8 +1642,8 @@
     });
   }));
 
-  $("form[data-loading-form]").forEach(form => form.addEventListener("submit", event => {
-    if (event.defaultPrevented) return;
+  Array.from(document.querySelectorAll("form[data-loading-form]")).forEach(form => form.addEventListener("submit", event => {
+    if (event.defaultPrevented || form.matches("[data-ajax-form]")) return;
     const button = event.submitter || $("button[type='submit']", form);
     const label = button?.dataset.loadingLabel;
     if (button && label) {
