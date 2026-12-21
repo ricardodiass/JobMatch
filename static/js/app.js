@@ -289,7 +289,10 @@
       (rawRequestedMin !== "" && requestedMin === null) ||
       (rawRequestedMax !== "" && requestedMax === null);
     const salaryFilterActive =
-      requestedMin !== null || requestedMax !== null || salaryInputInvalid;
+      requestedMin !== null ||
+      requestedMax !== null ||
+      salaryInputInvalid ||
+      selectedCurrency !== "BRL";
     const salaryRangeInvalid = salaryInputInvalid ||
       (requestedMin !== null && requestedMax !== null && requestedMin > requestedMax);
 
