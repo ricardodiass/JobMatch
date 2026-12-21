@@ -186,6 +186,41 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
                 explanation="O perfil atende aos principais requisitos técnicos.",
             )
         )
+
+        for index in range(1, 26):
+            extra_posting = JobPosting(
+                source_id=source.id,
+                external_id=f"backend-extra-{index}",
+                duplicate_fingerprint=f"{index:064x}",
+                title=f"Backend Engineer {index}",
+                company_name="Example Tech",
+                description="Backend vacancy for pagination coverage.",
+                job_url=f"https://weworkremotely.com/remote-jobs/backend-extra-{index}",
+                application_url=f"https://weworkremotely.com/remote-jobs/backend-extra-{index}",
+                location_label="Brasil",
+                work_mode="remoto",
+                level="junior",
+                technologies=["Python"],
+                activities=["Backend"],
+                education_requirements=[],
+                availability_status="unknown",
+                recruiter_signal_status="unknown",
+            )
+            session.add(extra_posting)
+            session.flush()
+            session.add(
+                JobMatchResult(
+                    profile_id=profile.id,
+                    job_posting_id=extra_posting.id,
+                    score=Decimal("70.00") - Decimal(index) / Decimal("100"),
+                    criterion_scores={},
+                    requirements_met=["Python"],
+                    requirements_missing=[],
+                    activity_keywords_matched=[],
+                    activity_keywords_missing=[],
+                    explanation="Additional backend test vacancy.",
+                )
+            )
         session.commit()
 
     def override_get_db():
@@ -197,6 +232,7 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
         with TestClient(app) as client:
             response = client.get("/dashboard")
             score_response = client.get("/dashboard?sort=score")
+            page_two_response = client.get("/dashboard?sort=score&page=2")
     finally:
         app.dependency_overrides.pop(get_db, None)
         engine.dispose()
@@ -221,6 +257,16 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
     assert 'data-sort="score"' in response.text
     assert 'data-sort="published"' in response.text
     assert response.text.count("data-preserve-scroll") == 3
+    assert 'class="pagination pagination-numbered"' in response.text
+    assert 'aria-current="page" aria-label="Página 1, atual"' in response.text
+    assert 'aria-label="Página 2"' in response.text
+    pagination_markup = response.text[
+        response.text.index('class="pagination pagination-numbered"'):
+        response.text.index('class="pagination pagination-numbered"') + 5000
+    ]
+    assert 'href="/dashboard?page=2' in pagination_markup
+    assert "#matches" in pagination_markup
+    assert 'class="match-load-more-wrap"' not in response.text
     sort_toolbar = response.text[
         response.text.index('class="match-sort-options"'):response.text.index('class="match-list"')
     ]
@@ -245,8 +291,18 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
     assert "https://weworkremotely.com/remote-jobs/backend-001" in response.text
     assert "We Work Remotely · anúncio original" in response.text
     assert "Crédito: We Work Remotely" in response.text
-    assert 'data-match-load-more hidden' in response.text
-    assert "Ver mais vagas" in response.text
+    assert response.text.count('data-match-card') == 25
+    assert page_two_response.status_code == 200
+    assert 'aria-current="page" aria-label="Página 2, atual"' in page_two_response.text
+    assert "Backend Engineer 25" in page_two_response.text
+    assert 'data-match-search-filter' in response.text
+    assert 'data-match-view="grid"' in response.text
+    assert 'data-match-view="list"' in response.text
+    assert 'data-active-match-filters hidden' in response.text
+    assert 'data-match-filter-result-count' in response.text
+    assert 'data-more-match-filters' in response.text
+    assert 'data-match-load-more' not in response.text
+    assert "Ver mais vagas" not in response.text
 
 
 def test_dashboard_offers_all_approved_sources_option() -> None:
@@ -527,7 +583,7 @@ def test_dashboard_live_overview_refreshes_search_and_availability_metrics() -> 
             assert "DevOps Engineer 2" not in featured
             complete_list = dashboard.text[
                 dashboard.text.index('class="match-list"'):
-                dashboard.text.index('class="match-load-more-wrap"')
+                dashboard.text.index('class="filter-empty"')
             ]
             assert complete_list.index("DevOps Engineer 1") < complete_list.index(
                 "DevOps Engineer 2"
@@ -862,7 +918,13 @@ def test_dashboard_javascript_keeps_match_load_more_and_countdown_initialization
     assert '$$("button[type=\'submit\']", automationForm).forEach' in response.text
     assert '$$("[data-search-countdown]").forEach' in response.text
     assert "updateSearchCountdowns();" in response.text
-    assert 'matchLoadMore?.addEventListener("click"' in response.text
+    assert 'activeFilterChips?.addEventListener("click"' in response.text
+    assert 'renderActiveMatchFilters(activeFilters)' in response.text
+    assert 'data-match-search-filter' in response.text
+    assert 'matchViewButtons.forEach(button =>' in response.text
+    assert 'matchList.classList.toggle("is-compact", view === "list")' in response.text
+    assert 'selectedCurrency !== "BRL"' in response.text
+    assert 'pagination-numbered' not in response.text
     assert "updateAvailabilityCountdowns();" in response.text
 
 
