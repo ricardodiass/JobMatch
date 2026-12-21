@@ -252,7 +252,9 @@
       moreFilterCount.textContent = String(advancedCount);
       moreFilterCount.hidden = advancedCount === 0;
     }
-    if (moreMatchFilters) moreMatchFilters.open = advancedCount > 0;
+    if (moreMatchFilters) {
+      moreMatchFilters.classList.toggle("has-active-filters", advancedCount > 0);
+    }
   }
 
   function applyMatchFilters() {
