@@ -388,7 +388,7 @@
       <h2>Oportunidades compatíveis</h2>
       <p>Compare requisitos, evidências e pontos a desenvolver em uma leitura rápida.</p>
     </div>
-    <span class="matches-total">{{ match_rows|length }} <small>{% if match_rows|length == 1 %}resultado{% else %}resultados{% endif %}</small></span>
+    <span class="matches-total">{{ dashboard_total }} <small>{% if dashboard_total == 1 %}resultado{% else %}resultados{% endif %}</small></span>
   </div>
 
   {% if matching_recalculated_count %}
@@ -398,6 +398,70 @@
   {% endif %}
 
   {% if match_rows %}
+    {% if featured_matches %}
+      <section class="featured-matches" aria-labelledby="featured-matches-title">
+        <div class="featured-matches-heading">
+          <div>
+            <span class="section-kicker">SELEÇÃO PARA VOCÊ</span>
+            <h3 id="featured-matches-title">Melhores matches</h3>
+            <p>As oportunidades disponíveis com maior compatibilidade com seu perfil.</p>
+          </div>
+          <span class="featured-matches-count">{{ featured_matches|length }} destaque(s)</span>
+        </div>
+        {% if featured_matches[0].result.score < 85 %}
+          <p class="featured-matches-guidance">Nenhuma vaga disponível atingiu 85% de compatibilidade. Estas são as melhores opções encontradas até agora.</p>
+        {% endif %}
+        <div class="featured-match-grid">
+          {% for item in featured_matches %}
+            {% set featured_score = item.result.score %}
+            {% set featured_band = 'high' if featured_score >= 80 else 'medium' if featured_score >= 60 else 'low' %}
+            <article class="featured-match-card score-band-{{ featured_band }}">
+              <div class="featured-match-top">
+                <div class="featured-match-company">
+                  <span class="company-avatar" aria-hidden="true">{{ item.posting.company_name[:1]|upper }}</span>
+                  <div>
+                    <h4 title="{{ item.posting.title }}">{{ item.posting.title }}</h4>
+                    <p>{{ item.posting.company_name }}</p>
+                  </div>
+                </div>
+                <div class="featured-match-score" role="img" aria-label="Compatibilidade de {{ '%.1f'|format(featured_score) }} por cento">
+                  <svg viewBox="0 0 64 64" aria-hidden="true">
+                    <circle class="featured-score-track" cx="32" cy="32" r="26" pathLength="100"></circle>
+                    <circle class="featured-score-value" cx="32" cy="32" r="26" pathLength="100" stroke-dasharray="{{ featured_score }} 100"></circle>
+                  </svg>
+                  <strong>{{ "%.0f"|format(featured_score) }}<small>%</small></strong>
+                </div>
+              </div>
+              <div class="featured-match-meta">
+                {% if item.posting.location_label %}
+                  <span>📍 {{ item.posting.location_label }}{% if item.posting.work_mode %} · {{ {'remoto': 'Remoto', 'hibrido': 'Híbrido', 'presencial': 'Presencial'}.get(item.posting.work_mode, item.posting.work_mode|title) }}{% endif %}</span>
+                {% elif item.posting.work_mode %}
+                  <span>🌐 {{ {'remoto': 'Remoto', 'hibrido': 'Híbrido', 'presencial': 'Presencial'}.get(item.posting.work_mode, item.posting.work_mode|title) }}</span>
+                {% endif %}
+                {% if item.posting.level %}<span>💼 {{ item.posting.level|title }}</span>{% endif %}
+                {% if item.posting.salary_min is not none or item.posting.salary_max is not none %}
+                  <span>💰 {{ item.posting.salary_currency or 'BRL' }}
+                    {% if item.posting.salary_min is not none %}{{ "%.0f"|format(item.posting.salary_min) }}{% endif %}
+                    {% if item.posting.salary_min is not none and item.posting.salary_max is not none %}–{% endif %}
+                    {% if item.posting.salary_max is not none %}{{ "%.0f"|format(item.posting.salary_max) }}{% endif %}
+                  </span>
+                {% endif %}
+              </div>
+              <div class="featured-match-bottom">
+                <span class="featured-match-freshness">
+                  {% if item.discovery_label == 'Recém-descoberta' %}● Nova no JobMatch
+                  {% elif item.unseen_days == 0 %}● Vista hoje
+                  {% else %}● Última aparição há {{ item.unseen_days }} dia(s){% endif %}
+                </span>
+                <a href="{{ item.posting.application_url or item.posting.job_url }}" target="_blank" rel="noopener noreferrer" aria-label="Abrir oportunidade {{ item.posting.title }} na fonte original">
+                  Abrir vaga <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
     <div class="match-toolbar">
       <div class="match-filters" role="group" aria-label="Filtrar por compatibilidade">
         <button type="button" class="filter-pill is-active" data-match-filter="all" aria-pressed="true">Todos <span>{{ match_rows|length }}</span></button>
@@ -405,7 +469,6 @@
         <button type="button" class="filter-pill" data-match-filter="good" aria-pressed="false">65–84% <span>{{ score_summary.good }}</span></button>
         <button type="button" class="filter-pill" data-match-filter="regular" aria-pressed="false">Abaixo de 65% <span>{{ score_summary.regular }}</span></button>
       </div>
-      <span class="match-sort-label">Ordenado por compatibilidade ↓</span>
     </div>
 
     <div class="match-advanced-filters" role="group" aria-label="Filtros adicionais de oportunidades">
@@ -469,7 +532,8 @@
       {% for item in match_rows %}
         {% set score_value = item.result.score %}
         {% set score_level = 'excellent' if score_value >= 85 else 'good' if score_value >= 65 else 'regular' %}
-        <article class="match-card" data-match-card data-match-score="{{ score_value }}" data-match-level="{{ score_level }}" data-match-job-level="{{ (item.posting.level or '')|lower }}" data-match-work-mode="{{ (item.posting.work_mode or '')|lower }}" data-match-location="{{ ((item.posting.location_label or '') ~ ' ' ~ (item.posting.locations|join(' ')))|lower }}" data-match-salary-min="{{ item.posting.salary_min if item.posting.salary_min is not none else '' }}" data-match-salary-max="{{ item.posting.salary_max if item.posting.salary_max is not none else '' }}" data-match-currency="{{ (item.posting.salary_currency or '')|upper }}"
+        {% set score_band = 'high' if score_value >= 80 else 'medium' if score_value >= 60 else 'low' %}
+        <article class="match-card" id="match-{{ item.posting.id }}" data-match-card data-match-score="{{ score_value }}" data-match-level="{{ score_level }}" data-match-job-level="{{ (item.posting.level or '')|lower }}" data-match-work-mode="{{ (item.posting.work_mode or '')|lower }}" data-match-location="{{ ((item.posting.location_label or '') ~ ' ' ~ (item.posting.locations|join(' ')))|lower }}" data-match-salary-min="{{ item.posting.salary_min if item.posting.salary_min is not none else '' }}" data-match-salary-max="{{ item.posting.salary_max if item.posting.salary_max is not none else '' }}" data-match-currency="{{ (item.posting.salary_currency or '')|upper }}"
           data-match-search="{{ (item.posting.title ~ ' ' ~ item.posting.company_name ~ ' ' ~ item.posting.location_label ~ ' ' ~ (item.posting.technologies|join(' ')) ~ ' ' ~ (item.posting.activities|join(' ')) ~ ' ' ~ (item.result.requirements_met|join(' ')) ~ ' ' ~ (item.result.requirements_missing|join(' ')) ~ ' ' ~ item.source.name)|lower }}">
           <div class="match-card-main">
             <div class="match-card-topline">
@@ -477,12 +541,17 @@
               <div class="match-title-block">
                 <div class="match-role-line">
                   <h3>{{ item.posting.title }}</h3>
+                  {% if item.discovery_label == 'Recém-descoberta' %}
+                    <span class="match-recency-pill">Nova</span>
+                  {% elif item.unseen_days > 0 %}
+                    <span class="match-recency-pill">Vista há {{ item.unseen_days }} dia(s)</span>
+                  {% endif %}
                   {% if item.not_seen_in_selected_run %}<span class="muted-signal">Não reencontrada nesta busca completa com os mesmos filtros. Isso não confirma encerramento.</span>{% endif %}
                   {% if score_value >= 90 %}<span class="hot-match">🔥 Match em destaque</span>{% endif %}
                 </div>
                 <p class="match-company">{{ item.posting.company_name }}</p>
               </div>
-              <div class="match-score-badge match-{{ score_level }}">
+              <div class="match-score-badge match-{{ score_level }} score-band-{{ score_band }}">
                 <svg class="score-ring" viewBox="0 0 72 72" role="img" aria-label="Compatibilidade de {{ '%.1f'|format(score_value) }} por cento">
                   <circle class="score-ring-track" cx="36" cy="36" r="29" pathLength="100"></circle>
                   <circle class="score-ring-value" cx="36" cy="36" r="29" pathLength="100" stroke-dasharray="{{ score_value }} 100"></circle>
@@ -493,52 +562,73 @@
             </div>
 
             <div class="match-meta">
-              {% if item.posting.location_label %}<span class="match-meta-item match-meta-location"><i aria-hidden="true">📍</i>{{ item.posting.location_label }}</span>{% endif %}
-              {% if item.posting.work_mode %}
-                <span class="match-meta-item match-meta-mode"><i aria-hidden="true">{% if item.posting.work_mode == 'remoto' %}🌎{% elif item.posting.work_mode == 'hibrido' %}🏠{% else %}🏢{% endif %}</i>
-                  {% if item.posting.work_mode == 'remoto' %}Remoto{% elif item.posting.work_mode == 'hibrido' %}Híbrido{% elif item.posting.work_mode == 'presencial' %}Presencial{% else %}{{ item.posting.work_mode|title }}{% endif %}
+              {% if item.posting.location_label or item.posting.work_mode %}
+                <span class="match-meta-item match-meta-location-mode">
+                  <i aria-hidden="true">📍</i>
+                  {% if item.posting.location_label %}{{ item.posting.location_label }}{% endif %}
+                  {% if item.posting.location_label and item.posting.work_mode %} · {% endif %}
+                  {% if item.posting.work_mode %}
+                    {{ {'remoto': 'Remoto', 'hibrido': 'Híbrido', 'presencial': 'Presencial'}.get(item.posting.work_mode, item.posting.work_mode|title) }}
+                  {% endif %}
                 </span>
               {% endif %}
-              {% if item.posting.level %}<span class="match-meta-item match-meta-level"><i aria-hidden="true">💼</i>{{ item.posting.level|title }}</span>{% endif %}
+              {% if item.posting.level %}
+                <span class="match-meta-item match-meta-level"><i aria-hidden="true">💼</i>{{ item.posting.level|title }}</span>
+              {% endif %}
               {% if item.posting.salary_min is not none or item.posting.salary_max is not none %}
                 <span class="match-meta-item match-meta-salary"><i aria-hidden="true">💰</i>
-                  {% if item.posting.salary_min is not none %}{{ item.posting.salary_currency or 'BRL' }} {{ "%.0f"|format(item.posting.salary_min) }}{% endif %}
+                  {{ item.posting.salary_currency or 'BRL' }}
+                  {% if item.posting.salary_min is not none %} {{ "%.0f"|format(item.posting.salary_min) }}{% endif %}
                   {% if item.posting.salary_min is not none and item.posting.salary_max is not none %}–{% endif %}
-                  {% if item.posting.salary_max is not none %}{{ item.posting.salary_currency or 'BRL' }} {{ "%.0f"|format(item.posting.salary_max) }}{% endif %}
+                  {% if item.posting.salary_max is not none %}{{ "%.0f"|format(item.posting.salary_max) }}{% endif %}
                 </span>
-              {% endif %}
-              {% if item.posting.published_at %}<span class="match-meta-item match-meta-published"><i aria-hidden="true">◷</i>Publicado em {{ item.posting.published_at.strftime('%d/%m/%Y') }}</span>{% endif %}
-              <span class="match-meta-item match-age-indicator match-age-discovery">{{ item.discovery_label }}</span>
-              <span class="match-meta-item match-age-indicator match-age-publication">{{ item.age_label }}</span>
-              <span class="match-meta-item match-meta-last-seen" title="Última vez em que o anúncio foi recebido da fonte">
-                Última aparição: {{ item.posting.last_seen_at.strftime('%d/%m/%Y') }}
-                {% if item.unseen_days > 0 %}· há {{ item.unseen_days }} dia(s){% endif %}
-              </span>
-              {% set job_types = item.posting.raw_payload.get('jobType', []) if item.posting.raw_payload else [] %}
-              {% if job_types %}
-                {% if job_types is string %}
-                  <span class="match-meta-item match-meta-type"><i aria-hidden="true">⌛</i>{{ job_types|replace('-', ' ')|title }}</span>
-                {% else %}
-                  {% for job_type in job_types %}<span class="match-meta-item match-meta-type"><i aria-hidden="true">⌛</i>{{ job_type|replace('-', ' ')|title }}</span>{% endfor %}
-                {% endif %}
               {% endif %}
             </div>
 
             {% if item.result.requirements_met or item.result.requirements_missing %}
               <div class="match-skills">
                 {% if item.result.requirements_met %}
-                  <div class="skill-group"><span class="skill-group-label">NO SEU PERFIL</span><div class="skill-tags">
-                    {% for skill in item.result.requirements_met %}<span class="skill-tag skill-present">✓ {{ skill }}</span>{% endfor %}
-                  </div></div>
+                  <div class="skill-group">
+                    <span class="skill-group-label">NO SEU PERFIL</span>
+                    <div class="skill-tags">
+                      {% for skill in item.result.requirements_met[:4] %}
+                        <span class="skill-tag skill-present" title="{{ skill }}">✓ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
+                      {% endfor %}
+                      {% if item.result.requirements_met|length > 4 %}
+                        <details class="skill-more">
+                          <summary>+{{ item.result.requirements_met|length - 4 }}</summary>
+                          <div class="skill-more-content">
+                            {% for skill in item.result.requirements_met[4:] %}
+                              <span class="skill-tag skill-present" title="{{ skill }}">✓ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
+                            {% endfor %}
+                          </div>
+                        </details>
+                      {% endif %}
+                    </div>
+                  </div>
                 {% endif %}
                 {% if item.result.requirements_missing %}
-                  <div class="skill-group"><span class="skill-group-label">PONTOS A DESENVOLVER</span><div class="skill-tags">
-                    {% for skill in item.result.requirements_missing %}<span class="skill-tag skill-missing">＋ {{ skill }}</span>{% endfor %}
-                  </div></div>
+                  <div class="skill-group">
+                    <span class="skill-group-label">PONTOS A DESENVOLVER</span>
+                    <div class="skill-tags">
+                      {% for skill in item.result.requirements_missing[:4] %}
+                        <span class="skill-tag skill-missing" title="{{ skill }}">＋ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
+                      {% endfor %}
+                      {% if item.result.requirements_missing|length > 4 %}
+                        <details class="skill-more">
+                          <summary>+{{ item.result.requirements_missing|length - 4 }}</summary>
+                          <div class="skill-more-content">
+                            {% for skill in item.result.requirements_missing[4:] %}
+                              <span class="skill-tag skill-missing" title="{{ skill }}">＋ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
+                            {% endfor %}
+                          </div>
+                        </details>
+                      {% endif %}
+                    </div>
+                  </div>
                 {% endif %}
               </div>
             {% endif %}
-
             <div class="match-footer">
               <div class="match-context">
                 {% if item.source.name == 'Remote OK' %}
@@ -577,7 +667,9 @@
                 {% else %}
                   <form class="match-save-form" action="/applications/{{ item.posting.id }}/save" method="post">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                    <button class="button-quiet match-save-button" type="submit">＋ Salvar na minha jornada</button>
+                    <button class="button-quiet match-save-button" type="submit" aria-label="Salvar na minha jornada" title="Salvar na minha jornada">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h11v15l-5.5-3.7-5.5 3.7v-15Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+                    </button>
                   </form>
                 {% endif %}
               </div>
@@ -587,6 +679,18 @@
               <summary>✨ Entenda esta compatibilidade <span aria-hidden="true">⌄</span></summary>
               <div class="match-explanation-body">
                 <p>{{ item.result.explanation }}</p>
+                <div class="match-timing-details">
+                  {% if item.posting.published_at %}<span>Publicada em {{ item.posting.published_at.strftime('%d/%m/%Y') }}</span>{% endif %}
+                  <span>Identificada no JobMatch em {{ item.posting.first_seen_at.strftime('%d/%m/%Y') }}</span>
+                  <span>Última aparição na fonte em {{ item.posting.last_seen_at.strftime('%d/%m/%Y') }}</span>
+                  {% set job_types = item.posting.raw_payload.get('jobType', []) if item.posting.raw_payload else [] %}
+                  {% if job_types %}
+                    <span>Contratação:
+                      {% if job_types is string %}{{ job_types|replace('-', ' ')|title }}
+                      {% else %}{{ job_types|join(', ')|replace('-', ' ')|title }}{% endif %}
+                    </span>
+                  {% endif %}
+                </div>
                 <div class="match-criteria-grid" aria-label="Compatibilidade por critério">
                   {% for criterion_key, criterion_label in [
                     ('role_alignment', 'Objetivo profissional'),
@@ -601,6 +705,9 @@
                       <div class="match-criterion">
                         <span>{{ criterion_label }}</span>
                         <strong>{{ '%.0f'|format(criterion.get('score') or 0) }}%</strong>
+                        <span class="match-criterion-meter" role="img" aria-label="{{ criterion_label }}: {{ '%.0f'|format(criterion.get('score') or 0) }} por cento">
+                          <span style="width: {{ criterion.get('score') or 0 }}%"></span>
+                        </span>
                         {% if criterion_key == 'role_alignment' %}
                           {% if criterion.get('matched') %}<small>Alinhado: {{ criterion.get('matched')|join(', ') }}</small>{% endif %}
                           {% if criterion.get('missing') %}<small class="criterion-missing">Não identificado: {{ criterion.get('missing')|join(', ') }}</small>{% endif %}

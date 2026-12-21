@@ -1098,6 +1098,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
         ).all()
 
     match_rows = []
+    featured_matches = []
     applications_by_posting = {}
     if profile is not None and profile.review_status == "approved":
         applications_by_posting = {
@@ -1144,9 +1145,9 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
                     JobPosting.last_seen_at >= search_run.started_at,
                     JobPosting.last_seen_at <= search_run.finished_at,
                 )
-        dashboard_sort = request.query_params.get("sort", "recent")
+        dashboard_sort = request.query_params.get("sort", "score")
         if dashboard_sort not in {"recent", "score", "published"}:
-            dashboard_sort = "recent"
+            dashboard_sort = "score"
         try:
             dashboard_page = max(1, int(request.query_params.get("page", "1")))
         except ValueError:
@@ -1157,6 +1158,27 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
         ) or 0
         dashboard_pages = max(1, (dashboard_total + dashboard_page_size - 1) // dashboard_page_size)
         dashboard_page = min(dashboard_page, dashboard_pages)
+        current_time = datetime.now(UTC)
+        featured_rows = db.execute(
+            match_query.where(
+                JobPosting.availability_status.in_(["active", "unknown"])
+            )
+            .order_by(
+                JobMatchResult.score.desc(),
+                JobPosting.published_at.desc().nullslast(),
+                JobPosting.last_seen_at.desc(),
+            )
+            .limit(3)
+        ).all()
+        for featured_result, featured_posting, featured_source in featured_rows:
+            featured_matches.append(
+                {
+                    "result": featured_result,
+                    "posting": featured_posting,
+                    "source": featured_source,
+                    **_posting_freshness_metadata(featured_posting, now=current_time),
+                }
+            )
         if dashboard_sort == "score":
             ordering = (JobMatchResult.score.desc(), JobPosting.published_at.desc())
         elif dashboard_sort == "published":
@@ -1168,7 +1190,6 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             .offset((dashboard_page - 1) * dashboard_page_size)
             .limit(dashboard_page_size)
         ).all()
-        current_time = datetime.now(UTC)
         for result, posting, source in rows:
             match_rows.append(
                 {
@@ -1228,6 +1249,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
         context={
             **live_context,
             "match_rows": match_rows,
+            "featured_matches": featured_matches,
             "development_skills": development_skills,
             "dashboard_page": (
                 dashboard_page
@@ -1247,7 +1269,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             "dashboard_sort": (
                 dashboard_sort
                 if profile is not None and profile.review_status == "approved"
-                else "recent"
+                else "score"
             ),
             "matching_recalculated_count": matching_recalculated_count,
             "live_updated_at": datetime.now(UTC),
