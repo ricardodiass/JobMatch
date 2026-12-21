@@ -4,9 +4,12 @@ O catálogo reúne fontes integradas e candidatas. Uma fonte só pode ser coleta
 
 | Fonte | Cobertura | Método | Uso no JobMatch |
 |---|---|---|---|
-| Arbeitnow | Principalmente Europa | API JSON pública | Busca manual, até 3 páginas; uso pessoal não comercial |\n| CIEE | Brasil; principalmente estágio e aprendizagem | Vitrine pública (link externo); API institucional para IES | Consulta externa; importação automática indisponível |
+| Arbeitnow | Principalmente Europa | API JSON pública | Busca manual, até 3 páginas; uso pessoal não comercial |
+| CIEE | Brasil; principalmente estágio e aprendizagem | Vitrine pública (link externo); API institucional para IES | Consulta externa; importação automática indisponível |
 | Empregando Brasil | Vagas no Brasil, com cidade e UF | Feed XML oficial | Busca manual, uma requisição por execução |
-| Himalayas | Vagas remotas globais, com filtro por país | API JSON pública | Busca manual, até 3 páginas |\n| Huork | Brasil e Portugal | API JSON pública | Busca manual, até 3 páginas |\n| Jobicy | Vagas remotas | API JSON pública | Busca manual e pesquisa automática |
+| Himalayas | Vagas remotas globais, com filtro por país | API JSON pública | Busca manual, até 3 páginas |
+| Huork | Brasil e Portugal | API JSON pública | Busca manual, até 3 páginas |
+| Jobicy | Vagas remotas | API JSON pública | Busca manual e pesquisa automática |
 | Remote OK | Vagas remotas | API JSON pública | Busca manual, uma requisição por execução |
 | We Work Remotely | Vagas remotas de DevOps e Sysadmin | RSS público | Busca manual, uma requisição por execução |
 
