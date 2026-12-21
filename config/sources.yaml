@@ -99,7 +99,7 @@ sources:
     access_method: api
     base_url: https://www.huork.com
     documentation_url: https://www.huork.com/widgets/
-    terms_url: https://www.huork.com/br/termos-servico/
+    terms_url: https://www.huork.com/pt/page/termos/
     robots_url: https://www.huork.com/robots.txt
     robots_target_url: https://www.huork.com/api/jobs/
     risk_level: medium
