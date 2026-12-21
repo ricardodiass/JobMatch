@@ -163,5 +163,7 @@ def test_application_kanban_exposes_drag_and_keyboard_controls() -> None:
     assert 'addEventListener("drop"' in script
     assert '"ArrowLeft"' in script
     assert '"ArrowRight"' in script
-    assert '$$("[data-application-dropzone].is-drop-target")' in script
+    assert '$("[data-application-dropzone].is-drop-target")' in script
+    assert "hasUnsavedApplicationEdits(form)" in script
+    assert "Salve ou descarte as alterações em Editar detalhes" in script
     assert "is-drop-target" in css
