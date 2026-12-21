@@ -104,12 +104,12 @@
       <div class="automation-gate">Para ativar, aprove a fonte Jobicy e verifique separadamente o robots.txt do endpoint de status em <a href="/sources">Fontes</a>.</div>
     {% endif %}
 
-    <form class="automation-form" action="/dashboard/availability-automation" method="post">
+    <form class="automation-form" action="/dashboard/availability-automation" method="post" data-loading-form data-ajax-form>
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       {% if automation_settings.availability_auto_enabled %}
-        <button class="button-secondary" type="submit" name="action" value="disable">Pausar verificação diária</button>
+        <button class="button-secondary" type="submit" name="action" value="disable" data-loading-label="Pausando…">Pausar verificação diária</button>
       {% else %}
-        <button class="button-primary" type="submit" name="action" value="enable" {% if not status_check_ready %}disabled{% endif %}>Ativar verificação diária ↗</button>
+        <button class="button-primary" type="submit" name="action" value="enable" data-loading-label="Ativando…" {% if not status_check_ready %}disabled{% endif %}>Ativar verificação diária ↗</button>
       {% endif %}
     </form>
     <p class="automation-footnote">A verificação manual também atualiza o horário da última consulta. Vagas sem confirmação continuam com status desconhecido; a ausência de um anúncio no feed não é interpretada como encerramento.</p>

@@ -400,10 +400,12 @@ def applications_page(
 
 @router.post("/applications/{posting_id}/save")
 def save_posting_for_follow_up(
+    request: Request,
     posting_id: int,
     db: Session = Depends(get_db),
 ) -> RedirectResponse:
-    """Save a vacancy for private follow-up without downgrading an existing record."""
+    """Save a vacancy and keep AJAX requests on the dashboard."""
+    is_ajax = request.headers.get("x-requested-with") == "XMLHttpRequest"
     profile = _latest_profile(db)
     if profile is None or profile.review_status != "approved":
         message = quote("Aprove seu perfil antes de acompanhar oportunidades.")
@@ -420,14 +422,18 @@ def save_posting_for_follow_up(
             if created
             else "Esta oportunidade já está salva na sua jornada."
         )
+        target = "/dashboard" if is_ajax else "/applications"
+        query_key = "application_save_message" if is_ajax else "message"
         return RedirectResponse(
-            url=f"/applications?message={quote(message)}",
+            url=f"{target}?{query_key}={quote(message)}",
             status_code=303,
         )
     except ValueError as exc:
         db.rollback()
+        target = "/dashboard" if is_ajax else "/applications"
+        query_key = "application_save_error" if is_ajax else "error"
         return RedirectResponse(
-            url=f"/applications?error={quote(str(exc)[:220])}",
+            url=f"{target}?{query_key}={quote(str(exc)[:220])}",
             status_code=303,
         )
 

@@ -1,0 +1,48 @@
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_project_file(relative_path: str) -> str:
+    return (ROOT / relative_path).read_text(encoding="utf-8")
+
+
+def test_repeated_controls_are_selected_as_collections() -> None:
+    script = read_project_file("static/js/app.js")
+
+    assert 'Array.from(document.querySelectorAll(".match-card[data-match-card]"))' in script
+    assert 'Array.from(document.querySelectorAll("[data-match-view]"))' in script
+    assert 'Array.from(document.querySelectorAll("[data-match-filter]"))' in script
+    assert 'Array.from(document.querySelectorAll("[data-source-status-tab]"))' in script
+    assert 'Array.from(document.querySelectorAll("[data-source-card]"))' in script
+
+
+def test_dashboard_updates_preserve_dom_and_viewport() -> None:
+    script = read_project_file("static/js/app.js")
+
+    assert "function morphChildren(currentParent, freshParent)" in script
+    assert "function patchElementInPlace(current, fresh)" in script
+    assert "fetchAndPatchPage" in script
+    assert "form[data-ajax-form]" in script
+    assert "sortScrollStorageKey" not in script
+    assert "sessionStorage.setItem(\"jobmatch.dashboard.sort-scroll\"" not in script
+    assert "currentFragment.replaceWith(" not in script
+    assert "automationHistoryCard.replaceWith(" not in script
+
+
+def test_same_page_actions_have_ajax_and_loading_feedback() -> None:
+    dashboard = read_project_file("templates/dashboard.html")
+    overview = read_project_file("templates/partials/dashboard_overview_live.html")
+    availability = read_project_file("templates/partials/dashboard_availability_live.html")
+    sources = read_project_file("templates/sources.html")
+    applications = read_project_file("templates/applications.html")
+
+    assert 'data-ajax-form data-manual-search-form' in dashboard
+    verify_form = dashboard.split('action="/dashboard/verify-statuses"', 1)[1].split(">", 1)[0]
+    assert "data-ajax-form" in verify_form
+    assert 'data-ajax-form' in overview
+    assert 'data-ajax-form' in availability
+    assert sources.count("data-ajax-form") == 4
+    assert applications.count("data-ajax-form") == 2
+    assert 'data-loading-label="Recalculando…"' in overview
+    assert 'data-loading-label="Salvando…"' in applications

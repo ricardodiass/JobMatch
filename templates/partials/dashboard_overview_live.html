@@ -24,9 +24,9 @@
         {% elif not profile_approved %}
           <a class="button-primary" href="/profile/review">Revisar meu perfil <span aria-hidden="true">↗</span></a>
         {% elif total_postings > 0 %}
-          <form action="/dashboard/recalculate" method="post">
+          <form action="/dashboard/recalculate" method="post" data-loading-form data-ajax-form>
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <button class="button-primary" type="submit">Recalcular compatibilidade <span aria-hidden="true">↗</span></button>
+            <button class="button-primary" type="submit" data-loading-label="Recalculando…">Recalcular compatibilidade <span aria-hidden="true">↗</span></button>
           </form>
         {% else %}
           <a class="button-primary" href="#manual-search">Pesquisar oportunidades <span aria-hidden="true">↗</span></a>

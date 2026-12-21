@@ -162,7 +162,7 @@
     <div><span class="mode-state">PRÓXIMA ETAPA</span><h2>Seu perfil pode ser usado nas buscas.</h2><p>As competências, evidências e preferências aprovadas serão consideradas na comparação com as vagas. Você pode atualizar o perfil quando quiser.</p></div>
     <div class="profile-report-actions">
       <a class="button-primary button-inline" href="/dashboard">Ver oportunidades ↗</a>
-      <form action="/profile/restart" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button-secondary" type="submit">Atualizar meu perfil</button></form>
+      <form action="/profile/restart" method="post" data-loading-form><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button-secondary" type="submit" data-loading-label="Preparando atualização…">Atualizar meu perfil</button></form>
     </div>
   {% else %}
     <div><span class="mode-state">ÚLTIMA ETAPA</span><h2>Revise antes de aprovar.</h2><p>O relatório é um diagnóstico automático. Confira o perfil estruturado, corrija qualquer dado incorreto e só então aprove.</p></div>

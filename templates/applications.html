@@ -108,7 +108,7 @@
             {% endif %}
           </div>
 
-          <form action="/applications/{{ item.application.id }}/update" method="post" class="application-edit-form">
+          <form action="/applications/{{ item.application.id }}/update" method="post" class="application-edit-form" data-loading-form data-ajax-form>
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <label>
               <span>Prioridade</span>
@@ -132,16 +132,16 @@
             </label>
             <div class="application-form-footer">
               <span>Até 5.000 caracteres. Dados armazenados localmente.</span>
-              <button class="button-primary" type="submit">Salvar alterações</button>
+              <button class="button-primary" type="submit" data-loading-label="Salvando…">Salvar alterações</button>
             </div>
           </form>
           <details class="application-delete">
             <summary>Excluir acompanhamento</summary>
             <p>Remove esta candidatura da sua jornada e suas anotações. O anúncio original permanece disponível no JobMatch.</p>
-            <form action="/applications/{{ item.application.id }}/delete" method="post">
+            <form action="/applications/{{ item.application.id }}/delete" method="post" data-loading-form data-ajax-form>
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
               <label><input type="checkbox" name="confirm" value="yes" required> Confirmo a exclusão deste acompanhamento.</label>
-              <button class="application-delete-button" type="submit">Excluir definitivamente</button>
+              <button class="application-delete-button" type="submit" data-loading-label="Excluindo…">Excluir definitivamente</button>
             </form>
           </details>
         </article>

@@ -74,67 +74,23 @@
 
   // Command/Ctrl + K focuses the local search field (no external request).
   const matchSearch = $("[data-match-search-filter]");
+  const topbarMatchSearch = $("[data-match-search]");
   document.addEventListener("keydown", event => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
       if (matchSearch) {
         event.preventDefault();
-        matchSearch.focus();
-        matchSearch.select();
+        const target = topbarMatchSearch || matchSearch;
+        target.focus({ preventScroll: true });
+        target.select();
       }
     }
   });
-
-  // Preserve the current viewport when the server reorders dashboard opportunities.
-  const sortScrollStorageKey = "jobmatch.dashboard.sort-scroll";
-  $$("[data-preserve-scroll]").forEach(link => {
-    link.addEventListener("click", event => {
-      if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey ||
-        (link.target && link.target !== "_self")
-      ) return;
-      try {
-        sessionStorage.setItem(sortScrollStorageKey, String(window.scrollY));
-      } catch {
-        // Scroll restoration is an enhancement; navigation remains functional.
-      }
-    });
-  });
-
-  if (window.location.pathname === "/dashboard") {
-    let savedSortScroll = null;
-    try {
-      savedSortScroll = sessionStorage.getItem(sortScrollStorageKey);
-      if (savedSortScroll !== null) sessionStorage.removeItem(sortScrollStorageKey);
-    } catch {
-      savedSortScroll = null;
-    }
-
-    const targetScrollY = Number(savedSortScroll);
-    if (savedSortScroll !== null && Number.isFinite(targetScrollY) && targetScrollY >= 0) {
-      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-      window.addEventListener("pageshow", () => {
-        window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
-          const root = document.documentElement;
-          const previousBehavior = root.style.scrollBehavior;
-          root.style.scrollBehavior = "auto";
-          window.scrollTo(0, targetScrollY);
-          root.style.scrollBehavior = previousBehavior;
-          if ("scrollRestoration" in history) history.scrollRestoration = "auto";
-        }));
-      }, { once: true });
-    }
-  }
 
   // Opportunity filters apply to the 25 server-paginated cards on this page.
-  const matchCards = $("[data-match-card]");
+    let matchCards = Array.from(document.querySelectorAll(".match-card[data-match-card]"));
   const matchList = $("[data-match-list]");
-  const matchViewButtons = $("[data-match-view]");
-  const matchFilters = $("[data-match-filter]");
+    const matchViewButtons = Array.from(document.querySelectorAll("[data-match-view]"));
+    const matchFilters = Array.from(document.querySelectorAll("[data-match-filter]"));
   const matchEmpty = $("[data-match-empty]");
   const matchLevelFilter = $("[data-match-job-level-filter]");
   const matchModeFilter = $("[data-match-mode-filter]");
@@ -360,6 +316,7 @@
     if (matchCurrencyFilter) matchCurrencyFilter.value = "BRL";
     if (matchSalaryMinFilter) matchSalaryMinFilter.value = "";
     if (matchSalaryMaxFilter) matchSalaryMaxFilter.value = "";
+    if (topbarMatchSearch) topbarMatchSearch.value = "";
     activeMatchFilter = "all";
     matchFilters.forEach(filter => {
       const selected = filter.dataset.matchFilter === "all";
@@ -368,10 +325,16 @@
     });
     if (moreMatchFilters) moreMatchFilters.open = false;
     applyMatchFilters();
-    matchSearch?.focus();
   }
 
-  matchSearch?.addEventListener("input", applyMatchFilters);
+  matchSearch?.addEventListener("input", () => {
+    if (topbarMatchSearch) topbarMatchSearch.value = matchSearch.value;
+    applyMatchFilters();
+  });
+  topbarMatchSearch?.addEventListener("input", () => {
+    if (matchSearch) matchSearch.value = topbarMatchSearch.value;
+    applyMatchFilters();
+  });
   matchFilters.forEach(button => button.addEventListener("click", () => {
     activeMatchFilter = button.dataset.matchFilter || "all";
     matchFilters.forEach(filter => {
@@ -395,27 +358,27 @@
     switch (chip.dataset.removeMatchFilter) {
       case "search":
         if (matchSearch) matchSearch.value = "";
-        matchSearch?.focus();
+        if (topbarMatchSearch) topbarMatchSearch.value = "";
         break;
       case "level":
         if (matchLevelFilter) matchLevelFilter.value = "";
-        matchLevelFilter?.focus();
+        matchLevelFilter?.focus({ preventScroll: true });
         break;
       case "mode":
         if (matchModeFilter) matchModeFilter.value = "";
-        matchModeFilter?.focus();
+        matchModeFilter?.focus({ preventScroll: true });
         break;
       case "city":
         if (matchCityFilter) matchCityFilter.value = "";
         if (moreMatchFilters) moreMatchFilters.open = true;
-        matchCityFilter?.focus();
+        matchCityFilter?.focus({ preventScroll: true });
         break;
       case "salary":
         if (matchSalaryMinFilter) matchSalaryMinFilter.value = "";
         if (matchSalaryMaxFilter) matchSalaryMaxFilter.value = "";
         if (matchCurrencyFilter) matchCurrencyFilter.value = "BRL";
         if (moreMatchFilters) moreMatchFilters.open = true;
-        matchSalaryMinFilter?.focus();
+        matchSalaryMinFilter?.focus({ preventScroll: true });
         break;
       case "score":
         activeMatchFilter = "all";
@@ -805,9 +768,9 @@
   }
 
   // Source status counters are also the primary status filters.
-  const sourceStatusTabs = $("[data-source-status-tab]");
+    const sourceStatusTabs = Array.from(document.querySelectorAll("[data-source-status-tab]"));
   const sourceRiskFilter = $("[data-source-risk-filter]");
-  const sourceCards = $("[data-source-card]");
+    const sourceCards = Array.from(document.querySelectorAll("[data-source-card]"));
   const sourceCount = $("[data-source-count]");
   const sourceEmpty = $("[data-source-empty]");
 
@@ -859,6 +822,334 @@
     }
   }));
 
+  // Update server-rendered markup without replacing the live DOM tree.
+  // Keeping existing nodes prevents flicker and preserves listeners, focus and disclosure state.
+  function nodeIdentity(node) {
+    if (!node || node.nodeType !== Node.ELEMENT_NODE) return "";
+    if (node.id) return "id:" + node.id;
+    if (node.hasAttribute("data-automation-history")) return "automation-history";
+    if (node.hasAttribute("data-dashboard-live-fragment")) {
+      return "dashboard-fragment:" + (node.id || "");
+    }
+    return "";
+  }
+
+  function sameNodeKind(current, fresh) {
+    if (!current || !fresh || current.nodeType !== fresh.nodeType) return false;
+    if (current.nodeType !== Node.ELEMENT_NODE) return true;
+    return current.tagName === fresh.tagName;
+  }
+
+  function syncElementAttributes(current, fresh) {
+    const preservedOpen = current.tagName === "DETAILS" ? current.open : null;
+    Array.from(current.attributes).forEach(attribute => {
+      if (!fresh.hasAttribute(attribute.name)) current.removeAttribute(attribute.name);
+    });
+    Array.from(fresh.attributes).forEach(attribute => {
+      if (current.getAttribute(attribute.name) !== attribute.value) {
+        current.setAttribute(attribute.name, attribute.value);
+      }
+    });
+    if (preservedOpen !== null) current.open = preservedOpen;
+  }
+
+  function morphNode(current, fresh) {
+    if (!sameNodeKind(current, fresh)) return fresh.cloneNode(true);
+    if (current.nodeType === Node.TEXT_NODE || current.nodeType === Node.COMMENT_NODE) {
+      if (current.nodeValue !== fresh.nodeValue) current.nodeValue = fresh.nodeValue;
+      return current;
+    }
+
+    const keepValue = current === document.activeElement;
+    const tag = current.tagName;
+    const preservedOpen = tag === "DETAILS" ? current.open : null;
+    syncElementAttributes(current, fresh);
+    morphChildren(current, fresh);
+
+    if (tag === "INPUT" && current.type !== "file") {
+      if (!keepValue) {
+        current.value = fresh.value;
+        current.checked = fresh.checked;
+      }
+    } else if (tag === "TEXTAREA") {
+      if (!keepValue) current.value = fresh.value;
+    } else if (tag === "SELECT") {
+      if (!keepValue) current.value = fresh.value;
+    } else if (tag === "BUTTON") {
+      current.disabled = fresh.disabled;
+    }
+
+    if (preservedOpen !== null) current.open = preservedOpen;
+    return current;
+  }
+
+  function morphChildren(currentParent, freshParent) {
+    const existing = Array.from(currentParent.childNodes);
+    const used = new Set();
+    let cursor = currentParent.firstChild;
+
+    Array.from(freshParent.childNodes).forEach(freshChild => {
+      const identity = nodeIdentity(freshChild);
+      let candidate = identity
+        ? existing.find(node =>
+          !used.has(node) && nodeIdentity(node) === identity && sameNodeKind(node, freshChild)
+        )
+        : null;
+
+      if (!candidate && cursor && !used.has(cursor) && !nodeIdentity(cursor) &&
+          sameNodeKind(cursor, freshChild)) {
+        candidate = cursor;
+      }
+      if (!candidate && !identity) {
+        candidate = existing.find(node =>
+          !used.has(node) && !nodeIdentity(node) && sameNodeKind(node, freshChild)
+        );
+      }
+
+      if (candidate) {
+        used.add(candidate);
+        if (candidate !== cursor) currentParent.insertBefore(candidate, cursor);
+        morphNode(candidate, freshChild);
+        cursor = candidate.nextSibling;
+      } else {
+        const clone = freshChild.cloneNode(true);
+        currentParent.insertBefore(clone, cursor);
+        cursor = clone.nextSibling;
+      }
+    });
+
+    existing.forEach(node => {
+      if (!used.has(node) && node.parentNode === currentParent) node.remove();
+    });
+  }
+
+  function patchElementInPlace(current, fresh) {
+    if (!current || !fresh) return;
+    morphNode(current, fresh);
+  }
+
+  function keepViewportAt(scrollY) {
+    const root = document.documentElement;
+    const previousBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    window.scrollTo(0, scrollY);
+    root.style.scrollBehavior = previousBehavior;
+  }
+
+  function pageFeedback(parsed, landingUrl) {
+    const error = parsed.querySelector("#main-content [role='alert'], #main-content .notice.error");
+    if (error?.textContent.trim()) return error.textContent.trim();
+    const success = parsed.querySelector("#main-content .notice.success[role='status'], #main-content .notice.success");
+    if (success?.textContent.trim()) return success.textContent.trim();
+
+    const params = landingUrl.searchParams;
+    for (const [key, value] of params.entries()) {
+      if (/(^|_)error$/.test(key) && value) return value;
+      if (/(^|_)message$/.test(key) && value) return value;
+    }
+    if (params.has("recalculated")) return "Compatibilidade recalculada para " + params.get("recalculated") + " vaga(s).";
+    if (params.has("search_run_id") || params.has("search_batch_id")) return "Busca concluída. Os resultados foram atualizados.";
+    if (params.has("availability_run_id")) return "Verificação de disponibilidade concluída.";
+    return "Ação concluída e tela atualizada.";
+  }
+
+  async function fetchAndPatchPage(url, options = {}) {
+    const currentUrl = new URL(window.location.href);
+    const targetUrl = new URL(url, currentUrl.href);
+    if (targetUrl.origin !== currentUrl.origin) return { navigate: targetUrl.href };
+
+    const response = await fetch(targetUrl.href, {
+      method: options.method || "GET",
+      body: options.body || undefined,
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: {
+        "Accept": "text/html",
+        "X-Requested-With": "XMLHttpRequest"
+      }
+    });
+    if (!response.ok) throw new Error("O servidor respondeu com HTTP " + response.status + ".");
+    const contentType = response.headers.get("content-type") || "";
+    if (!contentType.includes("text/html")) {
+      throw new Error("O servidor retornou uma resposta inesperada.");
+    }
+
+    const landingUrl = new URL(response.url || targetUrl.href, currentUrl.href);
+    if (landingUrl.origin !== currentUrl.origin || landingUrl.pathname !== currentUrl.pathname) {
+      return { navigate: landingUrl.href };
+    }
+
+    const markup = await response.text();
+    const parsed = new DOMParser().parseFromString(markup, "text/html");
+    const currentMain = document.querySelector("#main-content");
+    const freshMain = parsed.querySelector("#main-content");
+    if (!currentMain || !freshMain) throw new Error("Não foi possível atualizar o conteúdo da página.");
+
+    const previousScrollY = window.scrollY;
+    const uiState = {
+      matchSearch: matchSearch?.value ?? null,
+      topbarSearch: topbarMatchSearch?.value ?? null,
+      matchFilter: activeMatchFilter,
+      matchView: matchViewButtons.find(button => button.getAttribute("aria-pressed") === "true")?.dataset.matchView || null,
+      matchLevel: matchLevelFilter?.value ?? null,
+      matchMode: matchModeFilter?.value ?? null,
+      matchCity: matchCityFilter?.value ?? null,
+      matchCurrency: matchCurrencyFilter?.value ?? null,
+      matchSalaryMin: matchSalaryMinFilter?.value ?? null,
+      matchSalaryMax: matchSalaryMaxFilter?.value ?? null,
+      sourceStatus: sourceStatusTabs.find(tab => tab.getAttribute("aria-pressed") === "true")?.dataset.sourceStatusTab || null,
+      sourceRisk: sourceRiskFilter?.value ?? null
+    };
+    patchElementInPlace(currentMain, freshMain);
+    if (parsed.title) document.title = parsed.title;
+
+    if (options.historyMode === "push") {
+      history.pushState({}, "", landingUrl.pathname + landingUrl.search + landingUrl.hash);
+    } else if (options.historyMode === "replace") {
+      history.replaceState({}, "", landingUrl.pathname + landingUrl.search + landingUrl.hash);
+    }
+
+    matchCards = Array.from(document.querySelectorAll("[data-match-card]"));
+    if (matchSearch && uiState.matchSearch !== null) matchSearch.value = uiState.matchSearch;
+    if (topbarMatchSearch && uiState.topbarSearch !== null) topbarMatchSearch.value = uiState.topbarSearch;
+    activeMatchFilter = uiState.matchFilter;
+    matchFilters.forEach(button => {
+      const selected = button.dataset.matchFilter === activeMatchFilter;
+      button.classList.toggle("is-active", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
+    if (uiState.matchView) setMatchView(uiState.matchView);
+    if (matchLevelFilter && uiState.matchLevel !== null) matchLevelFilter.value = uiState.matchLevel;
+    if (matchModeFilter && uiState.matchMode !== null) matchModeFilter.value = uiState.matchMode;
+    if (matchCityFilter && uiState.matchCity !== null) matchCityFilter.value = uiState.matchCity;
+    if (matchCurrencyFilter && uiState.matchCurrency !== null) matchCurrencyFilter.value = uiState.matchCurrency;
+    if (matchSalaryMinFilter && uiState.matchSalaryMin !== null) matchSalaryMinFilter.value = uiState.matchSalaryMin;
+    if (matchSalaryMaxFilter && uiState.matchSalaryMax !== null) matchSalaryMaxFilter.value = uiState.matchSalaryMax;
+    if (sourceRiskFilter && uiState.sourceRisk !== null) sourceRiskFilter.value = uiState.sourceRisk;
+    if (uiState.sourceStatus) {
+      sourceStatusTabs.forEach(tab => {
+        const selected = tab.dataset.sourceStatusTab === uiState.sourceStatus;
+        tab.classList.toggle("is-active", selected);
+        tab.setAttribute("aria-pressed", String(selected));
+      });
+    }
+    applyMatchFilters();
+    filterSources();
+
+    if (options.scrollToHash && landingUrl.hash) {
+      const anchorId = decodeURIComponent(landingUrl.hash.slice(1));
+      const anchor = document.getElementById(anchorId);
+      if (anchor) {
+        window.requestAnimationFrame(() => {
+          const root = document.documentElement;
+          const previousBehavior = root.style.scrollBehavior;
+          root.style.scrollBehavior = "auto";
+          anchor.scrollIntoView({ behavior: "auto", block: "start" });
+          root.style.scrollBehavior = previousBehavior;
+        });
+      } else {
+        keepViewportAt(previousScrollY);
+      }
+    } else {
+      keepViewportAt(previousScrollY);
+    }
+
+    if (options.notify) announce(pageFeedback(parsed, landingUrl));
+    return { updated: true, url: landingUrl.href };
+  }
+
+  // Sorting is a same-page update: preserve the viewport instead of reloading and restoring it later.
+  document.addEventListener("click", async event => {
+    const link = event.target.closest("a[data-preserve-scroll]");
+    if (!link || event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+        (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
+
+    const target = new URL(link.href, window.location.href);
+    if (target.origin !== window.location.origin || target.pathname !== window.location.pathname) return;
+    event.preventDefault();
+    link.setAttribute("aria-busy", "true");
+    try {
+      const result = await fetchAndPatchPage(target.href, {
+        historyMode: "push",
+        preserveScroll: true
+      });
+      if (result.navigate) window.location.assign(result.navigate);
+    } catch (error) {
+      announce(error instanceof Error ? error.message : "Não foi possível atualizar a ordenação.");
+    } finally {
+      link.removeAttribute("aria-busy");
+    }
+  });
+
+  window.addEventListener("popstate", async () => {
+    try {
+      const result = await fetchAndPatchPage(window.location.href, { historyMode: "none" });
+      if (result.navigate) window.location.assign(result.navigate);
+    } catch {
+      window.location.reload();
+    }
+  });
+
+  // Same-page POST actions update only the content area and always give visible feedback.
+  document.addEventListener("submit", async event => {
+    const form = event.target.closest("form[data-ajax-form]");
+    if (!form || event.defaultPrevented || form.dataset.ajaxBusy === "true") return;
+
+    const submitter = event.submitter;
+    const method = (submitter?.formMethod || form.method || "POST").toUpperCase();
+    if (method !== "POST") return;
+
+    let formData;
+    try {
+      formData = new FormData(form, submitter || undefined);
+    } catch {
+      formData = new FormData(form);
+      if (submitter?.name) formData.set(submitter.name, submitter.value);
+    }
+
+    event.preventDefault();
+    form.dataset.ajaxBusy = "true";
+    const buttons = Array.from(form.querySelectorAll("button[type='submit'], input[type='submit']"));
+    const originalLabels = new Map(buttons.map(button => [button, button.tagName === "INPUT" ? button.value : button.textContent]));
+    buttons.forEach(button => {
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+    });
+    if (submitter?.dataset.loadingLabel) {
+      if (submitter.tagName === "INPUT") submitter.value = submitter.dataset.loadingLabel;
+      else submitter.textContent = submitter.dataset.loadingLabel;
+    }
+
+    try {
+      const action = submitter?.formAction || form.action || window.location.href;
+      const result = await fetchAndPatchPage(action, {
+        method,
+        body: formData,
+        historyMode: "push",
+        notify: true,
+        scrollToHash: true
+      });
+      if (result.navigate) {
+        window.location.assign(result.navigate);
+        return;
+      }
+    } catch (error) {
+      announce(error instanceof Error ? error.message : "Não foi possível concluir esta ação.");
+      buttons.forEach(button => {
+        const original = originalLabels.get(button);
+        if (button.tagName === "INPUT") button.value = original;
+        else button.textContent = original;
+      });
+    } finally {
+      delete form.dataset.ajaxBusy;
+      buttons.forEach(button => {
+        button.disabled = false;
+        button.removeAttribute("aria-busy");
+      });
+    }
+  });
+
   // Refresh only the automatic-search history; keep the rest of the dashboard untouched.
   let refreshAutomationHistory = null;
   let automationHistoryCard = $("[data-automation-history]");
@@ -887,8 +1178,7 @@
         if (!refreshedCard) return;
 
         if (refreshedCard.dataset.historySignature !== automationHistoryCard.dataset.historySignature) {
-          automationHistoryCard.replaceWith(refreshedCard);
-          automationHistoryCard = refreshedCard;
+          patchElementInPlace(automationHistoryCard, refreshedCard);
         } else {
           const currentTimestamp = $("[data-automation-history-updated]", automationHistoryCard);
           const refreshedTimestamp = $("[data-automation-history-updated]", refreshedCard);
@@ -1021,7 +1311,7 @@
           if (!freshFragment) return;
 
           if (currentFragment.dataset.liveSignature !== freshFragment.dataset.liveSignature) {
-            currentFragment.replaceWith(freshFragment);
+            patchElementInPlace(currentFragment, freshFragment);
             return;
           }
 
@@ -1340,7 +1630,9 @@
     if (event.target === confirmationRoot) finishConfirmation(false);
   });
 
-  $$("form").forEach(form => form.addEventListener("submit", event => {
+  document.addEventListener("submit", event => {
+    const form = event.target.closest("form");
+    if (!form) return;
     const submitter = event.submitter;
     const message = submitter?.dataset.confirm || form.dataset.confirm;
     if (!message) return;
@@ -1390,16 +1682,19 @@
       if (submitter?.form === form) form.requestSubmit(submitter);
       else form.requestSubmit();
     });
-  }));
+  }, true);
 
-  $$("form[data-loading-form]").forEach(form => form.addEventListener("submit", () => {
-    const button = $("button[type='submit']", form);
+  document.addEventListener("submit", event => {
+    const form = event.target.closest("form[data-loading-form]");
+    if (!form || event.defaultPrevented || form.matches("[data-ajax-form]")) return;
+    const button = event.submitter || $("button[type='submit']", form);
     const label = button?.dataset.loadingLabel;
     if (button && label) {
-      button.textContent = label;
+      if (button.tagName === "INPUT") button.value = label;
+      else button.textContent = label;
       button.setAttribute("aria-busy", "true");
     }
-  }));
+  });
 
   if (stepPanels.length) renderStep();
   applyMatchFilters();
