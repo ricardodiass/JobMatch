@@ -155,7 +155,8 @@ def test_profile_status_shows_five_stepper_and_real_development_skills(
     assert response.text.count('data-process-step') == 5
     assert "Perfil aprovado" in response.text
     assert 'class="profile-report-status-card"' not in response.text
-    assert "Etapas concluídas:" not in response.text
+    assert "Etapas concluídas: 5 de 5" in response.text
+    assert response.text.count("Perfil aprovado") == 1
     assert 'class="profile-metric-number"' in response.text
     assert "Ver todas (10)" in response.text
     assert "Ver todos (10)" in response.text
