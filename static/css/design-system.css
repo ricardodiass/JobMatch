@@ -1661,3 +1661,56 @@ body .page-content .automation-keyword-add {
   font-size: var(--type-14);
 }
 
+
+
+/* A typographic floor for small inline elements and helper text. */
+body .page-content span,
+body .page-content strong,
+body .page-content b,
+body .page-content code,
+body .page-content summary,
+body .page-content time,
+body .page-content output,
+body .app-shell .sidebar span,
+body .app-shell .sidebar small,
+body .app-shell .topbar span,
+body .app-shell .site-footer span {
+  font-size: max(var(--type-12), 1em);
+}
+
+body .page-content button,
+body .page-content a.button-copy,
+body .page-content .button-copy {
+  font-size: max(var(--type-14), 1em);
+}
+
+body .page-content h1 em,
+body .page-content h2 em,
+body .page-content h3 em,
+body .page-content h4 em,
+body .form-aside.profile-guide h2 em {
+  color: inherit;
+  font-family: var(--font-family-sans);
+  font-style: normal;
+  font-weight: inherit;
+}
+
+body .source-detail,
+body .source-review-panel,
+body .source-pending-reason,
+body .source-blocked-reason,
+body .automation-config,
+body .source-summary {
+  border-color: var(--border-subtle);
+  background: var(--surface-2);
+}
+
+body .source-summary {
+  border-radius: var(--radius-12);
+}
+
+body .source-detail,
+body .source-review-panel {
+  box-shadow: none;
+}
+
