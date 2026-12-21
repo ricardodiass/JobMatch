@@ -5,10 +5,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from jobmatch.database import Base
-from jobmatch.models import JobPosting, JobSource, Profile
+from jobmatch.models import JobApplication, JobPosting, JobSource, Profile
 from jobmatch.services.application_tracker import (
-    delete_application,
     APPLICATION_STATUSES,
+    delete_application,
     save_application,
     update_application,
 )
