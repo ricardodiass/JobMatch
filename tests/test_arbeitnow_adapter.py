@@ -34,7 +34,7 @@ def _job(**overrides):
     payload = {
         "slug": "remote-python-engineer-123",
         "company_name": "Example GmbH",
-        "title": "Remote Python Engineer",
+        "title": "Senior Remote Python Engineer",
         "description": "<p>Build software with Python, FastAPI, Linux and PostgreSQL.</p>",
         "remote": True,
         "url": "https://www.arbeitnow.com/jobs/companies/example/remote-python-engineer-123",
@@ -70,7 +70,7 @@ def test_arbeitnow_fetches_and_normalizes_public_jobs():
     assert len(vacancies) == 1
     vacancy = vacancies[0]
     assert vacancy["external_id"] == "remote-python-engineer-123"
-    assert vacancy["title"] == "Remote Python Engineer"
+    assert vacancy["title"] == "Senior Remote Python Engineer"
     assert vacancy["company_name"] == "Example GmbH"
     assert vacancy["job_url"] == _job()["url"]
     assert vacancy["application_url"] == vacancy["job_url"]
