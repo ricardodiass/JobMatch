@@ -388,7 +388,7 @@
       <h2>Oportunidades compatíveis</h2>
       <p>Compare requisitos, evidências e pontos a desenvolver em uma leitura rápida.</p>
     </div>
-    <span class="matches-total">{{ match_rows|length }} <small>{% if match_rows|length == 1 %}resultado{% else %}resultados{% endif %}</small></span>
+    <span class="matches-total">{{ dashboard_total }} <small>{% if dashboard_total == 1 %}resultado{% else %}resultados{% endif %}</small></span>
   </div>
 
   {% if matching_recalculated_count %}
@@ -453,7 +453,7 @@
                   {% elif item.unseen_days == 0 %}● Vista hoje
                   {% else %}● Última aparição há {{ item.unseen_days }} dia(s){% endif %}
                 </span>
-                <a href="{{ item.posting.application_url or item.posting.job_url }}" target="_blank" rel="noopener noreferrer">
+                <a href="{{ item.posting.application_url or item.posting.job_url }}" target="_blank" rel="noopener noreferrer" aria-label="Abrir oportunidade {{ item.posting.title }} na fonte original">
                   Abrir vaga <span aria-hidden="true">↗</span>
                 </a>
               </div>
@@ -600,7 +600,7 @@
                           <summary>+{{ item.result.requirements_met|length - 4 }}</summary>
                           <div class="skill-more-content">
                             {% for skill in item.result.requirements_met[4:] %}
-                              <span class="skill-tag skill-present">✓ {{ skill }}</span>
+                              <span class="skill-tag skill-present" title="{{ skill }}">✓ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
                             {% endfor %}
                           </div>
                         </details>
@@ -620,7 +620,7 @@
                           <summary>+{{ item.result.requirements_missing|length - 4 }}</summary>
                           <div class="skill-more-content">
                             {% for skill in item.result.requirements_missing[4:] %}
-                              <span class="skill-tag skill-missing">＋ {{ skill }}</span>
+                              <span class="skill-tag skill-missing" title="{{ skill }}">＋ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
                             {% endfor %}
                           </div>
                         </details>
