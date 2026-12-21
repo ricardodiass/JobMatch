@@ -1,0 +1,50 @@
+from pathlib import Path
+
+
+def read_project_file(relative_path: str) -> str:
+    root = Path(__file__).resolve().parents[1]
+    return (root / relative_path).read_text(encoding="utf-8")
+
+
+def test_shell_has_collapsible_sidebar_with_mobile_drawer_fallback() -> None:
+    base = read_project_file("templates/base.html")
+    script = read_project_file("static/js/app.js")
+    css = read_project_file("static/css/redesign.css")
+
+    assert "data-sidebar-collapse-toggle" in base
+    assert "document.documentElement.dataset.sidebar" in base
+    assert 'data-tooltip="Visão geral"' in base
+    assert "jobmatch.sidebar" in script
+    assert "isMobileSidebar" in script
+    assert "sidebar-drawer-open" in script
+    assert "--sidebar-collapsed-width" in css
+    assert "@media (max-width: 820px)" in css
+
+
+def test_command_palette_is_keyboard_accessible_and_uses_existing_search() -> None:
+    base = read_project_file("templates/base.html")
+    script = read_project_file("static/js/app.js")
+    css = read_project_file("static/css/redesign.css")
+
+    assert 'role="dialog" aria-modal="true"' in base
+    assert 'role="searchbox"' in base
+    assert "data-command-open" in base
+    assert "command-palette" in script
+    assert "jobmatch.command.search" in script
+    assert 'event.key.toLowerCase() === "k"' in script
+    assert "command-palette-open" in css
+
+
+def test_shell_uses_profile_github_handle_for_workspace_avatar() -> None:
+    base = read_project_file("templates/base.html")
+
+    assert "workspace_handle =" in base
+    assert "profile.github_url" in base
+    assert "{{ workspace_handle[:2]|upper }}" in base
+    assert "Perfil do GitHub conectado" in base
+
+
+def test_shell_styles_load_after_existing_design_system() -> None:
+    base = read_project_file("templates/base.html")
+
+    assert base.index("/css/design-system.css") < base.index("/css/redesign.css")

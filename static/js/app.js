@@ -31,7 +31,7 @@
         : '<svg viewBox="0 0 24 24" aria-hidden="true" data-theme-icon><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.6 8.6 0 1 0 20.2 15.2Z"/></svg>';
     }
     const meta = $('meta[name="theme-color"]');
-    if (meta) meta.content = theme === "light" ? "#f8fafc" : "#0b0e14";
+    if (meta) meta.content = theme === "light" ? "#f1f3f8" : "#0d1422";
     if (notify) announce(theme === "light" ? "Tema claro ativado." : "Tema escuro ativado.");
   }
 
@@ -48,41 +48,215 @@
     setTheme(nextTheme, true);
   });
 
-  // Responsive sidebar.
+  // Responsive mobile drawer and collapsible desktop sidebar.
   const menuButton = $("[data-menu-toggle]");
   const sidebar = $("#app-sidebar");
   const sidebarOverlay = $("[data-sidebar-overlay]");
+  const collapseButton = $("[data-sidebar-collapse-toggle]");
+  let lastSidebarFocus = null;
+  let desktopSidebarCollapsed = false;
+  const isMobileSidebar = () => window.matchMedia("(max-width: 820px)").matches;
 
-  function closeSidebar() {
+  try {
+    desktopSidebarCollapsed = localStorage.getItem("jobmatch.sidebar") === "collapsed";
+  } catch {
+    desktopSidebarCollapsed = false;
+  }
+
+  function applySidebarLayout() {
+    const activeState = desktopSidebarCollapsed && !isMobileSidebar() ? "collapsed" : "expanded";
+    document.documentElement.dataset.sidebar = activeState;
+    collapseButton?.setAttribute("aria-pressed", String(activeState === "collapsed"));
+    collapseButton?.setAttribute("aria-label", activeState === "collapsed" ? "Expandir menu" : "Recolher menu");
+    collapseButton?.setAttribute("title", activeState === "collapsed" ? "Expandir menu" : "Recolher menu");
+    if (collapseButton) collapseButton.hidden = isMobileSidebar();
+  }
+
+  function setSidebarCollapsed(collapsed, persist = true) {
+    desktopSidebarCollapsed = Boolean(collapsed);
+    applySidebarLayout();
+    if (!persist) return;
+    try {
+      localStorage.setItem("jobmatch.sidebar", desktopSidebarCollapsed ? "collapsed" : "expanded");
+    } catch {
+      // A preferência de largura é opcional quando o armazenamento não está disponível.
+    }
+  }
+
+  applySidebarLayout();
+  collapseButton?.addEventListener("click", () => setSidebarCollapsed(!desktopSidebarCollapsed));
+
+  function closeSidebar(restoreFocus = false) {
     sidebar?.classList.remove("is-open");
     sidebarOverlay?.classList.remove("is-visible");
     menuButton?.setAttribute("aria-expanded", "false");
     menuButton?.setAttribute("aria-label", "Abrir menu");
+    document.body.classList.remove("sidebar-drawer-open");
+    if (restoreFocus && lastSidebarFocus instanceof HTMLElement) {
+      lastSidebarFocus.focus({ preventScroll: true });
+    }
   }
 
   menuButton?.addEventListener("click", () => {
     const isOpen = sidebar?.classList.contains("is-open") || false;
+    if (!isOpen) lastSidebarFocus = menuButton;
     sidebar?.classList.toggle("is-open", !isOpen);
     sidebarOverlay?.classList.toggle("is-visible", !isOpen);
+    document.body.classList.toggle("sidebar-drawer-open", !isOpen);
     menuButton.setAttribute("aria-expanded", String(!isOpen));
     menuButton.setAttribute("aria-label", isOpen ? "Abrir menu" : "Fechar menu");
+    if (!isOpen) sidebar?.querySelector("a[href]")?.focus({ preventScroll: true });
+    else menuButton.focus({ preventScroll: true });
   });
-  sidebarOverlay?.addEventListener("click", closeSidebar);
-  $$("#main-nav a").forEach(link => link.addEventListener("click", closeSidebar));
-  document.addEventListener("keydown", event => {
-    if (event.key === "Escape") closeSidebar();
+  sidebarOverlay?.addEventListener("click", () => closeSidebar(true));
+  $$("#main-nav a").forEach(link => link.addEventListener("click", () => closeSidebar(false)));
+  sidebar?.addEventListener("keydown", event => {
+    if (event.key !== "Tab" || !isMobileSidebar() || !sidebar.classList.contains("is-open")) return;
+    const focusables = Array.from(sidebar.querySelectorAll('a[href], button:not([disabled]), [tabindex="0"]'))
+      .filter(element => !element.hidden);
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  });
+  window.addEventListener("resize", () => {
+    applySidebarLayout();
+    if (!isMobileSidebar()) closeSidebar(false);
   });
 
-  // Command/Ctrl + K focuses the local search field (no external request).
+  // Command palette: navigation and the existing local vacancy filter.
   const matchSearch = $("[data-match-search-filter]");
   const topbarMatchSearch = $("[data-match-search]");
+  const commandRoot = $("[data-command-palette]");
+  const commandInput = $("[data-command-input]");
+  const commandOpenButtons = $$("[data-command-open]");
+  const commandCloseButton = $("[data-command-close]");
+  const commandItems = commandRoot ? $$("#command-palette-options [data-command-item]", commandRoot) : [];
+  const commandSearchAction = $("[data-command-search-action]");
+  const commandSearchLabel = $("[data-command-search-label]");
+  const commandEmpty = $("[data-command-empty]");
+  let commandReturnFocus = null;
+
+  function normalizeCommandText(value) {
+    return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+  }
+
+  function visibleCommandActions() {
+    return [
+      ...commandItems.filter(item => !item.hidden),
+      ...(commandSearchAction && !commandSearchAction.hidden ? [commandSearchAction] : [])
+    ];
+  }
+
+  function filterCommandActions() {
+    const query = normalizeCommandText(commandInput?.value);
+    let visibleCount = 0;
+    commandItems.forEach(item => {
+      const searchable = normalizeCommandText(item.dataset.commandKeywords + " " + item.textContent);
+      const visible = !query || searchable.includes(query);
+      item.hidden = !visible;
+      if (visible) visibleCount += 1;
+    });
+    if (commandSearchAction) commandSearchAction.hidden = !query;
+    if (commandSearchLabel) commandSearchLabel.textContent = query ? "“" + commandInput.value.trim() + "”" : "";
+    if (commandEmpty) commandEmpty.hidden = visibleCount > 0 || !query;
+  }
+
+  function openCommandPalette() {
+    if (!commandRoot || !commandInput) return;
+    commandReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    commandRoot.hidden = false;
+    document.body.classList.add("command-palette-open");
+    commandInput.value = "";
+    filterCommandActions();
+    window.requestAnimationFrame(() => commandInput.focus({ preventScroll: true }));
+  }
+
+  function closeCommandPalette(restoreFocus = true) {
+    if (!commandRoot || commandRoot.hidden) return;
+    commandRoot.hidden = true;
+    document.body.classList.remove("command-palette-open");
+    if (restoreFocus && commandReturnFocus instanceof HTMLElement) commandReturnFocus.focus({ preventScroll: true });
+  }
+
+  commandOpenButtons.forEach(button => button.addEventListener("click", openCommandPalette));
+  commandCloseButton?.addEventListener("click", () => closeCommandPalette(true));
+  commandInput?.addEventListener("input", filterCommandActions);
+  commandRoot?.addEventListener("click", event => {
+    if (event.target === commandRoot) closeCommandPalette(true);
+  });
+  commandItems.forEach(item => item.addEventListener("click", () => closeCommandPalette(false)));
+
+  function executeCommandSearch() {
+    const query = commandInput?.value.trim();
+    if (!query) return;
+    closeCommandPalette(false);
+    if (matchSearch) {
+      matchSearch.value = query;
+      matchSearch.dispatchEvent(new Event("input", { bubbles: true }));
+      document.querySelector("#matches")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      matchSearch.focus({ preventScroll: true });
+      return;
+    }
+    try {
+      sessionStorage.setItem("jobmatch.command.search", query);
+    } catch {
+      // A busca poderá ser digitada manualmente caso o armazenamento de sessão esteja indisponível.
+    }
+    window.location.assign("/dashboard#matches");
+  }
+
+  commandSearchAction?.addEventListener("click", executeCommandSearch);
+  commandRoot?.addEventListener("keydown", event => {
+    const actions = visibleCommandActions();
+    if (event.key === "ArrowDown" && actions.length) {
+      event.preventDefault();
+      const currentIndex = actions.indexOf(document.activeElement);
+      actions[(currentIndex + 1 + actions.length) % actions.length].focus();
+      return;
+    }
+    if (event.key === "ArrowUp" && actions.length) {
+      event.preventDefault();
+      const currentIndex = actions.indexOf(document.activeElement);
+      actions[(currentIndex <= 0 ? actions.length : currentIndex) - 1].focus();
+      return;
+    }
+    if (event.key === "Enter" && document.activeElement === commandInput && actions.length) {
+      event.preventDefault();
+      actions[0].click();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const focusables = [commandInput, ...actions, commandCloseButton].filter(Boolean);
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  });
+
   document.addEventListener("keydown", event => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-      if (matchSearch) {
+      event.preventDefault();
+      if (commandRoot?.hidden !== false) openCommandPalette();
+      else closeCommandPalette(true);
+      return;
+    }
+    if (event.key === "Escape") {
+      if (commandRoot && !commandRoot.hidden) {
         event.preventDefault();
-        const target = topbarMatchSearch || matchSearch;
-        target.focus({ preventScroll: true });
-        target.select();
+        closeCommandPalette(true);
+      } else {
+        closeSidebar(true);
       }
     }
   });
@@ -398,6 +572,16 @@
   $("[data-reset-match-filters]")?.addEventListener("click", resetMatchFilters);
   resetAllMatchFilters?.addEventListener("click", resetMatchFilters);
   applyMatchFilters();
+  try {
+    const pendingCommandSearch = sessionStorage.getItem("jobmatch.command.search");
+    if (pendingCommandSearch && matchSearch) {
+      matchSearch.value = pendingCommandSearch;
+      sessionStorage.removeItem("jobmatch.command.search");
+      applyMatchFilters();
+    }
+  } catch {
+    // O usuário pode digitar a consulta manualmente se o armazenamento de sessão estiver indisponível.
+  }
 
   // Resume upload: validate before submit; never copy the file into localStorage.
   const resumeInput = $("[data-resume-input]");
