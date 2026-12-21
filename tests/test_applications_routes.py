@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
@@ -113,6 +115,24 @@ def test_application_routes_save_and_update_private_pipeline() -> None:
     assert ajax_saved.status_code == 303
     assert ajax_saved.headers["location"].startswith("/dashboard?application_save_message=")
     assert "Analista de Infraestrutura Júnior" in saved.text
+    assert 'data-application-board' in saved.text
+    assert (
+        'data-application-card data-application-id="1" data-application-status="interested"'
+        in saved.text
+    )
+    assert 'data-application-update-form' in saved.text
+    assert 'draggable="true"' in saved.text
+    for status in (
+        "interested",
+        "preparing",
+        "applied",
+        "interview",
+        "offer",
+        "rejected",
+        "withdrawn",
+    ):
+        assert f'data-application-column="{status}"' in saved.text
+        assert f'data-application-dropzone="{status}"' in saved.text
     assert updated.status_code == 200
     assert "Acompanhamento atualizado." in updated.text
     assert "Entrevista" in updated.text
@@ -126,3 +146,24 @@ def test_application_routes_save_and_update_private_pipeline() -> None:
         assert application.notes == "Entrevista técnica marcada para sexta-feira."
         assert application.applied_at is not None
     engine.dispose()
+
+
+def test_application_kanban_exposes_drag_and_keyboard_controls() -> None:
+    project_root = Path(__file__).resolve().parents[1]
+    template = (project_root / "templates/applications.html").read_text(encoding="utf-8")
+    script = (project_root / "static/js/app.js").read_text(encoding="utf-8")
+    css = (project_root / "static/css/styles.css").read_text(encoding="utf-8")
+
+    assert 'draggable="true"' in template
+    assert 'data-application-drag-handle' in template
+    assert 'data-application-update-form' in template
+    assert 'form.requestSubmit()' in script
+    assert 'addEventListener("dragstart"' in script
+    assert 'addEventListener("dragover"' in script
+    assert 'addEventListener("drop"' in script
+    assert '"ArrowLeft"' in script
+    assert '"ArrowRight"' in script
+    assert '$("[data-application-dropzone].is-drop-target")' in script
+    assert "hasUnsavedApplicationEdits(form)" in script
+    assert "Salve ou descarte as alterações em Editar detalhes" in script
+    assert "is-drop-target" in css
