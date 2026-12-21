@@ -64,10 +64,11 @@ def test_himalayas_fetches_and_normalizes_remote_jobs_preserving_apply_link():
 
     def handler(request: httpx.Request) -> httpx.Response:
         requests.append(request)
+        jobs = [_job()] if request.url.params["page"] == "1" else []
         return httpx.Response(
             200,
             headers={"content-type": "application/json"},
-            json={"jobs": [_job()]},
+            json={"jobs": jobs},
         )
 
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
@@ -79,7 +80,7 @@ def test_himalayas_fetches_and_normalizes_remote_jobs_preserving_apply_link():
             now=NOW,
         )
 
-    assert len(requests) == 1
+    assert len(requests) == 2
     assert requests[0].url.path == "/jobs/api/search"
     assert requests[0].url.params["country"] == "BR"
     assert requests[0].url.params["q"] == "python"
