@@ -84,6 +84,52 @@
     }
   });
 
+  // Preserve the current viewport when the server reorders dashboard opportunities.
+  const sortScrollStorageKey = "jobmatch.dashboard.sort-scroll";
+  $$("[data-preserve-scroll]").forEach(link => {
+    link.addEventListener("click", event => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey ||
+        (link.target && link.target !== "_self")
+      ) return;
+      try {
+        sessionStorage.setItem(sortScrollStorageKey, String(window.scrollY));
+      } catch {
+        // Scroll restoration is an enhancement; navigation remains functional.
+      }
+    });
+  });
+
+  if (window.location.pathname === "/dashboard") {
+    let savedSortScroll = null;
+    try {
+      savedSortScroll = sessionStorage.getItem(sortScrollStorageKey);
+      if (savedSortScroll !== null) sessionStorage.removeItem(sortScrollStorageKey);
+    } catch {
+      savedSortScroll = null;
+    }
+
+    const targetScrollY = Number(savedSortScroll);
+    if (savedSortScroll !== null && Number.isFinite(targetScrollY) && targetScrollY >= 0) {
+      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+      window.addEventListener("pageshow", () => {
+        window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+          const root = document.documentElement;
+          const previousBehavior = root.style.scrollBehavior;
+          root.style.scrollBehavior = "auto";
+          window.scrollTo(0, targetScrollY);
+          root.style.scrollBehavior = previousBehavior;
+          if ("scrollRestoration" in history) history.scrollRestoration = "auto";
+        }));
+      }, { once: true });
+    }
+  }
+
   // Existing match rows are searched and filtered entirely in the browser.
   const matchCards = $$("[data-match-card]");
   const matchFilters = $$("[data-match-filter]");
