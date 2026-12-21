@@ -1096,11 +1096,11 @@
   // Accessible confirmation dialog for destructive and source-approval actions.
   const confirmationRoot = $("[data-confirm-dialog]");
   const confirmationPanel = confirmationRoot?.querySelector(".confirm-dialog");
-  const confirmationTitle = $("[data-confirm-title]", confirmationRoot);
-  const confirmationMessage = $("[data-confirm-message]", confirmationRoot);
-  const confirmationNote = $("[data-confirm-note]", confirmationRoot);
-  const confirmationAccept = $("[data-confirm-accept]", confirmationRoot);
-  const confirmationCancel = $("[data-confirm-cancel]", confirmationRoot);
+  const confirmationTitle = confirmationRoot?.querySelector("[data-confirm-title]");
+  const confirmationMessage = confirmationRoot?.querySelector("[data-confirm-message]");
+  const confirmationNote = confirmationRoot?.querySelector("[data-confirm-note]");
+  const confirmationAccept = confirmationRoot?.querySelector("[data-confirm-accept]");
+  const confirmationCancel = confirmationRoot?.querySelector("[data-confirm-cancel]");
   let confirmationResolver = null;
   let confirmationReturnFocus = null;
 
@@ -1196,7 +1196,10 @@
     const action = form.getAttribute("action") || "";
     const isApproval = /\/approve(?:$|[?#])/.test(action);
     const isDisabling = /\/disable(?:$|[?#])/.test(action);
-    const sourceName = $(".source-identity strong", form.closest(".source-card"))?.textContent.trim();
+    const sourceCard = form.closest(".source-card");
+    const sourceName = sourceCard
+      ? $(".source-identity strong", sourceCard)?.textContent.trim()
+      : "";
     const subject = sourceName || "esta fonte";
     const title = isApproval
       ? `Habilitar ${subject}?`
