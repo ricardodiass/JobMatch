@@ -76,6 +76,47 @@ templates = Jinja2Templates(
 STALE_UNAPPROVED_PROFILE_SUMMARY = "Perfil profissional ainda não aprovado."
 
 
+def _development_skill_recommendations(
+    db: Session,
+    profile_id: int,
+    *,
+    limit: int = 5,
+) -> list[dict[str, str | int]]:
+    """Rank missing skills from recent, well-covered compatible vacancies."""
+    development_rows = db.execute(
+        select(JobMatchResult, JobPosting)
+        .join(JobPosting, JobMatchResult.job_posting_id == JobPosting.id)
+        .where(
+            JobMatchResult.profile_id == profile_id,
+            JobMatchResult.score >= 60,
+            JobPosting.duplicate_of_id.is_(None),
+            JobPosting.availability_status.in_(["active", "unknown"]),
+        )
+        .order_by(JobMatchResult.score.desc(), JobPosting.first_seen_at.desc())
+        .limit(20)
+    ).all()
+    skill_frequency: Counter[str] = Counter()
+    for result, _posting in development_rows:
+        coverage = float(
+            ((result.criterion_scores or {}).get("metadata") or {}).get(
+                "data_coverage", 0
+            )
+        )
+        if coverage < 40:
+            continue
+        skill_frequency.update(
+            {
+                str(skill).strip()
+                for skill in result.requirements_missing or []
+                if str(skill).strip()
+            }
+        )
+    return [
+        {"skill": skill, "vacancy_count": count}
+        for skill, count in skill_frequency.most_common(limit)
+    ]
+
+
 def _posting_freshness_metadata(posting: JobPosting, *, now: datetime) -> dict[str, str | int]:
     """Separate publication age, first discovery and last source observation."""
     first_seen = posting.first_seen_at
@@ -882,6 +923,11 @@ def profile_status(request: Request, db: Session = Depends(get_db)) -> Response:
         return RedirectResponse(url="/profile/review", status_code=303)
 
     approved = profile.review_status == "approved"
+    development_skills = (
+        _development_skill_recommendations(db, profile.id, limit=3)
+        if approved
+        else []
+    )
     process_steps = [
         {"label": "Currículo enviado", "done": True},
         {"label": "GitHub conectado", "done": True},
@@ -895,6 +941,7 @@ def profile_status(request: Request, db: Session = Depends(get_db)) -> Response:
         context={
             "profile": profile,
             "feedback": feedback,
+            "development_skills": development_skills,
             "approved": approved,
             "process_steps": process_steps,
             "analyzed": request.query_params.get("analyzed") == "1",
@@ -1205,40 +1252,11 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
                 }
             )
 
-    development_skills = []
-    if profile is not None and profile.review_status == "approved":
-        development_rows = db.execute(
-            select(JobMatchResult, JobPosting)
-            .join(JobPosting, JobMatchResult.job_posting_id == JobPosting.id)
-            .where(
-                JobMatchResult.profile_id == profile.id,
-                JobMatchResult.score >= 60,
-                JobPosting.duplicate_of_id.is_(None),
-                JobPosting.availability_status.in_(["active", "unknown"]),
-            )
-            .order_by(JobMatchResult.score.desc(), JobPosting.first_seen_at.desc())
-            .limit(20)
-        ).all()
-        skill_frequency: Counter[str] = Counter()
-        for result, _posting in development_rows:
-            coverage = float(
-                ((result.criterion_scores or {}).get("metadata") or {}).get(
-                    "data_coverage", 0
-                )
-            )
-            if coverage < 40:
-                continue
-            skill_frequency.update(
-                {
-                    str(skill).strip()
-                    for skill in result.requirements_missing or []
-                    if str(skill).strip()
-                }
-            )
-        development_skills = [
-            {"skill": skill, "vacancy_count": count}
-            for skill, count in skill_frequency.most_common(5)
-        ]
+    development_skills = (
+        _development_skill_recommendations(db, profile.id, limit=5)
+        if profile is not None and profile.review_status == "approved"
+        else []
+    )
 
     latest_run = db.scalar(
         select(SearchRun).order_by(SearchRun.created_at.desc()).limit(1)
