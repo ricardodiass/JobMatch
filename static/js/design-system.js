@@ -15,9 +15,23 @@
   function getLabel(select) {
     const parentLabel = select.closest("label");
     const associatedLabel = parentLabel || select.labels?.[0];
-    const labelledSpan = parentLabel?.querySelector(":scope > span");
+    let labelledSpan = parentLabel?.querySelector(":scope > span");
+    if (!labelledSpan && parentLabel) {
+      const directText = Array.from(parentLabel.childNodes)
+        .filter(node => node.nodeType === Node.TEXT_NODE)
+        .map(node => node.nodeValue || "")
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (directText) {
+        labelledSpan = document.createElement("span");
+        labelledSpan.className = "ds-select-label";
+        labelledSpan.textContent = directText;
+        parentLabel.insertBefore(labelledSpan, select);
+      }
+    }
     const labelText = labelledSpan?.textContent.trim()
-      || associatedLabel?.textContent.trim().replace(/\\s+/g, " ")
+      || associatedLabel?.textContent.trim().replace(/\s+/g, " ")
       || select.getAttribute("aria-label")
       || select.name
       || "Selecionar opção";
