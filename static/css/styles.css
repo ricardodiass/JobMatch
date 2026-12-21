@@ -4283,7 +4283,8 @@ body.confirm-dialog-open { overflow: hidden; }
 }
 .match-more-filters > summary::-webkit-details-marker { display: none; }
 .match-more-filters > summary:hover,
-.match-more-filters[open] > summary {
+.match-more-filters[open] > summary,
+.match-more-filters.has-active-filters > summary {
   border-color: var(--border-hover);
   color: var(--accent-indigo);
   background: var(--accent-soft);
@@ -4306,7 +4307,9 @@ body.confirm-dialog-open { overflow: hidden; }
   font-size: 9px;
   font-weight: 800;
 }
-.match-more-filters .match-advanced-filters {
+.match-more-filters:not([open]) .match-advanced-filters { display: none; }
+.match-more-filters[open] .match-advanced-filters {
+  display: grid;
   grid-template-columns: repeat(4,minmax(0,1fr));
   gap: 10px;
   padding: 13px;
