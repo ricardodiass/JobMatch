@@ -260,6 +260,7 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
     assert 'class="pagination pagination-numbered"' in response.text
     assert 'aria-current="page" aria-label="Página 1, atual"' in response.text
     assert 'aria-label="Página 2"' in response.text
+    assert 'href="/dashboard?page=2&amp;sort=score#matches"' in response.text
     assert 'class="match-load-more-wrap"' not in response.text
     sort_toolbar = response.text[
         response.text.index('class="match-sort-options"'):response.text.index('class="match-list"')
@@ -917,6 +918,7 @@ def test_dashboard_javascript_keeps_match_load_more_and_countdown_initialization
     assert 'data-match-search-filter' in response.text
     assert 'matchViewButtons.forEach(button =>' in response.text
     assert 'matchList.classList.toggle("is-compact", view === "list")' in response.text
+    assert 'selectedCurrency !== "BRL"' in response.text
     assert 'pagination-numbered' not in response.text
     assert "updateAvailabilityCountdowns();" in response.text
 
