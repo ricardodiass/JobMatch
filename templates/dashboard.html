@@ -593,7 +593,7 @@
                     <span class="skill-group-label">NO SEU PERFIL</span>
                     <div class="skill-tags">
                       {% for skill in item.result.requirements_met[:4] %}
-                        <span class="skill-tag skill-present">✓ {{ skill }}</span>
+                        <span class="skill-tag skill-present" title="{{ skill }}">✓ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
                       {% endfor %}
                       {% if item.result.requirements_met|length > 4 %}
                         <details class="skill-more">
@@ -613,7 +613,7 @@
                     <span class="skill-group-label">PONTOS A DESENVOLVER</span>
                     <div class="skill-tags">
                       {% for skill in item.result.requirements_missing[:4] %}
-                        <span class="skill-tag skill-missing">＋ {{ skill }}</span>
+                        <span class="skill-tag skill-missing" title="{{ skill }}">＋ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
                       {% endfor %}
                       {% if item.result.requirements_missing|length > 4 %}
                         <details class="skill-more">
