@@ -131,8 +131,10 @@
   }
 
   // Opportunity filters apply to the 25 server-paginated cards on this page.
-  const matchCards = $$("[data-match-card]");
-  const matchFilters = $$("[data-match-filter]");
+  const matchCards = $("[data-match-card]");
+  const matchList = $("[data-match-list]");
+  const matchViewButtons = $("[data-match-view]");
+  const matchFilters = $("[data-match-filter]");
   const matchEmpty = $("[data-match-empty]");
   const matchLevelFilter = $("[data-match-job-level-filter]");
   const matchModeFilter = $("[data-match-mode-filter]");
@@ -148,6 +150,20 @@
   const moreFilterCount = $("[data-more-filter-count]");
   const filterResultCount = $("[data-match-filter-result-count]");
   let activeMatchFilter = "all";
+
+  function setMatchView(view) {
+    if (!matchList || !["grid", "list"].includes(view)) return;
+    matchList.classList.toggle("is-compact", view === "list");
+    matchViewButtons.forEach(button => {
+      const selected = button.dataset.matchView === view;
+      button.classList.toggle("is-active", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
+  }
+
+  matchViewButtons.forEach(button => {
+    button.addEventListener("click", () => setMatchView(button.dataset.matchView));
+  });
 
   function normalizeMatchText(value) {
     return String(value || "")
