@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
@@ -152,7 +152,7 @@ def test_huork_cache_uses_etag_and_revalidates_after_expiry():
     payload = _cached_page(cache_key, response=first_response, now=NOW)
     cached = _cached_page(
         cache_key,
-        now=NOW.replace(hour=12) + __import__("datetime").timedelta(minutes=30),
+        now=NOW + timedelta(minutes=30),
     )
     assert payload == cached
     assert _PAGE_CACHE[cache_key][1] == '"jobs-v1"'
@@ -161,10 +161,10 @@ def test_huork_cache_uses_etag_and_revalidates_after_expiry():
     refreshed = _cached_page(
         cache_key,
         response=not_modified,
-        now=NOW + __import__("datetime").timedelta(hours=2),
+        now=NOW + timedelta(hours=2),
     )
     assert refreshed == payload
-    assert _PAGE_CACHE[cache_key][0] == NOW + __import__("datetime").timedelta(hours=3)
+    assert _PAGE_CACHE[cache_key][0] == NOW + timedelta(hours=3)
     _PAGE_CACHE.clear()
 
 
