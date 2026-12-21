@@ -56,3 +56,15 @@ def test_match_filter_drawer_is_keyboard_operable_and_does_not_change_routes() -
     assert 'event.key === "Escape"' in script
     assert "matchFilterDrawerCloseButtons[0]?.focus" in script
     assert "/dashboard?sort=score&page=1" in dashboard
+
+
+def test_compact_filter_bar_keeps_controls_and_hides_inactive_clear_action() -> None:
+    dashboard = read_project_file("templates/dashboard.html")
+    css = read_project_file("static/css/redesign.css")
+
+    assert 'class="match-filter-row"' in dashboard
+    assert 'class="match-toolbar"' in dashboard
+    assert 'class="match-filter-info"' in dashboard
+    assert 'data-reset-all-match-filters' in dashboard
+    assert ".match-filter-sticky {\n  display: block;\n  min-height: 56px;" in css
+    assert ".match-filter-drawer-footer [data-reset-all-match-filters][disabled] { display: none !important; }" in css
