@@ -17,12 +17,14 @@
         // O tema escuro é o padrão quando o armazenamento local não está disponível.
       }
       document.documentElement.dataset.theme = theme;
-      const themeColor = theme === "light" ? "#f8fafc" : "#0b0e14";
+      const themeColor = theme === "light" ? "#f1f3f8" : "#0d1422";
       document.querySelector('meta[name="theme-color"]')?.setAttribute("content", themeColor);
     })();
   </script>
   <link rel="stylesheet" href="{{ url_for('static', path='/css/styles.css') }}?v=phase4-accessibility-1">
-  <script src="{{ url_for('static', path='/js/app.js') }}?v=confirm-dialog-1" defer></script>
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/design-system.css') }}?v=foundation-1">
+  <script src="{{ url_for('static', path='/js/app.js') }}?v=foundation-sync-1" defer></script>
+  <script src="{{ url_for('static', path='/js/design-system.js') }}?v=foundation-1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
