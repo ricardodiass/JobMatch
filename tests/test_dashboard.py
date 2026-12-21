@@ -169,7 +169,14 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
                 job_posting_id=posting.id,
                 score=Decimal("91.00"),
                 criterion_scores={"metadata": {"data_coverage": 80}},
-                requirements_met=["Python", "FastAPI"],
+                requirements_met=[
+                    "Python",
+                    "FastAPI",
+                    "Linux",
+                    "Docker",
+                    "PostgreSQL",
+                    "Ansible",
+                ],
                 requirements_missing=["Kubernetes"],
                 activity_keywords_matched=[],
                 activity_keywords_missing=[],
@@ -205,8 +212,9 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
     assert 'data-match-salary-max-filter' in response.text
     assert 'data-reset-all-match-filters' in response.text
     assert 'aria-label="Compatibilidade de 91.0 por cento"' in response.text
-    assert 'data-sort="recent" data-preserve-scroll' in response.text
+    assert 'data-sort="score" data-preserve-scroll' in response.text
     assert 'aria-current="page"' in response.text
+    assert 'data-sort="recent" data-preserve-scroll' in response.text
     assert 'data-sort="score"' in response.text
     assert 'data-sort="published"' in response.text
     assert response.text.count("data-preserve-scroll") == 3
@@ -215,8 +223,13 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
     ]
     assert "#matches" not in sort_toolbar
     assert "ORDENAR POR" in response.text
-    assert "match-meta-last-seen" in response.text
+    assert "match-timing-details" in response.text
     assert "match-save-button" in response.text
+    assert "match-recency-pill" in response.text
+    assert "Melhores matches" in response.text
+    assert "SELEÇÃO PARA VOCÊ" in response.text
+    assert "+2" in response.text
+    assert "match-criterion-meter" in response.text
     assert score_response.status_code == 200
     assert 'data-sort="score" data-preserve-scroll' in score_response.text
     assert 'aria-current="page"' in score_response.text
@@ -498,6 +511,18 @@ def test_dashboard_live_overview_refreshes_search_and_availability_metrics() -> 
     app.dependency_overrides[get_db] = override_get_db
     try:
         with TestClient(app) as client:
+            dashboard = client.get("/dashboard")
+            assert dashboard.status_code == 200
+            assert 'data-sort="score" data-preserve-scroll' in dashboard.text
+            assert 'aria-current="page"' in dashboard.text
+            featured = dashboard.text[
+                dashboard.text.index('class="featured-match-grid"'):
+                dashboard.text.index('class="match-toolbar"')
+            ]
+            assert "DevOps Engineer 1" in featured
+            assert "DevOps Engineer 3" in featured
+            assert "DevOps Engineer 2" not in featured
+
             first = client.get("/dashboard/live-overview")
             assert first.status_code == 200
             assert first.headers["cache-control"] == "no-store, max-age=0"
