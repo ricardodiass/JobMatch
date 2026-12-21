@@ -4,11 +4,38 @@ O catálogo reúne fontes integradas e candidatas. Uma fonte só pode ser coleta
 
 | Fonte | Cobertura | Método | Uso no JobMatch |
 |---|---|---|---|
-| CIEE | Brasil; principalmente estágio e aprendizagem | Vitrine pública (link externo); API institucional para IES | Consulta externa; importação automática indisponível |
+| Arbeitnow | Principalmente Europa | API JSON pública | Busca manual, até 3 páginas; uso pessoal não comercial |\n| CIEE | Brasil; principalmente estágio e aprendizagem | Vitrine pública (link externo); API institucional para IES | Consulta externa; importação automática indisponível |
 | Empregando Brasil | Vagas no Brasil, com cidade e UF | Feed XML oficial | Busca manual, uma requisição por execução |
-| Jobicy | Vagas remotas | API JSON pública | Busca manual e pesquisa automática |
+| Himalayas | Vagas remotas globais, com filtro por país | API JSON pública | Busca manual, até 3 páginas |\n| Huork | Brasil e Portugal | API JSON pública | Busca manual, até 3 páginas |\n| Jobicy | Vagas remotas | API JSON pública | Busca manual e pesquisa automática |
 | Remote OK | Vagas remotas | API JSON pública | Busca manual, uma requisição por execução |
 | We Work Remotely | Vagas remotas de DevOps e Sysadmin | RSS público | Busca manual, uma requisição por execução |
+
+## Huork
+
+- Documentação oficial da integração: https://www.huork.com/widgets/
+- Endpoint: `GET https://www.huork.com/api/jobs/?country=BR&limit=50&page=1`
+- API JSON pública, sem chave, com paginação por página e até 50 anúncios por chamada. A documentação recomenda respeitar ETag, Retry-After e cache de até uma hora.
+- O adaptador consulta somente o endpoint JSON oficial, limita a busca a três páginas, converte a descrição HTML em texto, preserva o link original e aplica filtros de cargo, região e modalidade localmente.
+- O endpoint só informa anúncios publicados e vigentes no momento da resposta; a disponibilidade é mantida como desconhecida até evidência específica.
+- Decisão: integração manual implementada, mas a fonte permanece desativada até a verificação local do endpoint exato em `robots.txt` e a revisão de https://www.huork.com/pt/page/termos/ em Fontes.
+
+## Himalayas
+
+- Documentação oficial: https://himalayas.app/api
+- Endpoint de busca: `GET https://himalayas.app/jobs/api/search`
+- API JSON pública sem chave. O adaptador filtra por país BR, palavra-chave, senioridade e tipo de contratação, consulta até três páginas manuais e continua até uma página vazia; limite atingido é registrado como coleta parcial.
+- O adaptador preserva o `guid` como anúncio original e o `applicationLink` sem alterações para candidatura, como exigem os Termos da API. Vagas expiradas não são importadas.
+- Os Termos permitem exibição em aplicativo operado pelo integrador, exigem link de origem e proíbem repassar os anúncios a outros agregadores, quadros públicos ou feeds externos.
+- Decisão: integração manual implementada para uso no painel pessoal local. Não publicar nem redistribuir anúncios; a fonte permanece desativada até verificar o endpoint exato em `robots.txt` e revisar https://himalayas.app/terms em Fontes.
+
+## Arbeitnow
+
+- Documentação oficial: https://www.arbeitnow.com/blog/job-board-api
+- Endpoint: `GET https://www.arbeitnow.com/api/job-board-api`
+- API JSON pública sem chave; até 300 anúncios por página, paginação por `links.next` ou `page`, atualizada aproximadamente de hora em hora.
+- O adaptador limita cada consulta manual a três páginas, normaliza descrição, localização, modalidade, categorias e data, mantém o link original e apresenta crédito à Arbeitnow.
+- A API gratuita cobre principalmente vagas europeias. Os Termos reservam o uso comercial a acordo específico; esta integração fica restrita ao uso pessoal não comercial no painel local.
+- Decisão: integração manual implementada apenas para uso pessoal não comercial. Não publicar nem revender anúncios; manter a fonte desativada até verificar o endpoint exato em `robots.txt` e revisar https://www.arbeitnow.com/terms em Fontes.
 
 ## CIEE
 
