@@ -245,8 +245,12 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
     assert "https://weworkremotely.com/remote-jobs/backend-001" in response.text
     assert "We Work Remotely · anúncio original" in response.text
     assert "Crédito: We Work Remotely" in response.text
-    assert 'data-match-load-more hidden' in response.text
-    assert "Ver mais vagas" in response.text
+    assert 'data-match-search-filter' in response.text
+    assert 'data-active-match-filters hidden' in response.text
+    assert 'data-match-filter-result-count' in response.text
+    assert 'data-more-match-filters' in response.text
+    assert 'data-match-load-more' not in response.text
+    assert "Ver mais vagas" not in response.text
 
 
 def test_dashboard_offers_all_approved_sources_option() -> None:
@@ -527,7 +531,7 @@ def test_dashboard_live_overview_refreshes_search_and_availability_metrics() -> 
             assert "DevOps Engineer 2" not in featured
             complete_list = dashboard.text[
                 dashboard.text.index('class="match-list"'):
-                dashboard.text.index('class="match-load-more-wrap"')
+                dashboard.text.index('class="filter-empty"')
             ]
             assert complete_list.index("DevOps Engineer 1") < complete_list.index(
                 "DevOps Engineer 2"
@@ -862,7 +866,9 @@ def test_dashboard_javascript_keeps_match_load_more_and_countdown_initialization
     assert '$$("button[type=\'submit\']", automationForm).forEach' in response.text
     assert '$$("[data-search-countdown]").forEach' in response.text
     assert "updateSearchCountdowns();" in response.text
-    assert 'matchLoadMore?.addEventListener("click"' in response.text
+    assert 'activeFilterChips?.addEventListener("click"' in response.text
+    assert 'renderActiveMatchFilters(activeFilters)' in response.text
+    assert 'data-match-search-filter' in response.text
     assert "updateAvailabilityCountdowns();" in response.text
 
 
