@@ -290,6 +290,8 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
     assert 'aria-current="page" aria-label="Página 2, atual"' in page_two_response.text
     assert "Backend Engineer 25" in page_two_response.text
     assert 'data-match-search-filter' in response.text
+    assert 'data-match-view="grid"' in response.text
+    assert 'data-match-view="list"' in response.text
     assert 'data-active-match-filters hidden' in response.text
     assert 'data-match-filter-result-count' in response.text
     assert 'data-more-match-filters' in response.text
@@ -913,6 +915,9 @@ def test_dashboard_javascript_keeps_match_load_more_and_countdown_initialization
     assert 'activeFilterChips?.addEventListener("click"' in response.text
     assert 'renderActiveMatchFilters(activeFilters)' in response.text
     assert 'data-match-search-filter' in response.text
+    assert 'matchViewButtons.forEach(button =>' in response.text
+    assert 'matchList.classList.toggle("is-compact", view === "list")' in response.text
+    assert 'pagination-numbered' not in response.text
     assert "updateAvailabilityCountdowns();" in response.text
 
 
