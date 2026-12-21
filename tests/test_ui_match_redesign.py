@@ -1,0 +1,58 @@
+from pathlib import Path
+
+
+def read_project_file(relative_path: str) -> str:
+    root = Path(__file__).resolve().parents[1]
+    return (root / relative_path).read_text(encoding="utf-8")
+
+
+def test_vacancy_filters_keep_existing_controls_and_server_sort_links() -> None:
+    dashboard = read_project_file("templates/dashboard.html")
+    script = read_project_file("static/js/app.js")
+    css = read_project_file("static/css/redesign.css")
+
+    for hook in (
+        "data-match-search-filter",
+        "data-match-mode-filter",
+        "data-match-job-level-filter",
+        "data-match-city-filter",
+        "data-match-currency-filter",
+        "data-match-salary-min-filter",
+        "data-match-salary-max-filter",
+        "data-match-filter",
+        "data-match-view",
+        "data-sort=",
+    ):
+        assert hook in dashboard
+    assert "data-more-match-filters" in dashboard
+    assert "data-match-filter-drawer-close" in dashboard
+    assert "data-preserve-scroll" in dashboard
+    assert "match-filter-drawer-open" in script
+    assert "setMatchListLoading(true)" in script
+    assert ".match-filter-sticky" in css
+
+
+def test_vacancy_cards_use_consistent_cta_and_semantic_visual_metadata() -> None:
+    dashboard = read_project_file("templates/dashboard.html")
+    script = read_project_file("static/js/app.js")
+    css = read_project_file("static/css/redesign.css")
+
+    assert "match-card-hitarea" in dashboard
+    assert 'data-company-name="{{ item.posting.company_name }}"' in dashboard
+    assert "Ver vaga" in dashboard
+    assert "data-posting-freshness=" in dashboard
+    assert "role_criterion" in dashboard
+    assert "data-avatar-tone" in script
+    assert "48 * 60 * 60 * 1000" in script
+    assert ".match-card-skeleton" in css
+
+
+def test_match_filter_drawer_is_keyboard_operable_and_does_not_change_routes() -> None:
+    dashboard = read_project_file("templates/dashboard.html")
+    script = read_project_file("static/js/app.js")
+
+    assert 'role="dialog" aria-modal="true"' in dashboard
+    assert "data-match-filter-drawer-close" in dashboard
+    assert 'event.key === "Escape"' in script
+    assert "matchFilterDrawerCloseButtons[0]?.focus" in script
+    assert "/dashboard?sort=score&page=1" in dashboard

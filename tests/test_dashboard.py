@@ -285,7 +285,7 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
     assert "Desenvolvedor Backend Júnior" in response.text
     assert "Python" in response.text
     assert "Kubernetes" in response.text
-    assert "Ver candidatura" in response.text
+    assert "Ver vaga" in response.text
     assert "Status confirmado: ativa" in response.text
     assert "Verificada em 16/12/2026" in response.text
     assert "https://weworkremotely.com/remote-jobs/backend-001" in response.text

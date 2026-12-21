@@ -418,7 +418,7 @@
             <article class="featured-match-card score-band-{{ featured_band }}">
               <div class="featured-match-top">
                 <div class="featured-match-company">
-                  <span class="company-avatar" aria-hidden="true">{{ item.posting.company_name[:1]|upper }}</span>
+                  <span class="company-avatar" data-company-name="{{ item.posting.company_name }}" aria-hidden="true">{{ item.posting.company_name[:1]|upper }}</span>
                   <div>
                     <h4 title="{{ item.posting.title }}">{{ item.posting.title }}</h4>
                     <p>{{ item.posting.company_name }}</p>
@@ -448,11 +448,7 @@
                 {% endif %}
               </div>
               <div class="featured-match-bottom">
-                <span class="featured-match-freshness">
-                  {% if item.discovery_label == 'Recém-descoberta' %}● Nova no JobMatch
-                  {% elif item.unseen_days == 0 %}● Vista hoje
-                  {% else %}● Última aparição há {{ item.unseen_days }} dia(s){% endif %}
-                </span>
+                <span class="featured-match-freshness" data-posting-freshness="{{ (item.posting.published_at or item.posting.first_seen_at).isoformat() }}" data-freshness-fallback="{% if item.unseen_days == 0 %}Vista hoje{% else %}Última aparição há {{ item.unseen_days }} dia(s){% endif %}">{% if item.unseen_days == 0 %}Vista hoje{% else %}Última aparição há {{ item.unseen_days }} dia(s){% endif %}</span>
                 <a href="{{ item.posting.application_url or item.posting.job_url }}" target="_blank" rel="noopener noreferrer" aria-label="Abrir oportunidade {{ item.posting.title }} na fonte original">
                   Abrir vaga <span aria-hidden="true">↗</span>
                 </a>
@@ -463,128 +459,134 @@
       </section>
     {% endif %}
     <section class="match-filter-panel" aria-label="Filtros das oportunidades">
-      <div class="match-toolbar">
-        <div class="match-filters" role="group" aria-label="Filtrar por compatibilidade">
-          <button type="button" class="filter-pill is-active" data-match-filter="all" aria-pressed="true">Todas <span>{{ match_rows|length }}</span></button>
-          <button type="button" class="filter-pill" data-match-filter="excellent" aria-pressed="false">85%+ <span>{{ score_summary.excellent }}</span></button>
-          <button type="button" class="filter-pill" data-match-filter="good" aria-pressed="false">65–84% <span>{{ score_summary.good }}</span></button>
-          <button type="button" class="filter-pill" data-match-filter="regular" aria-pressed="false">Abaixo de 65% <span>{{ score_summary.regular }}</span></button>
-        </div>
-      </div>
-
-      <div class="match-primary-filters">
-        <label class="match-search-field" for="match-search-filter">
-          <span>Buscar nesta página</span>
-          <input
-            id="match-search-filter"
-            type="search"
-            data-match-search-filter
-            placeholder="Cargo, empresa ou tecnologia"
-            aria-describedby="match-search-help"
-            autocomplete="off"
-          >
-          <small id="match-search-help">Pesquisa entre as {{ match_rows|length }} oportunidades desta página.</small>
-        </label>
-
-        <label class="match-primary-select" for="match-mode-filter">
-          <span>Modalidade</span>
-          <select id="match-mode-filter" data-match-mode-filter>
-            <option value="">Todas</option>
-            <option value="remote">Remoto</option>
-            <option value="hybrid">Híbrido</option>
-            <option value="onsite">Presencial</option>
-          </select>
-        </label>
-
-        <label class="match-primary-select" for="match-level-filter">
-          <span>Nível</span>
-          <select id="match-level-filter" data-match-job-level-filter>
-            <option value="">Todos os níveis</option>
-            <option value="internship">Estágio / trainee</option>
-            <option value="junior">Júnior / entry-level</option>
-            <option value="midweight">Pleno</option>
-            <option value="senior">Sênior</option>
-            <option value="director">Direção</option>
-          </select>
-        </label>
-
-        <details class="match-more-filters" data-more-match-filters>
-          <summary>
-            <span class="match-more-icon" aria-hidden="true">⌄</span>
-            <span>Mais filtros</span>
-            <span class="match-more-count" data-more-filter-count hidden>0</span>
-          </summary>
-          <div class="match-advanced-filters" role="group" aria-label="Filtros adicionais de oportunidades">
-            <label for="match-city-filter">Cidade ou região
-              <input id="match-city-filter" type="search" data-match-city-filter placeholder="Ex.: Brasília, DF">
+      <div class="match-filter-sticky">
+        <div class="match-filter-row">
+          <div class="match-primary-filters">
+            <label class="match-search-field" for="match-search-filter">
+              <span class="filter-control-label">Buscar nesta página</span>
+              <input id="match-search-filter" type="search" data-match-search-filter placeholder="Cargo, empresa ou tecnologia" aria-describedby="match-search-help" autocomplete="off" title="Buscar entre as vagas desta página">
+              <small class="visually-hidden" id="match-search-help">Pesquisa entre as {{ match_rows|length }} oportunidades desta página.</small>
             </label>
-            <label for="match-currency-filter">Moeda do salário
-              <select id="match-currency-filter" data-match-currency-filter>
-                <option value="BRL">BRL · Real</option>
-                <option value="USD">USD · Dólar</option>
-                <option value="EUR">EUR · Euro</option>
-                <option value="GBP">GBP · Libra</option>
-                <option value="CAD">CAD · Dólar canadense</option>
-                <option value="AUD">AUD · Dólar australiano</option>
+
+            <label class="match-primary-select" for="match-mode-filter">
+              <span class="filter-control-label">Modalidade</span>
+              <select id="match-mode-filter" data-match-mode-filter aria-label="Modalidade" title="Filtrar por modalidade de trabalho">
+                <option value="">Modalidade</option>
+                <option value="remote">Remoto</option>
+                <option value="hybrid">Híbrido</option>
+                <option value="onsite">Presencial</option>
               </select>
             </label>
-            <label for="match-salary-min-filter">Salário mínimo
-              <input id="match-salary-min-filter" type="number" min="0" step="100" data-match-salary-min-filter placeholder="Ex.: 3000">
-            </label>
-            <label for="match-salary-max-filter">Salário máximo
-              <input id="match-salary-max-filter" type="number" min="0" step="100" data-match-salary-max-filter placeholder="Ex.: 6000">
-            </label>
-          </div>
-        </details>
 
-        <button class="match-filter-clear" type="button" data-reset-all-match-filters disabled>
-          Limpar tudo
-        </button>
+            <label class="match-primary-select" for="match-level-filter">
+              <span class="filter-control-label">Nível</span>
+              <select id="match-level-filter" data-match-job-level-filter aria-label="Nível" title="Filtrar por nível da oportunidade">
+                <option value="">Nível</option>
+                <option value="internship">Estágio / trainee</option>
+                <option value="junior">Júnior / entry-level</option>
+                <option value="midweight">Pleno</option>
+                <option value="senior">Sênior</option>
+                <option value="director">Direção</option>
+              </select>
+            </label>
+
+            <details class="match-more-filters" data-more-match-filters>
+              <summary aria-controls="match-filter-drawer" aria-label="Abrir mais filtros">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M5.5 10h9M8 15h4" /></svg>
+                <span>Mais filtros</span>
+                <span class="match-more-count" data-more-filter-count hidden>0</span>
+              </summary>
+              <section class="match-filter-drawer-panel" id="match-filter-drawer" role="dialog" aria-modal="true" aria-labelledby="match-filter-drawer-title">
+                <header class="match-filter-drawer-header">
+                  <div>
+                    <span class="section-kicker">REFINAR RESULTADOS</span>
+                    <h3 id="match-filter-drawer-title">Mais filtros</h3>
+                    <p>Combine localidade e faixa salarial para refinar esta página.</p>
+                  </div>
+                  <button class="button-icon match-filter-drawer-close" type="button" data-match-filter-drawer-close aria-label="Fechar filtros">×</button>
+                </header>
+                <div class="match-advanced-filters" role="group" aria-label="Filtros adicionais de oportunidades">
+                  <label for="match-city-filter">Cidade ou região
+                    <input id="match-city-filter" type="search" data-match-city-filter placeholder="Ex.: Brasília, DF" title="Filtrar pela localidade informada na vaga">
+                  </label>
+                  <label for="match-currency-filter">Moeda do salário
+                    <select id="match-currency-filter" data-match-currency-filter title="Comparar salários na moeda original informada">
+                      <option value="BRL">BRL · Real</option>
+                      <option value="USD">USD · Dólar</option>
+                      <option value="EUR">EUR · Euro</option>
+                      <option value="GBP">GBP · Libra</option>
+                      <option value="CAD">CAD · Dólar canadense</option>
+                      <option value="AUD">AUD · Dólar australiano</option>
+                    </select>
+                  </label>
+                  <label for="match-salary-min-filter">Salário mínimo
+                    <input id="match-salary-min-filter" type="number" min="0" step="100" data-match-salary-min-filter placeholder="Ex.: 3000" title="Valor mínimo na moeda selecionada">
+                  </label>
+                  <label for="match-salary-max-filter">Salário máximo
+                    <input id="match-salary-max-filter" type="number" min="0" step="100" data-match-salary-max-filter placeholder="Ex.: 6000" title="Valor máximo na moeda selecionada">
+                  </label>
+                </div>
+                <footer class="match-filter-drawer-footer">
+                  <button class="button-quiet" type="button" data-match-filter-drawer-close>Fechar</button>
+                  <button class="button-secondary" type="button" data-reset-all-match-filters>Limpar tudo</button>
+                </footer>
+              </section>
+            </details>
+          </div>
+
+          <div class="match-results-toolbar">
+            <div class="match-results-summary" aria-label="{{ match_rows|length }} vagas nesta página, de {{ dashboard_total }} no total">
+              <strong>{{ match_rows|length }}</strong>
+              <span>de {{ dashboard_total }}</span>
+            </div>
+            <div class="match-view-switch" role="group" aria-label="Visualização das oportunidades">
+              <button type="button" class="is-active" data-match-view="grid" aria-pressed="true" aria-label="Visualização em grade" title="Grade">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="2.5" width="6" height="6" rx="1"></rect><rect x="11.5" y="2.5" width="6" height="6" rx="1"></rect><rect x="2.5" y="11.5" width="6" height="6" rx="1"></rect><rect x="11.5" y="11.5" width="6" height="6" rx="1"></rect></svg>
+              </button>
+              <button type="button" data-match-view="list" aria-pressed="false" aria-label="Visualização em lista" title="Lista">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5h10M7.5 10h10M7.5 15.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path><circle cx="3.5" cy="4.5" r="1" fill="currentColor"></circle><circle cx="3.5" cy="10" r="1" fill="currentColor"></circle><circle cx="3.5" cy="15.5" r="1" fill="currentColor"></circle></svg>
+              </button>
+            </div>
+            <div class="match-sort-control">
+              <span class="match-sort-caption">ORDENAR POR</span>
+              <nav class="match-sort-options" aria-label="Ordenar oportunidades">
+                <a class="match-sort-option{% if dashboard_sort == 'recent' %} is-active{% endif %}" data-sort="recent" data-preserve-scroll {% if dashboard_sort == 'recent' %}aria-current="page"{% endif %} href="/dashboard?sort=recent&page=1{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}" title="Mostrar primeiro as oportunidades descobertas mais recentemente">Recentes</a>
+                <a class="match-sort-option{% if dashboard_sort == 'score' %} is-active{% endif %}" data-sort="score" data-preserve-scroll {% if dashboard_sort == 'score' %}aria-current="page"{% endif %} href="/dashboard?sort=score&page=1{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}" title="Ordenar pela maior compatibilidade com seu perfil">Maior match</a>
+                <a class="match-sort-option{% if dashboard_sort == 'published' %} is-active{% endif %}" data-sort="published" data-preserve-scroll {% if dashboard_sort == 'published' %}aria-current="page"{% endif %} href="/dashboard?sort=published&page=1{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}" title="Ordenar pela data de publicação informada pela fonte">Publicação</a>
+              </nav>
+            </div>
+          </div>
+        </div>
+
+        <div class="match-toolbar">
+          <span class="match-toolbar-label">Compatibilidade</span>
+          <div class="match-filters segmented-control" role="group" aria-label="Filtrar por compatibilidade">
+            <button type="button" class="filter-pill is-active" data-match-filter="all" aria-pressed="true">Todas <span>{{ match_rows|length }}</span></button>
+            <button type="button" class="filter-pill" data-match-filter="excellent" aria-pressed="false">85%+ <span>{{ score_summary.excellent }}</span></button>
+            <button type="button" class="filter-pill" data-match-filter="good" aria-pressed="false">65–84% <span>{{ score_summary.good }}</span></button>
+            <button type="button" class="filter-pill" data-match-filter="regular" aria-pressed="false" title="Abaixo de 65%">Abaixo de 65% <span>{{ score_summary.regular }}</span></button>
+          </div>
+        </div>
       </div>
 
       <div class="match-active-filters" data-active-match-filters hidden aria-live="polite">
         <span class="match-active-label">Filtros ativos</span>
         <div class="match-active-chips" data-active-match-chips></div>
       </div>
-      <p class="match-filter-results" data-match-filter-result-count aria-live="polite">{{ match_rows|length }} resultados nesta página</p>
-      <p class="match-filter-hint" data-match-filter-feedback aria-live="polite">
-        A faixa salarial compara apenas anúncios com salário informado na moeda selecionada.
-      </p>
+      <p class="match-filter-results visually-hidden" data-match-filter-result-count aria-live="polite">{{ match_rows|length }} resultados nesta página</p>
+      <p class="match-filter-hint visually-hidden" data-match-filter-feedback aria-live="polite" title="A faixa salarial compara apenas anúncios com salário informado na moeda selecionada."></p>
     </section>
 
-    <div class="match-results-toolbar">
-      <div class="match-results-summary">
-        <strong>{{ dashboard_total }}</strong>
-        <span>oportunidades encontradas</span>
-        <span class="match-results-page">Página {{ dashboard_page }} de {{ dashboard_pages }}</span>
-      </div>
-      <div class="match-view-switch" role="group" aria-label="Visualização das oportunidades">
-        <span>Visualizar</span>
-        <button type="button" class="is-active" data-match-view="grid" aria-pressed="true" aria-label="Visualização em grade" title="Grade de duas colunas">
-          <svg viewBox="0 0 20 20" aria-hidden="true">
-            <rect x="2.5" y="2.5" width="6" height="6" rx="1"></rect>
-            <rect x="11.5" y="2.5" width="6" height="6" rx="1"></rect>
-            <rect x="2.5" y="11.5" width="6" height="6" rx="1"></rect>
-            <rect x="11.5" y="11.5" width="6" height="6" rx="1"></rect>
-          </svg>
-        </button>
-        <button type="button" data-match-view="list" aria-pressed="false" aria-label="Visualização em lista compacta" title="Lista compacta">
-          <svg viewBox="0 0 20 20" aria-hidden="true">
-            <path d="M7.5 4.5h10M7.5 10h10M7.5 15.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
-            <circle cx="3.5" cy="4.5" r="1" fill="currentColor"></circle>
-            <circle cx="3.5" cy="10" r="1" fill="currentColor"></circle>
-            <circle cx="3.5" cy="15.5" r="1" fill="currentColor"></circle>
-          </svg>
-        </button>
-      </div>
-      <div class="match-sort-control">
-        <span class="match-sort-caption">ORDENAR POR</span>
-        <nav class="match-sort-options" aria-label="Ordenar oportunidades">
-          <a class="match-sort-option{% if dashboard_sort == 'recent' %} is-active{% endif %}" data-sort="recent" data-preserve-scroll {% if dashboard_sort == 'recent' %}aria-current="page"{% endif %} href="/dashboard?sort=recent&page=1{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}" title="Mostrar primeiro as oportunidades descobertas mais recentemente"><span class="match-sort-icon" aria-hidden="true">◷</span><span>Mais recentes</span></a>
-          <a class="match-sort-option{% if dashboard_sort == 'score' %} is-active{% endif %}" data-sort="score" data-preserve-scroll {% if dashboard_sort == 'score' %}aria-current="page"{% endif %} href="/dashboard?sort=score&page=1{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}" title="Ordenar pela maior compatibilidade com seu perfil"><span class="match-sort-icon" aria-hidden="true">✦</span><span>Maior compatibilidade</span></a>
-          <a class="match-sort-option{% if dashboard_sort == 'published' %} is-active{% endif %}" data-sort="published" data-preserve-scroll {% if dashboard_sort == 'published' %}aria-current="page"{% endif %} href="/dashboard?sort=published&page=1{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}" title="Ordenar pela data de publicação informada pela fonte"><span class="match-sort-icon" aria-hidden="true">▤</span><span>Publicação recente</span></a>
-        </nav>
-      </div>
+    <div class="match-list-skeleton" data-match-list-skeleton hidden aria-hidden="true">
+      {% for skeleton_index in range(3) %}
+        <article class="match-card-skeleton">
+          <div class="skeleton-card-heading"><span class="skeleton skeleton-circle"></span><span class="skeleton skeleton-line-lg"></span><span class="skeleton skeleton-circle"></span></div>
+          <span class="skeleton skeleton-line-md"></span>
+          <span class="skeleton skeleton-line"></span>
+          <span class="skeleton skeleton-line-lg"></span>
+          <div class="skeleton-card-footer"><span class="skeleton skeleton-line-sm"></span><span class="skeleton skeleton-block"></span></div>
+        </article>
+      {% endfor %}
     </div>
     <div class="match-list" data-match-list>
       {% for item in match_rows %}
@@ -593,23 +595,23 @@
         {% set score_band = 'high' if score_value >= 80 else 'medium' if score_value >= 60 else 'low' %}
         <article class="match-card" id="match-{{ item.posting.id }}" data-match-card data-match-score="{{ score_value }}" data-match-level="{{ score_level }}" data-match-job-level="{{ (item.posting.level or '')|lower }}" data-match-work-mode="{{ (item.posting.work_mode or '')|lower }}" data-match-location="{{ ((item.posting.location_label or '') ~ ' ' ~ (item.posting.locations|join(' ')))|lower }}" data-match-salary-min="{{ item.posting.salary_min if item.posting.salary_min is not none else '' }}" data-match-salary-max="{{ item.posting.salary_max if item.posting.salary_max is not none else '' }}" data-match-currency="{{ (item.posting.salary_currency or '')|upper }}"
           data-match-search="{{ (item.posting.title ~ ' ' ~ item.posting.company_name ~ ' ' ~ item.posting.location_label ~ ' ' ~ (item.posting.technologies|join(' ')) ~ ' ' ~ (item.posting.activities|join(' ')) ~ ' ' ~ (item.result.requirements_met|join(' ')) ~ ' ' ~ (item.result.requirements_missing|join(' ')) ~ ' ' ~ item.source.name)|lower }}">
+          <a class="match-card-hitarea" href="{{ item.posting.application_url or item.posting.job_url }}" target="_blank" rel="noopener noreferrer" aria-label="Ver vaga: {{ item.posting.title }} — {{ item.posting.company_name }}"></a>
           <div class="match-card-main">
             <div class="match-card-topline">
-              <div class="company-avatar" aria-hidden="true">{{ item.posting.company_name[:1]|upper }}</div>
+              <div class="company-avatar" data-company-name="{{ item.posting.company_name }}" aria-hidden="true">{{ item.posting.company_name[:1]|upper }}</div>
               <div class="match-title-block">
                 <div class="match-role-line">
                   <h3>{{ item.posting.title }}</h3>
-                  {% if item.discovery_label == 'Recém-descoberta' %}
-                    <span class="match-recency-pill">Nova</span>
-                  {% elif item.unseen_days > 0 %}
-                    <span class="match-recency-pill">Vista há {{ item.unseen_days }} dia(s)</span>
-                  {% endif %}
+                  <span class="match-recency-pill" data-posting-freshness="{{ (item.posting.published_at or item.posting.first_seen_at).isoformat() }}" data-freshness-new-only hidden>Nova</span>
                   {% if item.not_seen_in_selected_run %}<span class="muted-signal">Não reencontrada nesta busca completa com os mesmos filtros. Isso não confirma encerramento.</span>{% endif %}
                   {% if score_value >= 90 %}<span class="hot-match">🔥 Match em destaque</span>{% endif %}
                 </div>
                 <p class="match-company">{{ item.posting.company_name }}</p>
               </div>
-              <div class="match-score-badge match-{{ score_level }} score-band-{{ score_band }}">
+              {% set role_criterion = item.result.criterion_scores.get('role_alignment', {}) %}
+              {% set technology_criterion = item.result.criterion_scores.get('technologies', {}) %}
+              {% set activity_criterion = item.result.criterion_scores.get('activities', {}) %}
+              <div class="match-score-badge match-{{ score_level }} score-band-{{ score_band }}" data-tooltip="Objetivo {{ role_criterion.get('score', 0)|int }}% · Tecnologias {{ technology_criterion.get('score', 0)|int }}% · Atividades {{ activity_criterion.get('score', 0)|int }}%" title="Decomposição da compatibilidade por critério.">
                 <svg class="score-ring" viewBox="0 0 72 72" role="img" aria-label="Compatibilidade de {{ '%.1f'|format(score_value) }} por cento">
                   <circle class="score-ring-track" cx="36" cy="36" r="29" pathLength="100"></circle>
                   <circle class="score-ring-value" cx="36" cy="36" r="29" pathLength="100" stroke-dasharray="{{ score_value }} 100"></circle>
@@ -622,7 +624,7 @@
             <div class="match-meta">
               {% if item.posting.location_label or item.posting.work_mode %}
                 <span class="match-meta-item match-meta-location-mode">
-                  <i aria-hidden="true">📍</i>
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 8.4c0 4-6 8.6-6 8.6S4 12.4 4 8.4a6 6 0 1 1 12 0Z"/><circle cx="10" cy="8" r="2"/></svg>
                   {% if item.posting.location_label %}{{ item.posting.location_label }}{% endif %}
                   {% if item.posting.location_label and item.posting.work_mode %} · {% endif %}
                   {% if item.posting.work_mode %}
@@ -631,10 +633,11 @@
                 </span>
               {% endif %}
               {% if item.posting.level %}
-                <span class="match-meta-item match-meta-level"><i aria-hidden="true">💼</i>{{ item.posting.level|title }}</span>
+                <span class="match-meta-item match-meta-level"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="6" width="14" height="11" rx="1.5"/><path d="M7 6V4.5A1.5 1.5 0 0 1 8.5 3h3A1.5 1.5 0 0 1 13 4.5V6M3 10h14M8 10v2h4v-2"/></svg>{{ item.posting.level|title }}</span>
               {% endif %}
               {% if item.posting.salary_min is not none or item.posting.salary_max is not none %}
-                <span class="match-meta-item match-meta-salary"><i aria-hidden="true">💰</i>
+                <span class="match-meta-item match-meta-salary" title="Valor original informado pela fonte: {{ item.posting.salary_currency or 'BRL' }}{% if item.posting.salary_min is not none %} {{ '%.0f'|format(item.posting.salary_min) }}{% endif %}{% if item.posting.salary_min is not none and item.posting.salary_max is not none %}–{% endif %}{% if item.posting.salary_max is not none %}{{ '%.0f'|format(item.posting.salary_max) }}{% endif %}">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="2"/><path d="M2.5 8h15M6 12h2"/></svg>
                   {{ item.posting.salary_currency or 'BRL' }}
                   {% if item.posting.salary_min is not none %} {{ "%.0f"|format(item.posting.salary_min) }}{% endif %}
                   {% if item.posting.salary_min is not none and item.posting.salary_max is not none %}–{% endif %}
@@ -715,17 +718,17 @@
               </div>
               <div class="match-actions">
                 {% if item.posting.application_url %}
-                  <a class="button-primary button-apply match-primary-action" href="{{ item.posting.application_url }}" target="_blank" rel="noopener noreferrer">Ver candidatura <span aria-hidden="true">↗</span></a>
+                  <a class="button-primary button-apply match-primary-action" href="{{ item.posting.application_url }}" target="_blank" rel="noopener noreferrer">Ver vaga <span aria-hidden="true">↗</span></a>
                   {% if item.posting.job_url != item.posting.application_url %}<a class="button-quiet match-secondary-action" href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Anúncio original</a>{% endif %}
                 {% else %}
-                  <a class="button-primary button-apply match-primary-action" href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Ver oportunidade <span aria-hidden="true">↗</span></a>
+                  <a class="button-primary button-apply match-primary-action" href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Ver vaga <span aria-hidden="true">↗</span></a>
                 {% endif %}
                 {% if item.application %}
                   <a class="button-quiet match-secondary-action" href="/applications">Acompanhar · {{ application_statuses[item.application.status] }}</a>
                 {% else %}
                   <form class="match-save-form" action="/applications/{{ item.posting.id }}/save" method="post" data-loading-form data-ajax-form>
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                    <button class="button-quiet match-save-button" type="submit" aria-label="Salvar na minha jornada" title="Salvar na minha jornada" data-loading-label="Salvando…">
+                    <button class="button-icon match-save-button" type="submit" aria-label="Salvar na minha jornada" title="Salvar na minha jornada" data-loading-label="Salvando…">
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h11v15l-5.5-3.7-5.5 3.7v-15Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
                     </button>
                   </form>

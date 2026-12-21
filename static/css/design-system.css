@@ -122,6 +122,19 @@
   --z-sidebar-drawer: 80;
   --z-sidebar-backdrop: 70;
   --overlay-backdrop: rgba(13, 20, 34, 0.62);
+  --match-toolbar-height: 3.5rem;
+  --match-score-control-height: 2.5rem;
+  --match-score-size: 3.5rem;
+  --z-match-filter-drawer: 1200;
+  --avatar-tone-success-bg: var(--success-bg);
+  --avatar-tone-success-text: var(--success-text);
+  --avatar-tone-attention-bg: var(--attention-bg);
+  --avatar-tone-attention-text: var(--attention-text);
+  --avatar-tone-info-bg: var(--info-bg);
+  --avatar-tone-info-text: var(--info-text);
+  --avatar-tone-brand-bg: var(--brand-soft);
+  --avatar-tone-brand-text: var(--brand-text);
+
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 12px 28px rgba(0, 0, 0, 0.2);
   --shadow-card-hover: 0 2px 4px rgba(0, 0, 0, 0.3), 0 18px 36px rgba(0, 0, 0, 0.24);

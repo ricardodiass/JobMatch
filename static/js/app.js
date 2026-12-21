@@ -131,7 +131,7 @@
 
   // Command palette: navigation and the existing local vacancy filter.
   const matchSearch = $("[data-match-search-filter]");
-  const topbarMatchSearch = $("[data-match-search]");
+  const topbarMatchSearch = $('input[data-match-search]');
   const commandRoot = $("[data-command-palette]");
   const commandInput = $("[data-command-input]");
   const commandOpenButtons = $$("[data-command-open]");
@@ -252,7 +252,10 @@
       return;
     }
     if (event.key === "Escape") {
-      if (commandRoot && !commandRoot.hidden) {
+      if (moreMatchFilters?.open) {
+        event.preventDefault();
+        closeMatchFilterDrawer(true);
+      } else if (commandRoot && !commandRoot.hidden) {
         event.preventDefault();
         closeCommandPalette(true);
       } else {
@@ -278,9 +281,107 @@
   const activeFilterChips = $("[data-active-match-chips]");
   const resetAllMatchFilters = $("[data-reset-all-match-filters]");
   const moreMatchFilters = $("[data-more-match-filters]");
+  const matchFilterDrawerCloseButtons = $("[data-match-filter-drawer-close]");
   const moreFilterCount = $("[data-more-filter-count]");
   const filterResultCount = $("[data-match-filter-result-count]");
   let activeMatchFilter = "all";
+  let filterDrawerReturnFocus = null;
+
+  function hydrateCompanyAvatars(container = document) {
+    container.querySelectorAll("[data-company-name]").forEach(avatar => {
+      const name = String(avatar.dataset.companyName || "").trim();
+      if (!name) return;
+      const words = name.split(/\s+/).filter(Boolean);
+      const initials = words.length > 1
+        ? (words[0][0] + words[1][0]).toUpperCase()
+        : name.slice(0, 2).toUpperCase();
+      let hash = 0;
+      for (let index = 0; index < name.length; index += 1) {
+        hash = (hash * 31 + name.charCodeAt(index)) >>> 0;
+      }
+      avatar.textContent = initials;
+      avatar.setAttribute("data-avatar-tone", String(hash % 5));
+    });
+  }
+
+  function hydratePostingFreshness(container = document) {
+    const now = Date.now();
+    const freshWindow = 48 * 60 * 60 * 1000;
+    container.querySelectorAll("[data-posting-freshness]").forEach(badge => {
+      const publishedAt = Date.parse(badge.dataset.postingFreshness || "");
+      const isFresh = Number.isFinite(publishedAt) &&
+        publishedAt <= now &&
+        (now - publishedAt) < freshWindow;
+      if (badge.hasAttribute("data-freshness-new-only")) {
+        badge.hidden = !isFresh;
+        if (isFresh) badge.textContent = "Nova";
+      } else if (isFresh) {
+        badge.textContent = "Nova";
+        badge.dataset.freshnessState = "new";
+      } else {
+        badge.textContent = badge.dataset.freshnessFallback || "";
+        badge.dataset.freshnessState = "known";
+      }
+    });
+  }
+
+  function setMatchListLoading(loading) {
+    const skeleton = $("[data-match-list-skeleton]");
+    const list = $("[data-match-list]");
+    if (skeleton) skeleton.hidden = !loading;
+    if (list) {
+      if (loading) list.setAttribute("aria-busy", "true");
+      else list.removeAttribute("aria-busy");
+    }
+  }
+
+  function closeMatchFilterDrawer(restoreFocus = true) {
+    if (!moreMatchFilters?.open) return;
+    moreMatchFilters.open = false;
+    document.body.classList.remove("match-filter-drawer-open");
+    if (restoreFocus && filterDrawerReturnFocus instanceof HTMLElement) {
+      filterDrawerReturnFocus.focus({ preventScroll: true });
+    }
+  }
+
+  moreMatchFilters?.addEventListener("toggle", () => {
+    if (moreMatchFilters.open) {
+      filterDrawerReturnFocus = moreMatchFilters.querySelector("summary");
+      document.body.classList.add("match-filter-drawer-open");
+      window.requestAnimationFrame(() => matchFilterDrawerCloseButtons[0]?.focus({ preventScroll: true }));
+    } else {
+      document.body.classList.remove("match-filter-drawer-open");
+    }
+  });
+  matchFilterDrawerCloseButtons.forEach(button => {
+    button.addEventListener("click", () => closeMatchFilterDrawer(true));
+  });
+  moreMatchFilters?.addEventListener("click", event => {
+    if (event.target === moreMatchFilters) closeMatchFilterDrawer(true);
+  });
+  moreMatchFilters?.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeMatchFilterDrawer(true);
+      return;
+    }
+    if (event.key !== "Tab" || !moreMatchFilters.open) return;
+    const focusables = Array.from(moreMatchFilters.querySelectorAll(
+      '.match-filter-drawer-panel button:not([disabled]), .match-filter-drawer-panel input:not([disabled]), .match-filter-drawer-panel .ds-select-trigger'
+    )).filter(element => !element.hidden);
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  });
+
+  hydrateCompanyAvatars();
+  hydratePostingFreshness();
 
   function setMatchView(view) {
     if (!matchList || !["grid", "list"].includes(view)) return;
@@ -1208,6 +1309,8 @@
     };
     patchElementInPlace(currentMain, freshMain);
     window.JobMatchUI?.enhanceSelects(currentMain);
+    hydrateCompanyAvatars(currentMain);
+    hydratePostingFreshness(currentMain);
     if (parsed.title) document.title = parsed.title;
 
     if (options.historyMode === "push") {
@@ -1276,6 +1379,7 @@
     if (target.origin !== window.location.origin || target.pathname !== window.location.pathname) return;
     event.preventDefault();
     link.setAttribute("aria-busy", "true");
+    setMatchListLoading(true);
     try {
       const result = await fetchAndPatchPage(target.href, {
         historyMode: "push",
@@ -1286,15 +1390,19 @@
       announce(error instanceof Error ? error.message : "Não foi possível atualizar a ordenação.");
     } finally {
       link.removeAttribute("aria-busy");
+      setMatchListLoading(false);
     }
   });
 
   window.addEventListener("popstate", async () => {
+    setMatchListLoading(true);
     try {
       const result = await fetchAndPatchPage(window.location.href, { historyMode: "none" });
       if (result.navigate) window.location.assign(result.navigate);
     } catch {
       window.location.reload();
+    } finally {
+      setMatchListLoading(false);
     }
   });
 
