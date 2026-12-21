@@ -5552,3 +5552,84 @@ body.confirm-dialog-open { overflow: hidden; }
   .application-dropzone,
   .application-kanban-card { transition: none; }
 }
+
+
+/* Keep expanded profile evidence inside its own feedback card. */
+.profile-report-grid,
+.profile-feedback-card,
+.profile-feedback-heading,
+.profile-feedback-skill-group,
+.profile-feedback-tags,
+.profile-feedback-more,
+.profile-feedback-tags-more {
+  min-width: 0;
+  max-width: 100%;
+}
+.profile-feedback-tags > span,
+.profile-feedback-tags-more > span {
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.profile-feedback-more {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+.profile-feedback-more > .profile-feedback-tags-more {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-basis: auto;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding-top: 7px;
+}
+.topbar-search {
+  flex: 0 1 440px;
+}
+.topbar-search-submit {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-secondary);
+  background: var(--surface-hover);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.topbar-search-submit:hover {
+  border-color: var(--border-hover);
+  color: var(--text-primary);
+  background: var(--accent-soft);
+}
+.topbar-search-submit svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.match-global-search-clear {
+  display: inline-flex;
+  margin-top: 7px;
+  color: var(--accent-indigo);
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.match-global-search-clear:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+@media (max-width: 820px) {
+  .topbar-search {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}

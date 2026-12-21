@@ -10,7 +10,7 @@ import httpx
 import yaml
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
-from sqlalchemy import and_, case, func, or_, select
+from sqlalchemy import String, and_, case, cast, func, or_, select
 from sqlalchemy.orm import Session
 from starlette.templating import Jinja2Templates
 
@@ -1094,6 +1094,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     """Show stored job matches and the current collection readiness state."""
     live_context = _dashboard_live_context(db)
     profile = live_context["profile"]
+    dashboard_search_query = " ".join(request.query_params.get("q", "").split())[:120]
     matching_recalculated_count = 0
     profile_path = settings.storage_dir / "profile.yaml"
     if (
@@ -1198,6 +1199,32 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
                     JobPosting.last_seen_at >= search_run.started_at,
                     JobPosting.last_seen_at <= search_run.finished_at,
                 )
+
+        if dashboard_search_query:
+            search_fields = (
+                JobPosting.title,
+                JobPosting.company_name,
+                JobPosting.description,
+                JobPosting.location_label,
+                cast(JobPosting.locations, String),
+                cast(JobPosting.technologies, String),
+                cast(JobPosting.activities, String),
+                cast(JobPosting.education_requirements, String),
+                cast(JobMatchResult.requirements_met, String),
+                cast(JobMatchResult.requirements_missing, String),
+                JobSource.name,
+            )
+            for term in dashboard_search_query.split()[:10]:
+                escaped_term = (
+                    term.replace("\\", "\\\\")
+                    .replace("%", "\\%")
+                    .replace("_", "\\_")
+                )
+                pattern = f"%{escaped_term}%"
+                match_query = match_query.where(
+                    or_(*(field.ilike(pattern, escape="\\") for field in search_fields))
+                )
+
         dashboard_sort = request.query_params.get("sort", "score")
         if dashboard_sort not in {"recent", "score", "published"}:
             dashboard_sort = "score"
@@ -1295,6 +1322,7 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
                 if profile is not None and profile.review_status == "approved"
                 else "score"
             ),
+            "dashboard_search_query": dashboard_search_query,
             "matching_recalculated_count": matching_recalculated_count,
             "live_updated_at": datetime.now(UTC),
             "latest_run": latest_run,

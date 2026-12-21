@@ -57,15 +57,15 @@
     {% if feedback.resume.skills %}
       <div class="profile-feedback-tags" aria-label="Competências identificadas no currículo">
         {% for skill in feedback.resume.skills[:8] %}<span>{{ skill }}</span>{% endfor %}
-        {% if feedback.resume.skills|length > 8 %}
-          <details class="profile-feedback-more">
-            <summary>Ver todas ({{ feedback.resume.skills|length }})</summary>
-            <div class="profile-feedback-tags-more">
-              {% for skill in feedback.resume.skills[8:] %}<span>{{ skill }}</span>{% endfor %}
-            </div>
-          </details>
-        {% endif %}
       </div>
+      {% if feedback.resume.skills|length > 8 %}
+        <details class="profile-feedback-more">
+          <summary>Ver todas ({{ feedback.resume.skills|length }})</summary>
+          <div class="profile-feedback-tags-more">
+            {% for skill in feedback.resume.skills[8:] %}<span>{{ skill }}</span>{% endfor %}
+          </div>
+        </details>
+      {% endif %}
     {% endif %}
   </article>
 
@@ -95,15 +95,15 @@
         <h3>Competências com evidência em projetos</h3>
         <div class="profile-feedback-tags">
           {% for skill in feedback.github.evidence_skills[:8] %}<span>{{ skill }}</span>{% endfor %}
-          {% if feedback.github.evidence_skills|length > 8 %}
-            <details class="profile-feedback-more">
-              <summary>Ver todas ({{ feedback.github.evidence_skills|length }})</summary>
-              <div class="profile-feedback-tags-more">
-                {% for skill in feedback.github.evidence_skills[8:] %}<span>{{ skill }}</span>{% endfor %}
-              </div>
-            </details>
-          {% endif %}
         </div>
+        {% if feedback.github.evidence_skills|length > 8 %}
+          <details class="profile-feedback-more">
+            <summary>Ver todas ({{ feedback.github.evidence_skills|length }})</summary>
+            <div class="profile-feedback-tags-more">
+              {% for skill in feedback.github.evidence_skills[8:] %}<span>{{ skill }}</span>{% endfor %}
+            </div>
+          </details>
+        {% endif %}
       </div>
     {% endif %}
     {% if feedback.github.topics %}
@@ -111,15 +111,15 @@
         <h3>Tópicos dos repositórios</h3>
         <div class="profile-feedback-tags profile-github-topics">
           {% for item in feedback.github.topics[:8] %}<span>{{ item.name }}</span>{% endfor %}
-          {% if feedback.github.topics|length > 8 %}
-            <details class="profile-feedback-more">
-              <summary>Ver todos ({{ feedback.github.topics|length }})</summary>
-              <div class="profile-feedback-tags-more">
-                {% for item in feedback.github.topics[8:] %}<span>{{ item.name }}</span>{% endfor %}
-              </div>
-            </details>
-          {% endif %}
         </div>
+        {% if feedback.github.topics|length > 8 %}
+          <details class="profile-feedback-more">
+            <summary>Ver todos ({{ feedback.github.topics|length }})</summary>
+            <div class="profile-feedback-tags-more">
+              {% for item in feedback.github.topics[8:] %}<span>{{ item.name }}</span>{% endfor %}
+            </div>
+          </details>
+        {% endif %}
       </div>
     {% endif %}
     {% if feedback.github.profile_url %}<a class="profile-report-external" href="{{ feedback.github.profile_url }}" target="_blank" rel="noopener noreferrer">Abrir perfil público do GitHub ↗</a>{% endif %}
