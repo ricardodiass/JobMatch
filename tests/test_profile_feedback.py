@@ -64,6 +64,12 @@ def test_profile_feedback_keeps_resume_and_github_skill_evidence_separate() -> N
     assert feedback["resume"]["skill_count"] == 2
     assert feedback["github"]["status"] == "good"
     assert feedback["github"]["evidence_skills"] == ["Kubernetes", "Python"]
+    assert any(
+        "2 competência(s) com evidência em projetos públicos" in item
+        for item in feedback["github"]["feedback"]
+    )
+    assert all("Kubernetes" not in item and "Python" not in item
+               for item in feedback["github"]["feedback"])
     assert [item["name"] for item in feedback["github"]["languages"]] == [
         "Python",
         "Shell",
