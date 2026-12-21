@@ -1,9 +1,11 @@
 """Compliant client for Huork's public Brazilian jobs JSON API."""
 
 import re
+from copy import deepcopy
 from collections.abc import Mapping
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from html.parser import HTMLParser
+from threading import Lock
 from typing import Any
 from urllib.parse import urlparse
 
@@ -26,6 +28,8 @@ _ALLOWED_LEVELS = {
     "senior": ("sênior", "senior", "sr."),
     "director": ("diretor", "diretora", "director", "head of"),
 }
+_PAGE_CACHE: dict[tuple[str, str, int], tuple[datetime, str | None, dict[str, Any]]] = {}
+_PAGE_CACHE_LOCK = Lock()
 _CONTRACT_TYPES = {
     "internship": ("estágio", "estagio", "aprendiz", "trainee", "intern"),
     "full-time": ("tempo integral", "full-time", "full time", "clt"),
@@ -227,6 +231,44 @@ def _validate_source(source: Mapping[str, Any]) -> None:
         raise HuorkAPIError("O endpoint aprovado no robots.txt não corresponde à API Huork.")
 
 
+def _cached_page(
+    cache_key: tuple[str, str, int],
+    *,
+    response: httpx.Response | None = None,
+    now: datetime,
+) -> dict[str, Any] | None:
+    with _PAGE_CACHE_LOCK:
+        cached = _PAGE_CACHE.get(cache_key)
+        if response is None:
+            if cached is None or cached[0] <= now:
+                return None
+            return deepcopy(cached[2])
+
+        if response.status_code == 304:
+            if cached is None:
+                raise HuorkAPIError("Huork respondeu 304 sem uma resposta armazenada.")
+            _PAGE_CACHE[cache_key] = (now + timedelta(hours=1), cached[1], cached[2])
+            return deepcopy(cached[2])
+
+        payload = _read_page(response)
+        etag = response.headers.get("ETag")
+        cache_seconds = 3600
+        cache_control = response.headers.get("Cache-Control", "")
+        for directive in cache_control.split(","):
+            name, separator, value = directive.strip().partition("=")
+            if separator and name.casefold() == "max-age":
+                try:
+                    cache_seconds = max(0, min(3600, int(value.strip().strip('"'))))
+                except ValueError:
+                    pass
+                break
+        if cache_seconds:
+            _PAGE_CACHE[cache_key] = (now + timedelta(seconds=cache_seconds), etag, payload)
+        else:
+            _PAGE_CACHE.pop(cache_key, None)
+        return deepcopy(payload)
+
+
 def _read_page(response: httpx.Response) -> dict[str, Any]:
     if response.history or 300 <= response.status_code < 400:
         raise HuorkAPIError("Huork redirecionou a API; a consulta foi interrompida.")
@@ -289,25 +331,43 @@ def fetch_huork_vacancies(
     total_pages = 1
     try:
         for page in range(1, max_pages + 1):
-            try:
-                response = api_client.get(
-                    HUORK_API_URL,
-                    params={
-                        "country": "BR",
-                        "limit": _PAGE_SIZE,
-                        "page": page,
-                        **({"q": request_tag} if request_tag else {}),
-                    },
-                    headers={
-                        "Accept": "application/json",
-                        "User-Agent": settings.user_agent,
-                    },
+            params = {
+                "country": "BR",
+                "limit": _PAGE_SIZE,
+                "page": page,
+                **({"q": request_tag} if request_tag else {}),
+            }
+            cache_key = (request_tag, str(params["country"]), page)
+            cached_payload = (
+                _cached_page(cache_key, now=current_time) if owns_client else None
+            )
+            if cached_payload is not None:
+                payload = cached_payload
+            else:
+                request_headers = {
+                    "Accept": "application/json",
+                    "User-Agent": settings.user_agent,
+                }
+                cached_entry = _PAGE_CACHE.get(cache_key) if owns_client else None
+                if cached_entry and cached_entry[1]:
+                    request_headers["If-None-Match"] = cached_entry[1]
+                try:
+                    response = api_client.get(
+                        HUORK_API_URL,
+                        params=params,
+                        headers=request_headers,
+                    )
+                except httpx.HTTPError as exc:
+                    raise HuorkAPIError(
+                        f"Falha de comunicação com Huork: {exc.__class__.__name__}."
+                    ) from exc
+                payload = (
+                    _cached_page(cache_key, response=response, now=current_time)
+                    if owns_client
+                    else _read_page(response)
                 )
-            except httpx.HTTPError as exc:
-                raise HuorkAPIError(
-                    f"Falha de comunicação com Huork: {exc.__class__.__name__}."
-                ) from exc
-            payload = _read_page(response)
+                if payload is None:
+                    raise HuorkAPIError("Não foi possível obter a página da API Huork.")
             total_pages = int(payload.get("pages") or 1)
             for item in payload["jobs"]:
                 if not isinstance(item, dict):
