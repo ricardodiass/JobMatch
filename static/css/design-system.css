@@ -25,7 +25,7 @@
   --brand-200: #d2ceff;
   --brand-300: #b3adff;
   --brand-400: #9188ff;
-  --brand-500: #7568f2;
+  --brand-500: #695be8;
   --brand-600: #5d50df;
   --brand-700: #4c3fc3;
   --brand-800: #3d3598;
@@ -59,7 +59,7 @@
   --border-subtle: var(--neutral-800);
   --border-strong: var(--neutral-700);
   --brand-primary: var(--brand-500);
-  --brand-hover: var(--brand-400);
+  --brand-hover: var(--brand-600);
   --brand-soft: #29264e;
   --brand-text: #c5c0ff;
   --focus-color: var(--brand-400);
