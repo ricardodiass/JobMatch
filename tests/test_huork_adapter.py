@@ -19,7 +19,7 @@ BASE_SOURCE = {
     "enabled": True,
     "compliance_status": "approved",
     "documentation_url": "https://www.huork.com/widgets/",
-    "terms_url": "https://www.huork.com/br/termos-servico/",
+    "terms_url": "https://www.huork.com/pt/page/termos/",
     "robots_url": "https://www.huork.com/robots.txt",
     "robots_target_url": HUORK_API_URL,
     "robots_check_status": "allowed",
@@ -108,12 +108,12 @@ def test_huork_skips_expired_jobs_and_marks_bounded_results_partial():
             headers={"content-type": "application/json"},
             json={
                 "jobs": [
-                    _job(id=page, url=f"https://www.huork.com/br/job/{page}-python/"),
+                    _job(id=page, url=f"https://www.huork.com/br/job/{page}/python/"),
                     _job(
                         id=page + 100,
                         title="Expired Developer",
                         expires_at="2026-12-20T00:00:00Z",
-                        url=f"https://www.huork.com/br/job/{page + 100}-expired/",
+                        url=f"https://www.huork.com/br/job/{page + 100}/expired/",
                     ),
                 ],
                 "pages": 5,
