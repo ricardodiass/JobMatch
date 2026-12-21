@@ -723,7 +723,7 @@
                 {% if item.application %}
                   <a class="button-quiet match-secondary-action" href="/applications">Acompanhar · {{ application_statuses[item.application.status] }}</a>
                 {% else %}
-                  <form class="match-save-form" action="/applications/{{ item.posting.id }}/save" method="post" data-loading-form>
+                  <form class="match-save-form" action="/applications/{{ item.posting.id }}/save" method="post" data-loading-form data-ajax-form>
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <button class="button-quiet match-save-button" type="submit" aria-label="Salvar na minha jornada" title="Salvar na minha jornada" data-loading-label="Salvando…">
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h11v15l-5.5-3.7-5.5 3.7v-15Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
