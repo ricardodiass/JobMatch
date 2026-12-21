@@ -94,3 +94,60 @@ sources:
       - The dashboard stores a short description excerpt and links to the original posting; it does not fetch job pages.
       - The exact RSS endpoint must pass the local robots.txt and Terms of Use review before collection is enabled.
 
+  huork:
+    name: Huork
+    access_method: api
+    base_url: https://www.huork.com
+    documentation_url: https://www.huork.com/widgets/
+    terms_url: https://www.huork.com/br/termos-servico/
+    robots_url: https://www.huork.com/robots.txt
+    robots_target_url: https://www.huork.com/api/jobs/
+    risk_level: medium
+    compliance_status: pending_robots_review
+    enabled: false
+    attribution_text: Huork
+    notes:
+      - API JSON pública oficial sem chave; consulta somente GET /api/jobs/ com country=BR e até 50 registros por página.
+      - O endpoint informa cache de até uma hora; o adaptador limita cada busca a três páginas e respeita a atribuição e a URL original.
+      - O adaptador não consulta páginas de anúncios, não usa sessão, não coleta contatos nem dados de candidatos.
+      - A coleta permanece desativada até a revisão local do endpoint exato em robots.txt e dos Termos de Serviço.
+
+  himalayas:
+    name: Himalayas
+    access_method: api
+    base_url: https://himalayas.app
+    documentation_url: https://himalayas.app/api
+    terms_url: https://himalayas.app/terms
+    robots_url: https://himalayas.app/robots.txt
+    robots_target_url: https://himalayas.app/jobs/api/search
+    risk_level: medium
+    compliance_status: pending_robots_review
+    enabled: false
+    attribution_text: Himalayas
+    notes:
+      - API JSON pública de vagas remotas; não exige chave, e o adaptador consulta a busca por país BR e no máximo três páginas manuais.
+      - O link applicationLink fornecido pela API é preservado sem alterações no botão de candidatura; o link guid é mantido como anúncio original e fonte.
+      - Os Termos da API permitem exibir vagas somente em site ou aplicativo operado pelo integrador, exigem atribuição, proíbem repasse a outros agregadores e exigem retirar vagas expiradas.
+      - O JobMatch usa a integração apenas no painel pessoal local; não publicar nem redistribuir os dados como outro quadro de vagas.
+      - Pesquisa automática desativada para esta fonte; a aprovação da busca manual não autoriza polling periódico.
+      - A coleta permanece desativada até a revisão local do endpoint exato em robots.txt e dos Termos da API.
+
+  arbeitnow:
+    name: Arbeitnow
+    access_method: api
+    base_url: https://www.arbeitnow.com
+    documentation_url: https://www.arbeitnow.com/blog/job-board-api
+    terms_url: https://www.arbeitnow.com/terms
+    robots_url: https://www.arbeitnow.com/robots.txt
+    robots_target_url: https://www.arbeitnow.com/api/job-board-api
+    risk_level: medium
+    compliance_status: pending_robots_review
+    enabled: false
+    attribution_text: Arbeitnow
+    notes:
+      - API JSON pública sem chave; retorna até 300 vagas por página e atualiza os registros aproximadamente a cada hora.
+      - A fonte contém principalmente vagas europeias; o adaptador limita as buscas manuais a três páginas e preserva link e crédito da publicação original.
+      - Os Termos da API exigem um link de retorno para Arbeitnow e reservam o uso comercial a acordo específico; esta integração destina-se somente ao uso pessoal não comercial no painel local.
+      - Não publicar nem revender os dados, nem transformar esta integração em quadro público/comercial sem autorização expressa.
+      - Pesquisa automática desativada para esta fonte.
+      - A coleta permanece desativada até a revisão local do endpoint exato em robots.txt e dos Termos de Uso.
