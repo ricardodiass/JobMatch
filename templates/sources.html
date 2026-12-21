@@ -57,14 +57,22 @@
 
 <details class="notice info source-warning">
   <summary><strong>Sobre a revisão de conformidade</strong><span class="notice-toggle">Ver detalhes</span></summary>
-  <p>A verificação automática consulta o robots.txt para o endpoint configurado. Ela não substitui a leitura da documentação, dos Termos de Uso, das regras de atribuição, dos limites e das condições comerciais. Em caso de dúvida, mantenha a fonte desativada.</p>
+  <p><strong>O robots.txt é apenas uma verificação técnica.</strong> Antes de habilitar, confira também a documentação, os Termos de Uso, a atribuição, os limites e as condições comerciais. Em caso de dúvida, mantenha a fonte desativada.</p>
 </details>
 
-<section class="source-overview" aria-label="Resumo do catálogo">
-  <div><strong>{{ sources|length }}</strong><span>no catálogo</span></div>
-  <div><strong>{{ summary.enabled }}</strong><span>habilitadas</span></div>
-  <div><strong>{{ summary.pending }}</strong><span>pendentes</span></div>
-  <div><strong>{{ summary.blocked }}</strong><span>bloqueadas</span></div>
+<section class="source-overview" role="group" aria-label="Filtrar fontes por situação">
+  <button class="source-overview-tab is-active" type="button" data-source-status-tab="all" aria-pressed="true">
+    <strong>{{ sources|length }}</strong><span>Todas as fontes</span>
+  </button>
+  <button class="source-overview-tab" type="button" data-source-status-tab="enabled" aria-pressed="false">
+    <strong>{{ summary.enabled }}</strong><span>Habilitadas</span>
+  </button>
+  <button class="source-overview-tab" type="button" data-source-status-tab="pending" aria-pressed="false">
+    <strong>{{ summary.pending }}</strong><span>Pendentes</span>
+  </button>
+  <button class="source-overview-tab" type="button" data-source-status-tab="blocked" aria-pressed="false">
+    <strong>{{ summary.blocked }}</strong><span>Bloqueadas</span>
+  </button>
 </section>
 
 <section class="sources-directory">
@@ -74,14 +82,11 @@
     <span class="directory-total">{{ sources|length }} <small>CATÁLOGO</small></span>
   </div>
 
-  <div class="source-filters" aria-label="Filtros de fontes">
-    <label for="source-status-filter">Situação
-      <select id="source-status-filter" data-source-status-filter><option value="all">Todas</option><option value="pending">Pendentes</option><option value="enabled">Habilitadas</option><option value="blocked">Bloqueadas</option></select>
-    </label>
-    <label for="source-risk-filter">Risco
+  <div class="source-filters" aria-label="Refinar fontes">
+    <label for="source-risk-filter">Nível de risco
       <select id="source-risk-filter" data-source-risk-filter><option value="all">Todos os níveis</option><option value="low">Baixo</option><option value="medium">Moderado</option><option value="high">Alto</option></select>
     </label>
-    <span class="filter-result" data-source-count aria-live="polite">{{ sources|length }} fontes</span>
+    <span class="filter-result" data-source-count role="status" aria-live="polite">{{ sources|length }} fontes exibidas</span>
   </div>
 
   {% if sources %}
@@ -89,9 +94,14 @@
       {% for source in sources %}
         {% set card_status = 'enabled' if source.enabled and source.compliance_status == 'approved' else 'blocked' if source.compliance_status == 'blocked_by_robots' else 'pending' %}
         <details class="source-card" data-source-card data-source-status="{{ card_status }}" data-source-risk="{{ source.risk_level }}">
+          {% set stats = source_stats.get(source.id, {}) %}
           <summary class="source-summary">
             <span class="source-ordinal">{{ "%02d"|format(loop.index) }}</span>
             <span class="source-identity"><strong>{{ source.name }}</strong><small>{% if source.name == 'CIEE' %}VITRINE PÚBLICA · API INSTITUCIONAL NÃO CONFIGURADA{% else %}{{ source.access_method|upper }} · {% if source.risk_level == 'low' %}RISCO BAIXO{% elif source.risk_level == 'high' %}RISCO ALTO{% else %}RISCO MODERADO{% endif %}{% endif %}</small></span>
+            <span class="source-summary-metrics" aria-label="{{ stats.get('posting_count', 0) }} vagas no catálogo. {% if stats.get('last_collection_at') %}Última coleta em {{ stats.get('last_collection_at').strftime('%d/%m/%Y às %H:%M') }} UTC.{% else %}Nenhuma coleta registrada.{% endif %}">
+              <span><strong>{{ stats.get('posting_count', 0) }}</strong><small>vagas no catálogo</small></span>
+              <span><small>Última coleta</small><strong>{% if stats.get('last_collection_at') %}{{ stats.get('last_collection_at').strftime('%d/%m/%Y') }}{% else %}Sem registro{% endif %}</strong></span>
+            </span>
             {% if source.name == 'CIEE' and not source.robots_target_url %}<span class="source-state source-state-pending"><span aria-hidden="true">↗</span> VITRINE EXTERNA</span>
             {% elif source.enabled and source.compliance_status == 'approved' %}<span class="source-state source-state-ok"><span aria-hidden="true">✓</span> HABILITADA</span>
             {% elif source.compliance_status == 'blocked_by_robots' %}<span class="source-state source-state-stop"><span aria-hidden="true">⊘</span> BLOQUEADA</span>
