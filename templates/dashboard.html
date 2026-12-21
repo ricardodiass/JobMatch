@@ -462,56 +462,94 @@
         </div>
       </section>
     {% endif %}
-    <div class="match-toolbar">
-      <div class="match-filters" role="group" aria-label="Filtrar por compatibilidade">
-        <button type="button" class="filter-pill is-active" data-match-filter="all" aria-pressed="true">Todos <span>{{ match_rows|length }}</span></button>
-        <button type="button" class="filter-pill" data-match-filter="excellent" aria-pressed="false">85%+ <span>{{ score_summary.excellent }}</span></button>
-        <button type="button" class="filter-pill" data-match-filter="good" aria-pressed="false">65–84% <span>{{ score_summary.good }}</span></button>
-        <button type="button" class="filter-pill" data-match-filter="regular" aria-pressed="false">Abaixo de 65% <span>{{ score_summary.regular }}</span></button>
+    <section class="match-filter-panel" aria-label="Filtros das oportunidades">
+      <div class="match-toolbar">
+        <div class="match-filters" role="group" aria-label="Filtrar por compatibilidade">
+          <button type="button" class="filter-pill is-active" data-match-filter="all" aria-pressed="true">Todas <span>{{ dashboard_total }}</span></button>
+          <button type="button" class="filter-pill" data-match-filter="excellent" aria-pressed="false">85%+ <span>{{ score_summary.excellent }}</span></button>
+          <button type="button" class="filter-pill" data-match-filter="good" aria-pressed="false">65–84% <span>{{ score_summary.good }}</span></button>
+          <button type="button" class="filter-pill" data-match-filter="regular" aria-pressed="false">Abaixo de 65% <span>{{ score_summary.regular }}</span></button>
+        </div>
       </div>
-    </div>
 
-    <div class="match-advanced-filters" role="group" aria-label="Filtros adicionais de oportunidades">
-      <label for="match-level-filter">Nível
-        <select id="match-level-filter" data-match-job-level-filter>
-          <option value="">Todos os níveis</option>
-          <option value="internship">Estágio / trainee</option>
-          <option value="junior">Júnior / entry-level</option>
-          <option value="midweight">Pleno</option>
-          <option value="senior">Sênior</option>
-          <option value="director">Direção</option>
-        </select>
-      </label>
-      <label for="match-mode-filter">Modalidade
-        <select id="match-mode-filter" data-match-mode-filter>
-          <option value="">Todas</option>
-          <option value="remote">Remoto</option>
-          <option value="hybrid">Híbrido</option>
-          <option value="onsite">Presencial</option>
-        </select>
-      </label>
-      <label for="match-city-filter">Cidade ou região
-        <input id="match-city-filter" type="search" data-match-city-filter placeholder="Ex.: Brasília, DF">
-      </label>
-      <label for="match-currency-filter">Moeda do salário
-        <select id="match-currency-filter" data-match-currency-filter>
-          <option value="BRL">BRL · Real</option>
-          <option value="USD">USD · Dólar</option>
-          <option value="EUR">EUR · Euro</option>
-          <option value="GBP">GBP · Libra</option>
-          <option value="CAD">CAD · Dólar canadense</option>
-          <option value="AUD">AUD · Dólar australiano</option>
-        </select>
-      </label>
-      <label for="match-salary-min-filter">Salário mínimo
-        <input id="match-salary-min-filter" type="number" min="0" step="100" data-match-salary-min-filter placeholder="Ex.: 3000">
-      </label>
-      <label for="match-salary-max-filter">Salário máximo
-        <input id="match-salary-max-filter" type="number" min="0" step="100" data-match-salary-max-filter placeholder="Ex.: 6000">
-      </label>
-      <button class="button-quiet match-filter-reset" type="button" data-reset-all-match-filters>Limpar filtros</button>
-    </div>
-    <p class="match-filter-hint" data-match-filter-feedback aria-live="polite">A faixa salarial compara apenas anúncios com salário informado na moeda selecionada.</p>
+      <div class="match-primary-filters">
+        <label class="match-search-field" for="match-search-filter">
+          <span>Buscar nesta página</span>
+          <input
+            id="match-search-filter"
+            type="search"
+            data-match-search-filter
+            placeholder="Cargo, empresa ou tecnologia"
+            aria-describedby="match-search-help"
+            autocomplete="off"
+          >
+          <small id="match-search-help">Pesquisa entre as {{ match_rows|length }} oportunidades desta página.</small>
+        </label>
+
+        <label class="match-primary-select" for="match-mode-filter">
+          <span>Modalidade</span>
+          <select id="match-mode-filter" data-match-mode-filter>
+            <option value="">Todas</option>
+            <option value="remote">Remoto</option>
+            <option value="hybrid">Híbrido</option>
+            <option value="onsite">Presencial</option>
+          </select>
+        </label>
+
+        <label class="match-primary-select" for="match-level-filter">
+          <span>Nível</span>
+          <select id="match-level-filter" data-match-job-level-filter>
+            <option value="">Todos os níveis</option>
+            <option value="internship">Estágio / trainee</option>
+            <option value="junior">Júnior / entry-level</option>
+            <option value="midweight">Pleno</option>
+            <option value="senior">Sênior</option>
+            <option value="director">Direção</option>
+          </select>
+        </label>
+
+        <details class="match-more-filters" data-more-match-filters>
+          <summary>
+            <span class="match-more-icon" aria-hidden="true">⌄</span>
+            <span>Mais filtros</span>
+            <span class="match-more-count" data-more-filter-count hidden>0</span>
+          </summary>
+          <div class="match-advanced-filters" role="group" aria-label="Filtros adicionais de oportunidades">
+            <label for="match-city-filter">Cidade ou região
+              <input id="match-city-filter" type="search" data-match-city-filter placeholder="Ex.: Brasília, DF">
+            </label>
+            <label for="match-currency-filter">Moeda do salário
+              <select id="match-currency-filter" data-match-currency-filter>
+                <option value="BRL">BRL · Real</option>
+                <option value="USD">USD · Dólar</option>
+                <option value="EUR">EUR · Euro</option>
+                <option value="GBP">GBP · Libra</option>
+                <option value="CAD">CAD · Dólar canadense</option>
+                <option value="AUD">AUD · Dólar australiano</option>
+              </select>
+            </label>
+            <label for="match-salary-min-filter">Salário mínimo
+              <input id="match-salary-min-filter" type="number" min="0" step="100" data-match-salary-min-filter placeholder="Ex.: 3000">
+            </label>
+            <label for="match-salary-max-filter">Salário máximo
+              <input id="match-salary-max-filter" type="number" min="0" step="100" data-match-salary-max-filter placeholder="Ex.: 6000">
+            </label>
+          </div>
+        </details>
+
+        <button class="match-filter-clear" type="button" data-reset-all-match-filters disabled>
+          Limpar tudo
+        </button>
+      </div>
+
+      <div class="match-active-filters" data-active-match-filters hidden aria-live="polite">
+        <span class="match-active-label">Filtros ativos</span>
+        <div class="match-active-chips" data-active-match-chips></div>
+      </div>
+      <p class="match-filter-hint" data-match-filter-feedback aria-live="polite">
+        A faixa salarial compara apenas anúncios com salário informado na moeda selecionada.
+      </p>
+    </section>
 
     <div class="match-results-toolbar">
       <div class="match-results-summary">
@@ -734,13 +772,40 @@
       {% endfor %}
     </div>
     {% if dashboard_pages > 1 %}
-      <nav class="pagination" aria-label="Paginação de oportunidades">
-        {% if dashboard_page > 1 %}<a class="button-secondary" href="/dashboard?page={{ dashboard_page - 1 }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}">Anterior</a>{% endif %}
-        <span>Página {{ dashboard_page }} de {{ dashboard_pages }}</span>
-        {% if dashboard_page < dashboard_pages %}<a class="button-secondary" href="/dashboard?page={{ dashboard_page + 1 }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}">Próxima</a>{% endif %}
+      {% set page_start = [1, dashboard_page - 2]|max %}
+      {% set page_end = [dashboard_pages, dashboard_page + 2]|min %}
+      <nav class="pagination pagination-numbered" aria-label="Paginação de oportunidades">
+        {% if dashboard_page > 1 %}
+          <a class="button-secondary pagination-previous" href="/dashboard?page={{ dashboard_page - 1 }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}">← Anterior</a>
+        {% else %}
+          <span class="button-secondary pagination-disabled" aria-disabled="true">← Anterior</span>
+        {% endif %}
+
+        <div class="pagination-pages" aria-label="Escolher página">
+          {% if page_start > 1 %}
+            <a href="/dashboard?page=1&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}" aria-label="Página 1">1</a>
+            {% if page_start > 2 %}<span class="pagination-ellipsis" aria-hidden="true">…</span>{% endif %}
+          {% endif %}
+          {% for page_number in range(page_start, page_end + 1) %}
+            {% if page_number == dashboard_page %}
+              <span class="is-current" aria-current="page" aria-label="Página {{ page_number }}, atual">{{ page_number }}</span>
+            {% else %}
+              <a href="/dashboard?page={{ page_number }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}" aria-label="Página {{ page_number }}">{{ page_number }}</a>
+            {% endif %}
+          {% endfor %}
+          {% if page_end < dashboard_pages %}
+            {% if page_end < dashboard_pages - 1 %}<span class="pagination-ellipsis" aria-hidden="true">…</span>{% endif %}
+            <a href="/dashboard?page={{ dashboard_pages }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}" aria-label="Página {{ dashboard_pages }}">{{ dashboard_pages }}</a>
+          {% endif %}
+        </div>
+
+        {% if dashboard_page < dashboard_pages %}
+          <a class="button-secondary pagination-next" href="/dashboard?page={{ dashboard_page + 1 }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}">Próxima →</a>
+        {% else %}
+          <span class="button-secondary pagination-disabled" aria-disabled="true">Próxima →</span>
+        {% endif %}
       </nav>
     {% endif %}
-    <div class="match-load-more-wrap"><button type="button" class="button-secondary" data-match-load-more hidden>Ver mais vagas</button><span class="match-load-more-count" data-match-load-more-count aria-live="polite"></span></div>
     <div class="filter-empty" data-match-empty hidden>
       <span aria-hidden="true">⌕</span><strong>Nenhum resultado com esses filtros.</strong><p>Tente outra palavra ou selecione uma faixa de compatibilidade diferente.</p>
       <button type="button" class="button-secondary" data-reset-match-filters>Limpar filtros</button>
