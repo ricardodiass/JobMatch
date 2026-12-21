@@ -78,7 +78,7 @@ def test_arbeitnow_fetches_and_normalizes_public_jobs():
     assert vacancy["location_label"] == "Germany"
     assert vacancy["level"] == "senior"
     assert {"FastAPI", "Linux", "PostgreSQL", "Python"} <= set(vacancy["technologies"])
-    assert vacancy["published_at"] == "2026-12-20T10:13:20+00:00"
+    assert vacancy["published_at"] == "2026-12-17T09:33:20+00:00"
     assert vacancy["availability_status"] == "unknown"
 
 
