@@ -4985,3 +4985,18 @@ body.confirm-dialog-open { overflow: hidden; }
   .profile-feedback-more *,
   .applications-kanban-preview * { scroll-behavior: auto; transition: none; }
 }
+
+
+.profile-approved-badge > span:first-child { font-size: 12px; }
+.profile-approved-badge > span:nth-child(2) { font-size: 11px; }
+.profile-approved-badge small {
+  padding-left: 7px;
+  border-left: 1px solid currentColor;
+  font-size: 9px;
+  font-weight: 650;
+  opacity: .82;
+}
+@media (max-width: 640px) {
+  .profile-approved-badge { flex-wrap: wrap; gap: 5px; white-space: normal; }
+  .profile-approved-badge small { padding-left: 0; border-left: 0; }
+}
