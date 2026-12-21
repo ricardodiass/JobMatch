@@ -41,19 +41,29 @@
       <small>Na vaga escolhida, selecione “Salvar na minha jornada”.</small>
     </div>
 
-    <div class="applications-empty-steps" aria-label="Como começar a acompanhar suas candidaturas">
-      <article>
-        <span>01</span>
-        <div><strong>Encontre uma vaga</strong><small>Compare requisitos e compatibilidade.</small></div>
-      </article>
-      <article>
-        <span>02</span>
-        <div><strong>Salve na sua jornada</strong><small>Guarde o anúncio para consultar depois.</small></div>
-      </article>
-      <article>
-        <span>03</span>
-        <div><strong>Acompanhe as etapas</strong><small>Registre status, datas e anotações.</small></div>
-      </article>
+    <div class="applications-preview-wrap">
+      <div class="applications-preview-heading">
+        <strong>Prévia do fluxo de acompanhamento</strong>
+        <span>Exemplo ilustrativo · nenhum processo cadastrado</span>
+      </div>
+      <div class="applications-kanban-preview" aria-hidden="true">
+        <div class="application-preview-column">
+          <span>Salva</span>
+          <article><i></i><strong>Vaga selecionada</strong><small>Prioridade normal</small></article>
+        </div>
+        <div class="application-preview-column">
+          <span>Candidatado</span>
+          <article><i></i><strong>Candidatura enviada</strong><small>Aguardando retorno</small></article>
+        </div>
+        <div class="application-preview-column">
+          <span>Entrevista</span>
+          <article><i></i><strong>Conversa agendada</strong><small>Próxima etapa</small></article>
+        </div>
+        <div class="application-preview-column">
+          <span>Oferta</span>
+          <article><i></i><strong>Oferta recebida</strong><small>Etapa final</small></article>
+        </div>
+      </div>
     </div>
   </section>
 {% else %}

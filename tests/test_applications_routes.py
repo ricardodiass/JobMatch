@@ -90,9 +90,14 @@ def test_application_routes_save_and_update_private_pipeline() -> None:
     assert initial.status_code == 200
     assert 'class="applications-empty-state"' in initial.text
     assert "Sua próxima candidatura começa com uma vaga salva" in initial.text
-    assert "Encontre uma vaga" in initial.text
-    assert "Salve na sua jornada" in initial.text
-    assert "Acompanhe as etapas" in initial.text
+    assert "Prévia do fluxo de acompanhamento" in initial.text
+    assert "Exemplo ilustrativo · nenhum processo cadastrado" in initial.text
+    assert 'class="applications-kanban-preview"' in initial.text
+    assert "Salva" in initial.text
+    assert "Candidatado" in initial.text
+    assert "Entrevista" in initial.text
+    assert "Oferta" in initial.text
+    assert 'class="applications-empty-steps"' not in initial.text
     assert 'class="empty-match-state"' not in initial.text
     assert saved.status_code == 200
     assert "Oportunidade adicionada à sua jornada." in saved.text
