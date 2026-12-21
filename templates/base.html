@@ -21,9 +21,9 @@
       document.querySelector('meta[name="theme-color"]')?.setAttribute("content", themeColor);
     })();
   </script>
-  <link rel="stylesheet" href="{{ url_for('static', path='/css/styles.css') }}?v=application-kanban-1">
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/styles.css') }}?v=global-search-layout-1">
   <link rel="stylesheet" href="{{ url_for('static', path='/css/design-system.css') }}?v=foundation-1">
-  <script src="{{ url_for('static', path='/js/app.js') }}?v=application-kanban-1" defer></script>
+  <script src="{{ url_for('static', path='/js/app.js') }}?v=global-search-layout-1" defer></script>
   <script src="{{ url_for('static', path='/js/design-system.js') }}?v=foundation-1" defer></script>
 </head>
 <body>
@@ -95,11 +95,15 @@
         </div>
 
         {% if current_path == '/dashboard' %}
-        <label class="topbar-search" for="match-search">
+        <form class="topbar-search" role="search" aria-label="Buscar oportunidades" action="/dashboard#matches" method="get" data-global-search-form>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
-          <input id="match-search" type="search" placeholder="Buscar cargo, empresa ou tecnologia..." autocomplete="off" data-match-search>
+          <input id="match-search" type="search" name="q" minlength="2" maxlength="120" placeholder="Buscar cargo, empresa ou tecnologia..." autocomplete="off" value="{{ dashboard_search_query|default('') }}" data-match-search aria-label="Buscar em todas as oportunidades">
+          <input type="hidden" name="sort" value="{{ dashboard_sort|default('score') }}">
           <kbd><span>⌘</span> K</kbd>
-        </label>
+          <button class="topbar-search-submit" type="submit" aria-label="Pesquisar oportunidades" title="Pesquisar oportunidades">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+          </button>
+        </form>
         {% endif %}
 
         <div class="topbar-actions">

@@ -73,14 +73,14 @@
     if (event.key === "Escape") closeSidebar();
   });
 
-  // Command/Ctrl + K focuses the local search field (no external request).
+  // Command/Ctrl + K focuses the global search, with the page filter as fallback.
   const matchSearch = $("[data-match-search-filter]");
   const topbarMatchSearch = $("[data-match-search]");
   document.addEventListener("keydown", event => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-      if (matchSearch) {
+      const target = topbarMatchSearch || matchSearch;
+      if (target) {
         event.preventDefault();
-        const target = topbarMatchSearch || matchSearch;
         target.focus({ preventScroll: true });
         target.select();
       }
@@ -317,7 +317,6 @@
     if (matchCurrencyFilter) { matchCurrencyFilter.value = "BRL"; syncSelectUI(matchCurrencyFilter); }
     if (matchSalaryMinFilter) matchSalaryMinFilter.value = "";
     if (matchSalaryMaxFilter) matchSalaryMaxFilter.value = "";
-    if (topbarMatchSearch) topbarMatchSearch.value = "";
     activeMatchFilter = "all";
     matchFilters.forEach(filter => {
       const selected = filter.dataset.matchFilter === "all";
@@ -328,14 +327,7 @@
     applyMatchFilters();
   }
 
-  matchSearch?.addEventListener("input", () => {
-    if (topbarMatchSearch) topbarMatchSearch.value = matchSearch.value;
-    applyMatchFilters();
-  });
-  topbarMatchSearch?.addEventListener("input", () => {
-    if (matchSearch) matchSearch.value = topbarMatchSearch.value;
-    applyMatchFilters();
-  });
+  matchSearch?.addEventListener("input", applyMatchFilters);
   matchFilters.forEach(button => button.addEventListener("click", () => {
     activeMatchFilter = button.dataset.matchFilter || "all";
     matchFilters.forEach(filter => {
@@ -359,7 +351,6 @@
     switch (chip.dataset.removeMatchFilter) {
       case "search":
         if (matchSearch) matchSearch.value = "";
-        if (topbarMatchSearch) topbarMatchSearch.value = "";
         break;
       case "level":
         if (matchLevelFilter) { matchLevelFilter.value = ""; syncSelectUI(matchLevelFilter); }
