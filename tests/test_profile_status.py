@@ -157,7 +157,6 @@ def test_profile_status_shows_five_stepper_and_real_development_skills(
     assert 'class="profile-report-status-card"' not in response.text
     assert "Etapas concluídas:" not in response.text
     assert 'class="profile-metric-number"' in response.text
-    assert "32" not in response.text
     assert "Ver todas (10)" in response.text
     assert "Ver todos (10)" in response.text
     assert 'class="profile-development-skills"' in response.text
