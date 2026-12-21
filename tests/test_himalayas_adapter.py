@@ -35,7 +35,10 @@ def _job(**overrides):
     payload = {
         "title": "Remote Python Engineer",
         "guid": "https://himalayas.app/companies/example/jobs/remote-python-engineer",
-        "applicationLink": "https://himalayas.app/companies/example/jobs/remote-python-engineer?utm_source=api",
+        "applicationLink": (
+            "https://himalayas.app/companies/example/jobs/remote-python-engineer"
+            "?utm_source=api"
+        ),
         "companyName": "Example Remote",
         "companySlug": "example",
         "employmentType": "Full Time",
@@ -105,7 +108,12 @@ def test_himalayas_skips_expired_and_marks_page_cap_as_partial():
             headers={"content-type": "application/json"},
             json={
                 "jobs": [
-                    _job(guid=f"https://himalayas.app/companies/example/jobs/{request.url.params['page']}"),
+                    _job(
+                        guid=(
+                            "https://himalayas.app/companies/example/jobs/"
+                            f"{request.url.params['page']}"
+                        )
+                    ),
                     _job(
                         title="Expired role",
                         guid="https://himalayas.app/companies/example/jobs/expired",
