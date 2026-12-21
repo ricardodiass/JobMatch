@@ -52,7 +52,8 @@ def test_foundation_components_use_tokens_and_opaque_surfaces() -> None:
 def test_all_template_selects_are_progressively_enhanced() -> None:
     script = read_project_file("static/js/design-system.js")
     base = read_project_file("templates/base.html")
-    template_paths = (ROOT / "templates").rglob("*.html")
+    project_root = Path(__file__).resolve().parents[1]
+    template_paths = (project_root / "templates").rglob("*.html")
     select_count = sum(
         template.read_text(encoding="utf-8").count("<select")
         for template in template_paths
