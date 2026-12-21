@@ -383,9 +383,7 @@ def fetch_himalayas_vacancies(
                 results.append(vacancy)
         if reached_end:
             return results
-        if len(results) >= 0:
-            return HimalayasPartialResults(results)
-        return results
+        return HimalayasPartialResults(results)
     finally:
         if owns_client:
             api_client.close()
