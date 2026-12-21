@@ -70,7 +70,7 @@
 
   function close(widget, restoreFocus = false) {
     widget.root.classList.remove("is-open");
-    widget.root.listbox.hidden = true;
+    widget.listbox.hidden = true;
     widget.trigger.setAttribute("aria-expanded", "false");
     widget.trigger.removeAttribute("aria-activedescendant");
     if (restoreFocus) widget.trigger.focus({ preventScroll: true });
@@ -90,7 +90,7 @@
     });
 
     widget.root.classList.add("is-open");
-    widget.root.listbox.hidden = false;
+    widget.listbox.hidden = false;
     widget.trigger.setAttribute("aria-expanded", "true");
 
     const selectedIndex = widget.select.selectedIndex >= 0 ? widget.select.selectedIndex : 0;
@@ -144,7 +144,9 @@
       item.addEventListener("pointerdown", event => {
         event.preventDefault();
       });
-      item.addEventListener("click", () => {
+      item.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
         if (!disabled) choose(widget, index);
       });
       widget.listbox.append(item);
@@ -264,7 +266,15 @@
     select.tabIndex = -1;
 
     const widget = { select, root, trigger, listbox };
-    trigger.addEventListener("click", () => {
+    const parentLabel = select.closest("label");
+    parentLabel?.addEventListener("click", event => {
+      if (root.contains(event.target) || event.target === select) return;
+      event.preventDefault();
+      trigger.focus({ preventScroll: true });
+    });
+    trigger.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
       if (root.classList.contains("is-open")) close(widget);
       else open(widget);
     });
