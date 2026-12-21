@@ -1093,10 +1093,143 @@
     }
   });
 
-  // Confirm existing POST actions; do not change routes or request payloads.
+  // Accessible confirmation dialog for destructive and source-approval actions.
+  const confirmationRoot = $("[data-confirm-dialog]");
+  const confirmationPanel = confirmationRoot?.querySelector(".confirm-dialog");
+  const confirmationTitle = confirmationRoot?.querySelector("[data-confirm-title]");
+  const confirmationMessage = confirmationRoot?.querySelector("[data-confirm-message]");
+  const confirmationNote = confirmationRoot?.querySelector("[data-confirm-note]");
+  const confirmationAccept = confirmationRoot?.querySelector("[data-confirm-accept]");
+  const confirmationCancel = confirmationRoot?.querySelector("[data-confirm-cancel]");
+  let confirmationResolver = null;
+  let confirmationReturnFocus = null;
+
+  function finishConfirmation(accepted) {
+    if (!confirmationResolver || !confirmationRoot) return;
+    const resolve = confirmationResolver;
+    confirmationResolver = null;
+    confirmationRoot.hidden = true;
+    confirmationPanel?.classList.remove("is-danger");
+    confirmationAccept?.classList.remove("button-danger");
+    confirmationAccept?.classList.add("button-primary");
+    document.body.classList.remove("confirm-dialog-open");
+    document.removeEventListener("keydown", handleConfirmationKeydown);
+    if (confirmationReturnFocus?.isConnected) {
+      confirmationReturnFocus.focus({ preventScroll: true });
+    }
+    confirmationReturnFocus = null;
+    resolve(accepted);
+  }
+
+  function handleConfirmationKeydown(event) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      finishConfirmation(false);
+      return;
+    }
+    if (event.key !== "Tab" || !confirmationPanel) return;
+
+    const focusable = $$(
+      'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      confirmationPanel
+    ).filter(element => !element.hidden);
+    if (!focusable.length) {
+      event.preventDefault();
+      confirmationPanel.focus();
+      return;
+    }
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  function openConfirmationDialog({ message, title, confirmLabel, note, danger = false }) {
+    if (!confirmationRoot || !confirmationPanel || confirmationResolver) {
+      return Promise.resolve(false);
+    }
+
+    confirmationTitle.textContent = title;
+    confirmationMessage.textContent = message;
+    confirmationNote.textContent = note;
+    confirmationAccept.textContent = confirmLabel;
+    confirmationPanel.classList.toggle("is-danger", danger);
+    confirmationAccept.classList.toggle("button-danger", danger);
+    confirmationAccept.classList.toggle("button-primary", !danger);
+    confirmationReturnFocus = document.activeElement;
+    confirmationRoot.hidden = false;
+    document.body.classList.add("confirm-dialog-open");
+    document.addEventListener("keydown", handleConfirmationKeydown);
+    window.requestAnimationFrame(() => confirmationCancel?.focus());
+
+    return new Promise(resolve => {
+      confirmationResolver = resolve;
+    });
+  }
+
+  confirmationCancel?.addEventListener("click", () => finishConfirmation(false));
+  $("[data-confirm-close]")?.addEventListener("click", () => finishConfirmation(false));
+  confirmationAccept?.addEventListener("click", () => finishConfirmation(true));
+  confirmationRoot?.addEventListener("click", event => {
+    if (event.target === confirmationRoot) finishConfirmation(false);
+  });
+
   $$("form").forEach(form => form.addEventListener("submit", event => {
-    const message = event.submitter?.dataset.confirm || form.dataset.confirm;
-    if (message && !window.confirm(message)) event.preventDefault();
+    const submitter = event.submitter;
+    const message = submitter?.dataset.confirm || form.dataset.confirm;
+    if (!message) return;
+
+    if (form.dataset.confirmationAccepted === "true") {
+      delete form.dataset.confirmationAccepted;
+      return;
+    }
+    event.preventDefault();
+    if (form.dataset.confirmationPending === "true") return;
+    form.dataset.confirmationPending = "true";
+
+    const action = form.getAttribute("action") || "";
+    const isApproval = /\/approve(?:$|[?#])/.test(action);
+    const isDisabling = /\/disable(?:$|[?#])/.test(action);
+    const sourceCard = form.closest(".source-card");
+    const sourceName = sourceCard
+      ? $(".source-identity strong", sourceCard)?.textContent.trim()
+      : "";
+    const subject = sourceName || "esta fonte";
+    const title = isApproval
+      ? `Habilitar ${subject}?`
+      : isDisabling
+        ? `Desabilitar ${subject}?`
+        : "Confirmar ação";
+    const confirmLabel = isApproval
+      ? "Sim, habilitar fonte"
+      : isDisabling
+        ? "Desabilitar fonte"
+        : "Confirmar";
+    const note = isApproval
+      ? "A fonte será liberada para as consultas permitidas. A pesquisa automática continuará respeitando as regras específicas de cada integração."
+      : isDisabling
+        ? "Novas consultas deixarão de usar esta fonte. As vagas e execuções já registradas permanecerão no histórico."
+        : "Revise a ação antes de continuar.";
+
+    void openConfirmationDialog({
+      message,
+      title,
+      confirmLabel,
+      note,
+      danger: isDisabling,
+    }).then(accepted => {
+      delete form.dataset.confirmationPending;
+      if (!accepted) return;
+      form.dataset.confirmationAccepted = "true";
+      if (submitter?.form === form) form.requestSubmit(submitter);
+      else form.requestSubmit();
+    });
   }));
 
   $$("form[data-loading-form]").forEach(form => form.addEventListener("submit", () => {

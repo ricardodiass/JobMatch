@@ -21,8 +21,8 @@
       document.querySelector('meta[name="theme-color"]')?.setAttribute("content", themeColor);
     })();
   </script>
-  <link rel="stylesheet" href="{{ url_for('static', path='/css/styles.css') }}?v=theme-bootstrap-1">
-  <script src="{{ url_for('static', path='/js/app.js') }}?v=theme-bootstrap-1" defer></script>
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/styles.css') }}?v=confirm-dialog-1">
+  <script src="{{ url_for('static', path='/js/app.js') }}?v=confirm-dialog-1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
@@ -130,6 +130,39 @@
         </nav>
       </footer>
     </div>
+  </div>
+  <div class="confirm-overlay" data-confirm-dialog hidden>
+    <section
+      class="confirm-dialog"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="confirm-dialog-title"
+      aria-describedby="confirm-dialog-message confirm-dialog-note"
+      tabindex="-1"
+    >
+      <div class="confirm-dialog-top">
+        <span class="confirm-dialog-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 3.5 19 6v5.2c0 4.1-2.8 7.3-7 9.3-4.2-2-7-5.2-7-9.3V6l7-2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="m8.8 12 2.1 2.1 4.5-4.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <button class="confirm-dialog-close" type="button" data-confirm-close aria-label="Fechar confirmação">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <span class="confirm-dialog-eyebrow">CONFIRMAÇÃO DE AÇÃO</span>
+      <h2 id="confirm-dialog-title" data-confirm-title>Confirmar ação</h2>
+      <p class="confirm-dialog-message" id="confirm-dialog-message" data-confirm-message></p>
+      <div class="confirm-dialog-note">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 10.7v5M12 7.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <p id="confirm-dialog-note" data-confirm-note></p>
+      </div>
+      <div class="confirm-dialog-actions">
+        <button class="button-secondary" type="button" data-confirm-cancel>Voltar</button>
+        <button class="button-primary" type="button" data-confirm-accept>Confirmar</button>
+      </div>
+    </section>
   </div>
   <div class="toast-region" data-toast-region role="status" aria-live="polite" aria-atomic="true"></div>
 </body>
