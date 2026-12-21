@@ -73,7 +73,7 @@
   });
 
   // Command/Ctrl + K focuses the local search field (no external request).
-  const matchSearch = $("[data-match-search]");
+  const matchSearch = $("[data-match-search-filter]");
   document.addEventListener("keydown", event => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
       if (matchSearch) {
@@ -130,7 +130,7 @@
     }
   }
 
-  // Existing match rows are searched and filtered entirely in the browser.
+  // Opportunity filters apply to the 25 server-paginated cards on this page.
   const matchCards = $$("[data-match-card]");
   const matchFilters = $$("[data-match-filter]");
   const matchEmpty = $("[data-match-empty]");
@@ -141,11 +141,13 @@
   const matchSalaryMinFilter = $("[data-match-salary-min-filter]");
   const matchSalaryMaxFilter = $("[data-match-salary-max-filter]");
   const matchFilterFeedback = $("[data-match-filter-feedback]");
+  const activeFiltersPanel = $("[data-active-match-filters]");
+  const activeFilterChips = $("[data-active-match-chips]");
+  const resetAllMatchFilters = $("[data-reset-all-match-filters]");
+  const moreMatchFilters = $("[data-more-match-filters]");
+  const moreFilterCount = $("[data-more-filter-count]");
+  const filterResultCount = $("[data-match-filter-result-count]");
   let activeMatchFilter = "all";
-  const matchLoadMore = $("[data-match-load-more]");
-  const matchLoadMoreCount = $("[data-match-load-more-count]");
-  const matchPageSize = 6;
-  let matchVisibleLimit = matchPageSize;
 
   function normalizeMatchText(value) {
     return String(value || "")
@@ -179,9 +181,82 @@
     return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
   }
 
-  function applyMatchFilters(resetLimit = false) {
+  function selectedOptionLabel(control, fallback = "") {
+    if (!control || !control.value) return fallback;
+    return control.selectedOptions?.[0]?.textContent.trim() || fallback;
+  }
+
+  function renderActiveMatchFilters(activeFilters) {
+    if (!activeFilterChips || !activeFiltersPanel) return;
+    activeFilterChips.replaceChildren();
+
+    activeFilters.forEach(({ key, label }) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "match-active-chip";
+      chip.dataset.removeMatchFilter = key;
+      chip.setAttribute("aria-label", "Remover filtro: " + label);
+
+      const text = document.createElement("span");
+      text.textContent = label;
+      const close = document.createElement("span");
+      close.setAttribute("aria-hidden", "true");
+      close.textContent = "×";
+      chip.append(text, close);
+      activeFilterChips.append(chip);
+    });
+
+    activeFiltersPanel.hidden = activeFilters.length === 0;
+    if (resetAllMatchFilters) resetAllMatchFilters.disabled = activeFilters.length === 0;
+  }
+
+  function buildActiveMatchFilters({
+    query,
+    selectedLevel,
+    selectedMode,
+    cityQuery,
+    salaryFilterActive,
+    selectedCurrency,
+    rawRequestedMin,
+    rawRequestedMax
+  }) {
+    const active = [];
+    if (query) active.push({ key: "search", label: "Busca: " + matchSearch.value.trim() });
+    if (selectedMode) {
+      active.push({ key: "mode", label: "Modalidade: " + selectedOptionLabel(matchModeFilter) });
+    }
+    if (selectedLevel) {
+      active.push({ key: "level", label: "Nível: " + selectedOptionLabel(matchLevelFilter) });
+    }
+    if (activeMatchFilter !== "all") {
+      const labels = {
+        excellent: "Compatibilidade: 85%+",
+        good: "Compatibilidade: 65–84%",
+        regular: "Compatibilidade: abaixo de 65%"
+      };
+      active.push({ key: "score", label: labels[activeMatchFilter] || "Compatibilidade" });
+    }
+    if (cityQuery) active.push({ key: "city", label: "Local: " + matchCityFilter.value.trim() });
+    if (salaryFilterActive) {
+      const salaryParts = [selectedCurrency];
+      if (rawRequestedMin) salaryParts.push("mín. " + rawRequestedMin);
+      if (rawRequestedMax) salaryParts.push("máx. " + rawRequestedMax);
+      active.push({ key: "salary", label: "Salário: " + salaryParts.join(" · ") });
+    }
+    return active;
+  }
+
+  function updateMoreFiltersState(cityQuery, salaryFilterActive) {
+    const advancedCount = Number(Boolean(cityQuery)) + Number(Boolean(salaryFilterActive));
+    if (moreFilterCount) {
+      moreFilterCount.textContent = String(advancedCount);
+      moreFilterCount.hidden = advancedCount === 0;
+    }
+    if (moreMatchFilters) moreMatchFilters.open = advancedCount > 0;
+  }
+
+  function applyMatchFilters() {
     if (!matchCards.length) return;
-    if (resetLimit) matchVisibleLimit = matchPageSize;
 
     const query = normalizeMatchText(matchSearch?.value);
     const selectedLevel = matchLevelFilter?.value || "";
@@ -234,18 +309,26 @@
       return textMatches && scoreMatches && levelMatches && modeMatches && cityMatches && salaryMatches;
     });
 
-    matchCards.forEach(card => { card.hidden = true; });
-    matchingCards.slice(0, matchVisibleLimit).forEach(card => { card.hidden = false; });
-
-    const visible = Math.min(matchingCards.length, matchVisibleLimit);
+    matchCards.forEach(card => { card.hidden = !matchingCards.includes(card); });
     if (matchEmpty) matchEmpty.hidden = matchingCards.length > 0;
-    const totalLabel = $("[data-match-visible-count]");
-    if (totalLabel) totalLabel.textContent = String(visible);
-    if (matchLoadMore) matchLoadMore.hidden = matchingCards.length <= matchVisibleLimit;
-    if (matchLoadMoreCount) {
-      const remaining = Math.max(0, matchingCards.length - visible);
-      matchLoadMoreCount.textContent = remaining ? remaining + " vaga(s) restantes" : "";
+    if (filterResultCount) {
+      filterResultCount.textContent = matchingCards.length + (
+        matchingCards.length === 1 ? " resultado nesta página" : " resultados nesta página"
+      );
     }
+
+    const activeFilters = buildActiveMatchFilters({
+      query,
+      selectedLevel,
+      selectedMode,
+      cityQuery,
+      salaryFilterActive,
+      selectedCurrency,
+      rawRequestedMin,
+      rawRequestedMax
+    });
+    renderActiveMatchFilters(activeFilters);
+    updateMoreFiltersState(cityQuery, salaryFilterActive);
   }
 
   function resetMatchFilters() {
@@ -262,11 +345,12 @@
       filter.classList.toggle("is-active", selected);
       filter.setAttribute("aria-pressed", String(selected));
     });
-    applyMatchFilters(true);
+    if (moreMatchFilters) moreMatchFilters.open = false;
+    applyMatchFilters();
     matchSearch?.focus();
   }
 
-  matchSearch?.addEventListener("input", () => applyMatchFilters(true));
+  matchSearch?.addEventListener("input", applyMatchFilters);
   matchFilters.forEach(button => button.addEventListener("click", () => {
     activeMatchFilter = button.dataset.matchFilter || "all";
     matchFilters.forEach(filter => {
@@ -274,23 +358,61 @@
       filter.classList.toggle("is-active", selected);
       filter.setAttribute("aria-pressed", String(selected));
     });
-    applyMatchFilters(true);
+    applyMatchFilters();
   }));
 
   [matchLevelFilter, matchModeFilter, matchCurrencyFilter].filter(Boolean).forEach(control => {
-    control.addEventListener("change", () => applyMatchFilters(true));
+    control.addEventListener("change", applyMatchFilters);
   });
   [matchCityFilter, matchSalaryMinFilter, matchSalaryMaxFilter].filter(Boolean).forEach(control => {
-    control.addEventListener("input", () => applyMatchFilters(true));
+    control.addEventListener("input", applyMatchFilters);
   });
 
-  matchLoadMore?.addEventListener("click", () => {
-    matchVisibleLimit += matchPageSize;
+  activeFilterChips?.addEventListener("click", event => {
+    const chip = event.target.closest("[data-remove-match-filter]");
+    if (!chip) return;
+    switch (chip.dataset.removeMatchFilter) {
+      case "search":
+        if (matchSearch) matchSearch.value = "";
+        matchSearch?.focus();
+        break;
+      case "level":
+        if (matchLevelFilter) matchLevelFilter.value = "";
+        matchLevelFilter?.focus();
+        break;
+      case "mode":
+        if (matchModeFilter) matchModeFilter.value = "";
+        matchModeFilter?.focus();
+        break;
+      case "city":
+        if (matchCityFilter) matchCityFilter.value = "";
+        if (moreMatchFilters) moreMatchFilters.open = true;
+        matchCityFilter?.focus();
+        break;
+      case "salary":
+        if (matchSalaryMinFilter) matchSalaryMinFilter.value = "";
+        if (matchSalaryMaxFilter) matchSalaryMaxFilter.value = "";
+        if (matchCurrencyFilter) matchCurrencyFilter.value = "BRL";
+        if (moreMatchFilters) moreMatchFilters.open = true;
+        matchSalaryMinFilter?.focus();
+        break;
+      case "score":
+        activeMatchFilter = "all";
+        matchFilters.forEach(filter => {
+          const selected = filter.dataset.matchFilter === "all";
+          filter.classList.toggle("is-active", selected);
+          filter.setAttribute("aria-pressed", String(selected));
+        });
+        break;
+      default:
+        return;
+    }
     applyMatchFilters();
   });
 
   $("[data-reset-match-filters]")?.addEventListener("click", resetMatchFilters);
-  $("[data-reset-all-match-filters]")?.addEventListener("click", resetMatchFilters);
+  resetAllMatchFilters?.addEventListener("click", resetMatchFilters);
+  applyMatchFilters();
 
   // Resume upload: validate before submit; never copy the file into localStorage.
   const resumeInput = $("[data-resume-input]");
