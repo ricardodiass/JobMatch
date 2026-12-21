@@ -1719,6 +1719,104 @@
     }
   });
 
+  // Application kanban: every move uses the existing CSRF-protected update form.
+  let draggedApplicationCard = null;
+  const getApplicationBoard = () => $("[data-application-board]");
+
+  function clearApplicationDropTargets() {
+    $("[data-application-dropzone].is-drop-target").forEach(zone => zone.classList.remove("is-drop-target"));
+  }
+
+  function moveApplicationCard(card, targetStatus) {
+    if (!card || !targetStatus || targetStatus === card.dataset.applicationStatus) return;
+    const form = card.querySelector("[data-application-update-form]");
+    const statusControl = form?.querySelector('select[name="status"]');
+    if (!form || !statusControl) {
+      announce("Não foi possível localizar o formulário desta candidatura.");
+      return;
+    }
+    if (form.dataset.ajaxBusy === "true") {
+      announce("Esta candidatura já está sendo atualizada.");
+      return;
+    }
+
+    statusControl.value = targetStatus;
+    statusControl.dispatchEvent(new Event("change", { bubbles: true }));
+    form.requestSubmit();
+  }
+
+  document.addEventListener("dragstart", event => {
+    const handle = event.target instanceof Element ? event.target.closest("[data-application-drag-handle]") : null;
+    const board = getApplicationBoard();
+    if (!handle || !board?.contains(handle)) return;
+
+    const card = handle.closest("[data-application-card]");
+    if (!card || card.querySelector("form[data-ajax-busy='true']")) {
+      event.preventDefault();
+      return;
+    }
+    draggedApplicationCard = card;
+    card.classList.add("is-dragging");
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", card.dataset.applicationId || "");
+    }
+  });
+
+  document.addEventListener("dragover", event => {
+    const zone = event.target instanceof Element ? event.target.closest("[data-application-dropzone]") : null;
+    const board = getApplicationBoard();
+    if (!zone || !board?.contains(zone) || !draggedApplicationCard) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+    clearApplicationDropTargets();
+    zone.classList.add("is-drop-target");
+  });
+
+  document.addEventListener("dragleave", event => {
+    const zone = event.target instanceof Element ? event.target.closest("[data-application-dropzone]") : null;
+    if (zone && !zone.contains(event.relatedTarget)) zone.classList.remove("is-drop-target");
+  });
+
+  document.addEventListener("drop", event => {
+    const zone = event.target instanceof Element ? event.target.closest("[data-application-dropzone]") : null;
+    const board = getApplicationBoard();
+    if (!zone || !board?.contains(zone) || !draggedApplicationCard) return;
+    event.preventDefault();
+
+    const droppedId = event.dataTransfer?.getData("text/plain");
+    const card = droppedId
+      ? Array.from(board.querySelectorAll("[data-application-card]")).find(item => item.dataset.applicationId === droppedId)
+      : draggedApplicationCard;
+    clearApplicationDropTargets();
+    if (card) moveApplicationCard(card, zone.dataset.applicationDropzone);
+  });
+
+  document.addEventListener("dragend", () => {
+    draggedApplicationCard?.classList.remove("is-dragging");
+    draggedApplicationCard = null;
+    clearApplicationDropTargets();
+  });
+
+  // Keyboard alternative: move the focused card one stage left or right.
+  document.addEventListener("keydown", event => {
+    const handle = event.target instanceof Element ? event.target.closest("[data-application-drag-handle]") : null;
+    const board = getApplicationBoard();
+    if (!handle || !board?.contains(handle) || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    const card = handle.closest("[data-application-card]");
+    if (!card) return;
+
+    const columns = Array.from(board.querySelectorAll("[data-application-column]"));
+    const currentIndex = columns.findIndex(column => column.dataset.applicationColumn === card.dataset.applicationStatus);
+    const nextIndex = currentIndex + (event.key === "ArrowRight" ? 1 : -1);
+    event.preventDefault();
+    if (currentIndex < 0 || nextIndex < 0 || nextIndex >= columns.length) {
+      announce("Não há outra etapa nessa direção.");
+      return;
+    }
+    moveApplicationCard(card, columns[nextIndex].dataset.applicationColumn);
+  });
+
   if (stepPanels.length) renderStep();
   applyMatchFilters();
 })();

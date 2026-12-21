@@ -77,74 +77,99 @@
   </section>
 
   <section class="application-list-section" aria-label="Oportunidades acompanhadas">
-    <div class="sources-summary-heading">
-      <div><span class="section-kicker">ACOMPANHAMENTO</span><h2>{{ application_rows|length }} oportunidade(s) acompanhada(s)</h2><p>Organize prioridades, etapas e anotações privadas de cada oportunidade.</p></div>
+    <div class="sources-summary-heading application-board-heading">
+      <div>
+        <span class="section-kicker">ACOMPANHAMENTO</span>
+        <h2 id="application-board-title">{{ application_rows|length }} oportunidade(s) acompanhada(s)</h2>
+        <p id="application-board-help">Arraste o controle de cada cartão para outra etapa. No teclado, foque esse controle e use as setas esquerda e direita. Também é possível mudar a etapa em “Editar detalhes”.</p>
+      </div>
+      <span class="application-board-mode">Quadro de candidaturas</span>
     </div>
-    <div class="application-list">
-      {% for item in application_rows %}
-        <article class="journey-card application-card">
-          <div class="application-card-heading">
-            <div class="company-avatar" aria-hidden="true">{{ item.posting.company_name[:1]|upper }}</div>
-            <div class="application-title">
-              <h3>{{ item.posting.title }}</h3>
-              <p>{{ item.posting.company_name }}{% if item.posting.location_label %} · {{ item.posting.location_label }}{% endif %}</p>
-              <small>{{ item.source.name }} · Atualizado em {{ item.application.updated_at.strftime('%d/%m/%Y às %H:%M') if item.application.updated_at else 'data indisponível' }}</small>
-            </div>
-            <div class="application-card-badges">
-              <span class="application-status-pill application-status-{{ item.application.status }}">{{ application_statuses[item.application.status] }}</span>
-              <span class="application-priority-pill application-priority-{{ item.application.priority }}">Prioridade {{ application_priorities[item.application.priority]|lower }}</span>
-            </div>
-          </div>
 
-          <div class="application-card-links">
-            <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Abrir anúncio original ↗</a>
-            {% if item.posting.application_url and item.posting.application_url != item.posting.job_url %}
-              <a href="{{ item.posting.application_url }}" target="_blank" rel="noopener noreferrer">Abrir candidatura ↗</a>
-            {% endif %}
-            {% if item.application.applied_at %}
-              <span>Candidatura registrada em {{ item.application.applied_at.strftime('%d/%m/%Y') }}</span>
+    <div class="application-board" data-application-board role="group" aria-labelledby="application-board-title" aria-describedby="application-board-help">
+      {% for status, label in application_statuses.items() %}
+        <section class="application-column" data-application-column="{{ status }}" aria-label="{{ label }}">
+          <header class="application-column-header">
+            <h3>{{ label }}</h3>
+            <span class="application-column-count" aria-label="{{ application_counts.get(status, 0) }} candidatura(s)">{{ application_counts.get(status, 0) }}</span>
+          </header>
+          <div class="application-dropzone" data-application-dropzone="{{ status }}" aria-label="Candidaturas na etapa {{ label }}">
+            {% for item in application_rows if item.application.status == status %}
+              <article class="journey-card application-card application-kanban-card" data-application-card data-application-id="{{ item.application.id }}" data-application-status="{{ status }}">
+                <div class="application-kanban-card-top">
+                  <div class="application-card-badges">
+                    <span class="application-status-pill application-status-{{ status }}">{{ label }}</span>
+                    <span class="application-priority-pill application-priority-{{ item.application.priority }}">Prioridade {{ application_priorities[item.application.priority]|lower }}</span>
+                  </div>
+                  <button class="application-drag-handle" type="button" draggable="true" data-application-drag-handle aria-describedby="application-board-help" aria-label="Mover {{ item.posting.title }} para outra etapa" title="Arraste para mover a candidatura">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="7" cy="5" r="1"/><circle cx="13" cy="5" r="1"/><circle cx="7" cy="10" r="1"/><circle cx="13" cy="10" r="1"/><circle cx="7" cy="15" r="1"/><circle cx="13" cy="15" r="1"/></svg>
+                  </button>
+                </div>
+
+                <div class="application-title">
+                  <h3>{{ item.posting.title }}</h3>
+                  <p>{{ item.posting.company_name }}{% if item.posting.location_label %} · {{ item.posting.location_label }}{% endif %}</p>
+                  <small>{{ item.source.name }} · Atualizado em {{ item.application.updated_at.strftime('%d/%m/%Y às %H:%M') if item.application.updated_at else 'data indisponível' }}</small>
+                </div>
+
+                <div class="application-card-links">
+                  <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Abrir anúncio original ↗</a>
+                  {% if item.posting.application_url and item.posting.application_url != item.posting.job_url %}
+                    <a href="{{ item.posting.application_url }}" target="_blank" rel="noopener noreferrer">Abrir candidatura ↗</a>
+                  {% endif %}
+                  {% if item.application.applied_at %}
+                    <span>Candidatura registrada em {{ item.application.applied_at.strftime('%d/%m/%Y') }}</span>
+                  {% else %}
+                    <span>Sem candidatura registrada</span>
+                  {% endif %}
+                </div>
+
+                <details class="application-card-editor">
+                  <summary>Editar detalhes</summary>
+                  <form action="/applications/{{ item.application.id }}/update" method="post" class="application-edit-form" data-loading-form data-ajax-form data-application-update-form>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <label>
+                      <span>Prioridade</span>
+                      <select name="priority" required>
+                        {% for priority, priority_label in application_priorities.items() %}
+                          <option value="{{ priority }}" {% if item.application.priority == priority %}selected{% endif %}>{{ priority_label }}</option>
+                        {% endfor %}
+                      </select>
+                    </label>
+                    <label>
+                      <span>Etapa atual</span>
+                      <select name="status" required>
+                        {% for next_status, next_label in application_statuses.items() %}
+                          <option value="{{ next_status }}" {% if item.application.status == next_status %}selected{% endif %}>{{ next_label }}</option>
+                        {% endfor %}
+                      </select>
+                    </label>
+                    <label class="application-notes-field">
+                      <span>Observações privadas</span>
+                      <textarea name="notes" rows="3" maxlength="5000" placeholder="Ex.: requisitos para revisar, contato, etapa do processo, retorno esperado...">{{ item.application.notes }}</textarea>
+                    </label>
+                    <div class="application-form-footer">
+                      <span>Até 5.000 caracteres. Dados armazenados localmente.</span>
+                      <button class="button-primary" type="submit" data-loading-label="Salvando…">Salvar alterações</button>
+                    </div>
+                  </form>
+                </details>
+
+                <details class="application-delete">
+                  <summary>Excluir acompanhamento</summary>
+                  <p>Remove esta candidatura da sua jornada e suas anotações. O anúncio original permanece disponível no JobMatch.</p>
+                  <form action="/applications/{{ item.application.id }}/delete" method="post" data-loading-form data-ajax-form>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <label><input type="checkbox" name="confirm" value="yes" required> Confirmo a exclusão deste acompanhamento.</label>
+                    <button class="application-delete-button" type="submit" data-loading-label="Excluindo…">Excluir definitivamente</button>
+                  </form>
+                </details>
+              </article>
             {% else %}
-              <span>Sem candidatura registrada</span>
-            {% endif %}
+              <p class="application-column-empty">Solte uma candidatura aqui.</p>
+            {% endfor %}
           </div>
-
-          <form action="/applications/{{ item.application.id }}/update" method="post" class="application-edit-form" data-loading-form data-ajax-form>
-<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <label>
-              <span>Prioridade</span>
-              <select name="priority" required>
-                {% for priority, label in application_priorities.items() %}
-                  <option value="{{ priority }}" {% if item.application.priority == priority %}selected{% endif %}>{{ label }}</option>
-                {% endfor %}
-              </select>
-            </label>
-            <label>
-              <span>Etapa atual</span>
-              <select name="status" required>
-                {% for status, label in application_statuses.items() %}
-                  <option value="{{ status }}" {% if item.application.status == status %}selected{% endif %}>{{ label }}</option>
-                {% endfor %}
-              </select>
-            </label>
-            <label class="application-notes-field">
-              <span>Observações privadas</span>
-              <textarea name="notes" rows="3" maxlength="5000" placeholder="Ex.: requisitos para revisar, contato, etapa do processo, retorno esperado...">{{ item.application.notes }}</textarea>
-            </label>
-            <div class="application-form-footer">
-              <span>Até 5.000 caracteres. Dados armazenados localmente.</span>
-              <button class="button-primary" type="submit" data-loading-label="Salvando…">Salvar alterações</button>
-            </div>
-          </form>
-          <details class="application-delete">
-            <summary>Excluir acompanhamento</summary>
-            <p>Remove esta candidatura da sua jornada e suas anotações. O anúncio original permanece disponível no JobMatch.</p>
-            <form action="/applications/{{ item.application.id }}/delete" method="post" data-loading-form data-ajax-form>
-              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-              <label><input type="checkbox" name="confirm" value="yes" required> Confirmo a exclusão deste acompanhamento.</label>
-              <button class="application-delete-button" type="submit" data-loading-label="Excluindo…">Excluir definitivamente</button>
-            </form>
-          </details>
-        </article>
+        </section>
       {% endfor %}
     </div>
   </section>
