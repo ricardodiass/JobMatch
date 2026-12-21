@@ -46,3 +46,17 @@ def test_same_page_actions_have_ajax_and_loading_feedback() -> None:
     assert applications.count("data-ajax-form") == 2
     assert 'data-loading-label="Recalculando…"' in overview
     assert 'data-loading-label="Salvando…"' in applications
+
+
+def test_post_actions_announce_feedback_and_toasts_stay_outside_layout() -> None:
+    base = read_project_file("templates/base.html")
+    script = read_project_file("static/js/app.js")
+    styles = read_project_file("static/css/redesign.css")
+
+    assert 'class="toast-region" data-toast-region role="status" aria-live="polite" aria-atomic="true"' in base
+    assert 'const toast = $("[data-toast-region]")' in script
+    assert "notify: true" in script
+    assert 'announce(pageFeedback(parsed, landingUrl))' in script
+    assert "font-size: var(--type-13);" in styles
+    assert "position: fixed;" in read_project_file("static/css/styles.css")
+    assert "@media (prefers-reduced-motion: reduce)" in styles
