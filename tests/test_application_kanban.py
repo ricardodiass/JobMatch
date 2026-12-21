@@ -12,7 +12,15 @@ def test_application_kanban_has_all_existing_pipeline_stages() -> None:
     template = read_project_file("templates/applications.html")
     route = read_project_file("src/jobmatch/web/routes.py")
 
-    for status in ("interested", "preparing", "applied", "interview", "offer", "rejected", "withdrawn"):
+    for status in (
+        "interested",
+        "preparing",
+        "applied",
+        "interview",
+        "offer",
+        "rejected",
+        "withdrawn",
+    ):
         assert 'data-application-column="{{ status }}"' in template
         assert 'data-application-dropzone="{{ status }}"' in template
     assert 'name="status"' in template
