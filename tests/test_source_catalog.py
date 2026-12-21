@@ -41,21 +41,25 @@ def test_new_api_sources_are_manual_candidates_and_start_disabled() -> None:
         "Huork": (
             "https://www.huork.com/api/jobs/",
             "https://www.huork.com/robots.txt",
+            "https://www.huork.com/terms-of-use/?lang=pt-br",
         ),
         "Himalayas": (
             "https://himalayas.app/jobs/api/search",
             "https://himalayas.app/robots.txt",
+            "https://himalayas.app/docs/remote-jobs-api",
         ),
         "Arbeitnow": (
             "https://www.arbeitnow.com/api/job-board-api",
             "https://www.arbeitnow.com/robots.txt",
+            "https://www.arbeitnow.com/terms",
         ),
     }
-    for name, (target, robots_url) in expected.items():
+    for name, (target, robots_url, terms_url) in expected.items():
         source = sources[name]
         assert source["access_method"] == "api"
         assert source["robots_target_url"] == target
         assert source["robots_url"] == robots_url
+        assert source["terms_url"] == terms_url
         assert source["compliance_status"] == "pending_robots_review"
 
 
