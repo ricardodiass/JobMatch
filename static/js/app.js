@@ -87,10 +87,10 @@
   });
 
   // Opportunity filters apply to the 25 server-paginated cards on this page.
-  let matchCards = $(".match-card[data-match-card]");
+    let matchCards = $(".match-card[data-match-card]");
   const matchList = $("[data-match-list]");
-  const matchViewButtons = $("[data-match-view]");
-  const matchFilters = $("[data-match-filter]");
+    const matchViewButtons = $("[data-match-view]");
+    const matchFilters = $("[data-match-filter]");
   const matchEmpty = $("[data-match-empty]");
   const matchLevelFilter = $("[data-match-job-level-filter]");
   const matchModeFilter = $("[data-match-mode-filter]");
@@ -768,9 +768,9 @@
   }
 
   // Source status counters are also the primary status filters.
-  const sourceStatusTabs = $("[data-source-status-tab]");
+    const sourceStatusTabs = $("[data-source-status-tab]");
   const sourceRiskFilter = $("[data-source-risk-filter]");
-  const sourceCards = $("[data-source-card]");
+    const sourceCards = $("[data-source-card]");
   const sourceCount = $("[data-source-count]");
   const sourceEmpty = $("[data-source-empty]");
 
