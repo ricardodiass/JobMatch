@@ -67,7 +67,11 @@ def test_compact_filter_bar_keeps_controls_and_hides_inactive_clear_action() -> 
     assert 'class="match-filter-info"' in dashboard
     assert 'data-reset-all-match-filters' in dashboard
     assert ".match-filter-sticky {\n  display: block;\n  min-height: 56px;" in css
-    assert ".match-filter-drawer-footer [data-reset-all-match-filters][disabled] { display: none !important; }" in css
+    clear_rule = (
+        ".match-filter-drawer-footer "
+        "[data-reset-all-match-filters][disabled] { display: none !important; }"
+    )
+    assert clear_rule in css
 
 
 def test_vacancy_card_presentation_keeps_two_skill_rows_and_verification_tooltips() -> None:

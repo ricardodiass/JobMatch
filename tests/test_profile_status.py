@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import yaml
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -8,6 +10,13 @@ from jobmatch.config import settings
 from jobmatch.database import Base, get_db
 from jobmatch.main import app
 from jobmatch.models import JobMatchResult, JobPosting, JobSource, Profile
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_project_file(relative_path: str) -> str:
+    return (ROOT / relative_path).read_text(encoding="utf-8")
 
 
 def test_profile_status_shows_five_stepper_and_real_development_skills(
@@ -158,7 +167,8 @@ def test_profile_status_shows_five_stepper_and_real_development_skills(
     assert "Etapas concluídas: 5 de 5" not in response.text
     assert "class=\"profile-report-next-combined\"" in response.text
     assert "class=\"profile-report-title-row\"" in response.text
-    assert "Concluída" not in response.text.split('class="profile-process-stepper"', 1)[1].split("</ol>", 1)[0]
+    stepper = response.text.split('class="profile-process-stepper"', 1)[1].split("</ol>", 1)[0]
+    assert "Concluída" not in stepper
     assert response.text.count('class="profile-approved-badge') == 1
     assert 'class="profile-metric-number"' in response.text
     assert "Ver todas (10)" in response.text

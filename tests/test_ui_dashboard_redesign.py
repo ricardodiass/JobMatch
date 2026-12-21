@@ -55,9 +55,14 @@ def test_activity_empty_state_opens_manual_search_tab() -> None:
 def test_dashboard_orders_matches_before_activity_and_sources() -> None:
     dashboard = read_project_file("templates/dashboard.html")
 
-    assert dashboard.index('class="dashboard-intro"') < dashboard.index('include "partials/dashboard_kpis_live.html"')
-    assert dashboard.index('class="matches-section"') < dashboard.index('class="search-activity-section"')
-    assert dashboard.index('class="search-activity-section"') < dashboard.index('class="sources-summary-panel"')
+    intro_position = dashboard.index('class="dashboard-intro"')
+    kpis_position = dashboard.index('include "partials/dashboard_kpis_live.html"')
+    matches_position = dashboard.index('class="matches-section"')
+    activity_position = dashboard.index('class="search-activity-section"')
+    sources_position = dashboard.index('class="sources-summary-panel"')
+
+    assert intro_position < kpis_position
+    assert matches_position < activity_position < sources_position
     assert 'class="featured-matches-guidance"' in dashboard
 
 

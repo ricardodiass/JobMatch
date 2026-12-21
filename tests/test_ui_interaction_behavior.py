@@ -53,7 +53,11 @@ def test_post_actions_announce_feedback_and_toasts_stay_outside_layout() -> None
     script = read_project_file("static/js/app.js")
     styles = read_project_file("static/css/redesign.css")
 
-    assert 'class="toast-region" data-toast-region role="status" aria-live="polite" aria-atomic="true"' in base
+    toast_markup = (
+        'class="toast-region" data-toast-region role="status" '
+        'aria-live="polite" aria-atomic="true"'
+    )
+    assert toast_markup in base
     assert 'const toast = $("[data-toast-region]")' in script
     assert "notify: true" in script
     assert 'announce(pageFeedback(parsed, landingUrl))' in script
