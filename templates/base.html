@@ -21,8 +21,10 @@
       document.querySelector('meta[name="theme-color"]')?.setAttribute("content", themeColor);
     })();
   </script>
-  <link rel="stylesheet" href="{{ url_for('static', path='/css/styles.css') }}?v=phase4-accessibility-1">\n  <link rel="stylesheet" href="{{ url_for('static', path='/css/design-system.css') }}?v=foundation-1">
-  <script src="{{ url_for('static', path='/js/app.js') }}?v=confirm-dialog-1" defer></script>\n  <script src="{{ url_for('static', path='/js/design-system.js') }}?v=foundation-1" defer></script>
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/styles.css') }}?v=phase4-accessibility-1">
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/design-system.css') }}?v=foundation-1">
+  <script src="{{ url_for('static', path='/js/app.js') }}?v=confirm-dialog-1" defer></script>
+  <script src="{{ url_for('static', path='/js/design-system.js') }}?v=foundation-1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
