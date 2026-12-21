@@ -48,3 +48,12 @@ def test_shell_styles_load_after_existing_design_system() -> None:
     base = read_project_file("templates/base.html")
 
     assert base.index("/css/design-system.css") < base.index("/css/redesign.css")
+
+
+def test_typography_tokens_use_inter_stack_and_opentype_features() -> None:
+    css = read_project_file("static/css/design-system.css")
+
+    assert "--font-family-sans: Inter, system-ui, sans-serif;" in css
+    assert 'font-feature-settings: "cv11" 1, "ss01" 1;' in css
+    assert "font-variant-numeric: tabular-nums;" in css
+    assert "--line-body: 1.5;" in css

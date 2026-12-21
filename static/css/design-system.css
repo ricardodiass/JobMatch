@@ -65,7 +65,7 @@
   --focus-color: var(--brand-400);
 
   /* Typography */
-  --font-family-sans: Inter, Geist, "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-family-sans: Inter, system-ui, sans-serif;
   --type-12: 0.75rem;
   --type-13: 0.8125rem;
   --type-14: 0.875rem;
@@ -80,7 +80,7 @@
   --weight-bold: 700;
   --line-tight: 1.15;
   --line-heading: 1.25;
-  --line-body: 1.55;
+  --line-body: 1.5;
   --line-relaxed: 1.65;
   --tracking-heading: -0.02em;
   --tracking-normal: 0;
@@ -186,6 +186,8 @@
 /* Global foundations */
 html {
   font-family: var(--font-family-sans);
+  font-feature-settings: "cv11" 1, "ss01" 1;
+  font-optical-sizing: auto;
   scroll-padding-top: var(--space-20);
 }
 
@@ -197,6 +199,8 @@ body {
   font-weight: var(--weight-regular);
   line-height: var(--line-body);
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "cv11" 1, "ss01" 1;
+  font-optical-sizing: auto;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
