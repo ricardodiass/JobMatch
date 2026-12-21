@@ -932,8 +932,8 @@
     {% if sources %}
       {% for source in sources %}
         <div class="source-overview-row">
-          <span class="source-mini-mark">{{ "%02d"|format(loop.index) }}</span>
-          <div class="source-overview-main"><strong>{{ source.name }}</strong><small>{{ source.access_method|upper }} · {% if source.risk_level == 'low' %}Risco baixo{% elif source.risk_level == 'high' %}Risco alto{% else %}Risco moderado{% endif %}</small></div>
+          <span class="source-mini-mark source-mini-avatar" aria-hidden="true">{% set source_words = source.name.split() %}{% if source_words|length > 1 %}{{ (source_words[0][:1] ~ source_words[1][:1])|upper }}{% else %}{{ source.name[:2]|upper }}{% endif %}</span>
+          <div class="source-overview-main"><strong>{{ source.name }}</strong><small><span class="source-kind-chip">{{ source.access_method|upper }}</span></small></div>
           {% if source.enabled and source.compliance_status == 'approved' %}<span class="source-state source-state-ok">✓ Habilitada</span>
           {% elif source.compliance_status == 'blocked_by_robots' %}<span class="source-state source-state-stop">⊘ Bloqueada</span>
           {% elif source.compliance_status == 'robots_check_error' %}<span class="source-state source-state-stop">! Falha na verificação</span>

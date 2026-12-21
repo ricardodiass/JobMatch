@@ -70,3 +70,20 @@ def test_workspace_surfaces_and_sticky_bars_are_opaque_and_layered() -> None:
     assert ".topbar {\n  position: sticky;\n  top: 0;" in shell
     assert ".match-filter-sticky {\n  position: sticky;" in shell
     assert "background: var(--surface-1);" in shell
+
+
+def test_source_rows_show_identity_type_relative_collection_and_exception_risk() -> None:
+    sources = read_project_file("templates/sources.html")
+    dashboard = read_project_file("templates/dashboard.html")
+    script = read_project_file("static/js/app.js")
+    css = read_project_file("static/css/redesign.css")
+
+    assert 'class="source-avatar"' in sources
+    assert 'class="source-kind-chip"' in sources
+    assert 'data-source-collected-at=' in sources
+    assert "Última coleta em " in sources
+    assert "Risco moderado em todas as fontes do catálogo." in sources
+    assert 'source.risk_level != \'medium\'' in sources
+    assert 'class="source-mini-avatar"' in dashboard
+    assert "hydrateSourceCollectionTimes" in script
+    assert ".source-summary {" in css

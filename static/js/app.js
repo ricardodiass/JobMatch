@@ -377,6 +377,21 @@
     });
   }
 
+  function hydrateSourceCollectionTimes(container = document) {
+    const now = Date.now();
+    container.querySelectorAll("[data-source-collected-at]").forEach(label => {
+      const collectedAt = Date.parse(label.dataset.sourceCollectedAt || "");
+      if (!Number.isFinite(collectedAt)) return;
+      const elapsedMinutes = Math.max(0, Math.floor((now - collectedAt) / 60000));
+      let relative;
+      if (elapsedMinutes < 1) relative = "agora";
+      else if (elapsedMinutes < 60) relative = `há ${elapsedMinutes} min`;
+      else if (elapsedMinutes < 1440) relative = `há ${Math.floor(elapsedMinutes / 60)} h`;
+      else relative = `há ${Math.floor(elapsedMinutes / 1440)} d`;
+      label.textContent = relative;
+    });
+  }
+
   function setMatchListLoading(loading) {
     const skeleton = $("[data-match-list-skeleton]");
     const list = $("[data-match-list]");
@@ -435,6 +450,7 @@
   hydrateCompanyAvatars();
   hydratePostingFreshness();
   hydrateAvailabilityFreshness();
+  hydrateSourceCollectionTimes();
 
   function setMatchView(view) {
     if (!matchList || !["grid", "list"].includes(view)) return;
@@ -1364,6 +1380,8 @@
     window.JobMatchUI?.enhanceSelects(currentMain);
     hydrateCompanyAvatars(currentMain);
     hydratePostingFreshness(currentMain);
+    hydrateAvailabilityFreshness(currentMain);
+    hydrateSourceCollectionTimes(currentMain);
     if (parsed.title) document.title = parsed.title;
 
     if (options.historyMode === "push") {
