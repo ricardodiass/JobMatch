@@ -1714,3 +1714,84 @@ body .source-review-panel {
   box-shadow: none;
 }
 
+
+
+/* Remaining legacy titles and controls mapped to the type scale. */
+body .readiness-card h2,
+body .applications-empty-copy h2,
+body .form-aside h2,
+body .review-aside h2 {
+  font-size: var(--type-24);
+  letter-spacing: var(--tracking-heading);
+}
+
+body .empty-match-copy h3,
+body .empty-match-state h3,
+body .featured-matches-heading h3,
+body .profile-development-heading h2,
+body .profile-feedback-card h3 {
+  font-size: var(--type-20);
+  letter-spacing: var(--tracking-heading);
+}
+
+body .source-review-panel h4,
+body .form-heading h2,
+body .application-title h3 {
+  font-size: var(--type-16);
+  letter-spacing: var(--tracking-heading);
+}
+
+body .topbar-search input {
+  font-size: var(--type-14);
+}
+
+body .match-filter-panel {
+  background: var(--surface-1);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+body .source-detail,
+body .source-review-panel {
+  border: var(--border-width-1) solid var(--border-subtle);
+  border-radius: var(--radius-12);
+  background: var(--surface-2);
+  box-shadow: none;
+}
+
+body .source-state-ok,
+body .availability-active,
+body .risk-low {
+  border-color: var(--success-border);
+  color: var(--success-text);
+  background: var(--success-bg);
+}
+
+body .source-state-pending,
+body .availability-unknown,
+body .risk-medium {
+  border-color: var(--attention-border);
+  color: var(--attention-text);
+  background: var(--attention-bg);
+}
+
+body .source-state-stop,
+body .availability-closed,
+body .risk-high {
+  border-color: var(--error-border);
+  color: var(--error-text);
+  background: var(--error-bg);
+}
+
+body .button-copy {
+  min-height: var(--control-height-compact);
+  padding-inline: var(--space-3);
+  border: var(--border-width-1) solid var(--border-strong);
+  border-radius: var(--radius-8);
+  color: var(--brand-text);
+  background: var(--surface-1);
+  font-family: var(--font-family-sans);
+  font-size: var(--type-14);
+  font-weight: var(--weight-semibold);
+}
+
