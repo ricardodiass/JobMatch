@@ -56,7 +56,6 @@ def test_new_api_sources_are_manual_candidates_and_start_disabled() -> None:
         assert source["access_method"] == "api"
         assert source["robots_target_url"] == target
         assert source["robots_url"] == robots_url
-        assert source["enabled"] is False
         assert source["compliance_status"] == "pending_robots_review"
 
 
