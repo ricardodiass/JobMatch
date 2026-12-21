@@ -1684,10 +1684,39 @@ def _render_sources(
         for source in db.scalars(select(JobSource).order_by(JobSource.name)).all()
         if source.compliance_status != "retired"
     ]
+    posting_counts = dict(
+        db.execute(
+            select(JobPosting.source_id, func.count(JobPosting.id))
+            .where(JobPosting.duplicate_of_id.is_(None))
+            .group_by(JobPosting.source_id)
+        ).all()
+    )
+    latest_collection = dict(
+        db.execute(
+            select(SearchRun.source_id, func.max(SearchRun.finished_at))
+            .where(
+                SearchRun.source_id.is_not(None),
+                SearchRun.finished_at.is_not(None),
+            )
+            .group_by(SearchRun.source_id)
+        ).all()
+    )
+    source_stats = {
+        source.id: {
+            "posting_count": int(posting_counts.get(source.id, 0)),
+            "last_collection_at": latest_collection.get(source.id),
+        }
+        for source in sources
+    }
     return templates.TemplateResponse(
         request=request,
         name="sources.html",
-        context={"sources": sources, "message": message, "error": error},
+        context={
+            "sources": sources,
+            "source_stats": source_stats,
+            "message": message,
+            "error": error,
+        },
         status_code=status_code,
     )
 
