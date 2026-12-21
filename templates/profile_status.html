@@ -23,7 +23,7 @@
   <ol class="profile-process-stepper" aria-label="Progresso do perfil">
     {% for step in process_steps %}
       <li class="{% if step.done %}is-done{% else %}is-pending{% endif %}" {% if not step.done %}aria-current="step"{% endif %} data-process-step>
-        <span class="profile-process-mark" aria-hidden="true">{% if step.done %}✓{% else %}{{ loop.index|string|e }}{% endif %}</span>
+        <span class="profile-process-mark" aria-hidden="true">{% if step.done %}✓{% else %}{{ '%02d'|format(loop.index) }}{% endif %}</span>
         <strong>{{ step.label }}</strong>
         <small>{% if step.done %}Concluída{% else %}Pendente{% endif %}</small>
       </li>
