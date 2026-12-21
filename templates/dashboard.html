@@ -546,6 +546,7 @@
         <span class="match-active-label">Filtros ativos</span>
         <div class="match-active-chips" data-active-match-chips></div>
       </div>
+      <p class="match-filter-results" data-match-filter-result-count aria-live="polite">{{ match_rows|length }} resultados nesta página</p>
       <p class="match-filter-hint" data-match-filter-feedback aria-live="polite">
         A faixa salarial compara apenas anúncios com salário informado na moeda selecionada.
       </p>
@@ -807,7 +808,7 @@
       </nav>
     {% endif %}
     <div class="filter-empty" data-match-empty hidden>
-      <span aria-hidden="true">⌕</span><strong>Nenhum resultado com esses filtros.</strong><p>Tente outra palavra ou selecione uma faixa de compatibilidade diferente.</p>
+      <span aria-hidden="true">⌕</span><strong>Nenhuma vaga encontrada nesta página.</strong><p>Remova um filtro ou avance para outra página para consultar mais oportunidades.</p>
       <button type="button" class="button-secondary" data-reset-match-filters>Limpar filtros</button>
     </div>
   {% else %}
