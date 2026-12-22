@@ -101,7 +101,7 @@
         <details class="source-card" data-source-card data-source-status="{{ card_status }}" data-source-risk="{{ source.risk_level }}">
           {% set stats = source_stats.get(source.id, {}) %}
           <summary class="source-summary">
-            <span class="source-avatar" aria-hidden="true">{% set source_words = source.name.split() %}{% if source_words|length > 1 %}{{ (source_words[0][:1] ~ source_words[1][:1])|upper }}{% else %}{{ source.name[:2]|upper }}{% endif %}</span>
+            <span class="source-avatar" data-source-name="{{ source.name|html_text }}" aria-hidden="true">{% set source_words = source.name.split() %}{% if source_words|length > 1 %}{{ (source_words[0][:1] ~ source_words[1][:1])|upper }}{% else %}{{ source.name[:2]|upper }}{% endif %}</span>
             <span class="source-identity">
               <strong>{{ source.name|html_text }}</strong>
               <span class="source-kind-chip">{% if source.name == 'CIEE' and not source.robots_target_url %}Portal externo{% elif source.access_method in ['rss', 'xml'] %}{{ source.access_method|upper }}{% else %}{{ source.access_method|upper }}{% endif %}</span>

@@ -459,6 +459,17 @@
     });
   }
 
+  function hydrateSourceAvatars(container = document) {
+    container.querySelectorAll(".source-avatar[data-source-name]").forEach(avatar => {
+      const name = String(avatar.dataset.sourceName || "").trim().toLocaleLowerCase("pt-BR");
+      let hash = 0;
+      for (let index = 0; index < name.length; index += 1) {
+        hash = (hash * 31 + name.charCodeAt(index)) >>> 0;
+      }
+      avatar.setAttribute("data-avatar-tone", String((hash % 8) + 1));
+    });
+  }
+
   function hydratePostingFreshness(container = document) {
     const now = Date.now();
     const freshWindow = 48 * 60 * 60 * 1000;
@@ -572,6 +583,7 @@
   });
 
   hydrateCompanyAvatars();
+  hydrateSourceAvatars();
   hydratePostingFreshness();
   hydrateAvailabilityFreshness();
   hydrateSourceCollectionTimes();

@@ -1108,10 +1108,14 @@ body.match-filter-drawer-open { overflow: hidden; }
   letter-spacing: var(--tracking-normal);
   font-variant-numeric: normal;
 }
-.company-avatar[data-avatar-tone="1"] { border-color: var(--success-border); color: var(--avatar-tone-success-text); background: var(--avatar-tone-success-bg); }
-.company-avatar[data-avatar-tone="2"] { border-color: var(--attention-border); color: var(--avatar-tone-attention-text); background: var(--avatar-tone-attention-bg); }
-.company-avatar[data-avatar-tone="3"] { border-color: var(--info-border); color: var(--avatar-tone-info-text); background: var(--avatar-tone-info-bg); }
-.company-avatar[data-avatar-tone="4"] { border-color: var(--brand-primary); color: var(--avatar-tone-brand-text); background: var(--avatar-tone-brand-bg); }
+.company-avatar[data-avatar-tone="1"],
+.source-avatar[data-avatar-tone="1"] { border-color: var(--success-border); color: var(--avatar-tone-success-text); background: var(--avatar-tone-success-bg); }
+.company-avatar[data-avatar-tone="2"],
+.source-avatar[data-avatar-tone="2"] { border-color: var(--attention-border); color: var(--avatar-tone-attention-text); background: var(--avatar-tone-attention-bg); }
+.company-avatar[data-avatar-tone="3"],
+.source-avatar[data-avatar-tone="3"] { border-color: var(--info-border); color: var(--avatar-tone-info-text); background: var(--avatar-tone-info-bg); }
+.company-avatar[data-avatar-tone="4"],
+.source-avatar[data-avatar-tone="4"] { border-color: var(--brand-primary); color: var(--avatar-tone-brand-text); background: var(--avatar-tone-brand-bg); }
 
 .match-title-block { min-width: 0; }
 .match-role-line {
@@ -2021,10 +2025,14 @@ body.match-filter-drawer-open { overflow: hidden; }
 
 
 /* Premium vacancy card finish. */
-.company-avatar[data-avatar-tone="5"] { border-color: var(--avatar-tone-5-border); color: var(--avatar-tone-5-text); background: var(--avatar-tone-5-bg); }
-.company-avatar[data-avatar-tone="6"] { border-color: var(--avatar-tone-6-border); color: var(--avatar-tone-6-text); background: var(--avatar-tone-6-bg); }
-.company-avatar[data-avatar-tone="7"] { border-color: var(--avatar-tone-7-border); color: var(--avatar-tone-7-text); background: var(--avatar-tone-7-bg); }
-.company-avatar[data-avatar-tone="8"] { border-color: var(--avatar-tone-8-border); color: var(--avatar-tone-8-text); background: var(--avatar-tone-8-bg); }
+.company-avatar[data-avatar-tone="5"],
+.source-avatar[data-avatar-tone="5"] { border-color: var(--avatar-tone-5-border); color: var(--avatar-tone-5-text); background: var(--avatar-tone-5-bg); }
+.company-avatar[data-avatar-tone="6"],
+.source-avatar[data-avatar-tone="6"] { border-color: var(--avatar-tone-6-border); color: var(--avatar-tone-6-text); background: var(--avatar-tone-6-bg); }
+.company-avatar[data-avatar-tone="7"],
+.source-avatar[data-avatar-tone="7"] { border-color: var(--avatar-tone-7-border); color: var(--avatar-tone-7-text); background: var(--avatar-tone-7-bg); }
+.company-avatar[data-avatar-tone="8"],
+.source-avatar[data-avatar-tone="8"] { border-color: var(--avatar-tone-8-border); color: var(--avatar-tone-8-text); background: var(--avatar-tone-8-bg); }
 .match-card:hover {
   transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--brand-primary) 32%, var(--border-subtle));

@@ -260,3 +260,15 @@ def test_responsive_and_reduced_motion_guardrails_cover_round_three() -> None:
     assert "min-width: 0;" in shell
     assert "overflow-x: auto;" in shell
     assert "tabular-nums" in tokens
+
+
+def test_source_avatars_use_deterministic_name_based_tones() -> None:
+    sources = read_project_file("templates/sources.html")
+    script = read_project_file("static/js/app.js")
+    css = read_project_file("static/css/redesign.css")
+
+    assert 'data-source-name="{{ source.name|html_text }}"' in sources
+    assert "function hydrateSourceAvatars" in script
+    assert "hydrateSourceAvatars();" in script
+    for tone in range(1, 9):
+        assert f'.source-avatar[data-avatar-tone="{tone}"]' in css
