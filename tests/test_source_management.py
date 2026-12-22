@@ -420,7 +420,11 @@ def test_source_directory_uses_compact_identity_and_relative_collection_time() -
     assert "source.name|html_text" in template
     assert "stats.get('posting_count', 0)|number" in template
     assert "stats.get('last_collection_at')|relative_date" in template
-    assert "title=\"Última coleta em {{ stats.get('last_collection_at').strftime('%d/%m/%Y às %H:%M') }} UTC\"" in template
+    absolute_title = (
+        'title="Última coleta em {{ stats.get(\'last_collection_at\').strftime('
+        "'%d/%m/%Y às %H:%M') }} UTC\""
+    )
+    assert absolute_title in template
     assert "grid-template-columns: 32px minmax(170px, 1.25fr)" in styles
     assert "width: 32px;" in styles
     assert "margin-left: auto;" in styles

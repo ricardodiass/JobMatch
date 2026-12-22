@@ -309,6 +309,9 @@
                   {% if score_value >= 90 %}<span class="hot-match"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 2 2.1 5.2L17.5 9l-5.4 1.8L10 16l-2.1-5.2L2.5 9l5.4-1.8L10 2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Match em destaque</span>{% endif %}
                 </div>
                 <p class="match-company">{{ item.posting.company_name|html_text }}</p>
+                {% if score_value >= 60 and not item.result.requirements_met %}
+                  <span class="match-evidence-badge" data-tooltip="Nenhuma competência técnica do anúncio foi identificada como atendida no seu perfil. A pontuação pode refletir os critérios estruturados disponíveis, como nível, localidade/modalidade, formação e alinhamento de objetivo. Idioma não é critério pontuado pelo modelo atual." title="Sem competências técnicas identificadas como atendidas; consulte a decomposição do match.">Pouca evidência</span>
+                {% endif %}
               </div>
               <div class="match-score-badge match-{{ score_level }} score-band-{{ score_band }}" data-tooltip="{{ item.result.criterion_scores|match_criteria }}" title="{{ item.result.criterion_scores|match_criteria }}">
                 <svg class="score-ring" viewBox="0 0 72 72" role="img" aria-label="Compatibilidade de {{ '%.1f'|format(score_value) }} por cento">
@@ -318,9 +321,6 @@
                 <span class="score-ring-number"><strong>{{ "%.0f"|format(score_value) }}</strong><small>%</small></span>
                 <span class="score-ring-caption">MATCH</span>
               </div>
-              {% if score_value >= 60 and not item.result.requirements_met %}
-                <span class="match-evidence-badge" data-tooltip="Nenhuma competência técnica do anúncio foi identificada como atendida no seu perfil. A pontuação pode refletir os critérios estruturados disponíveis, como nível, localidade/modalidade, formação e alinhamento de objetivo. Idioma não é critério pontuado pelo modelo atual." title="Sem competências técnicas identificadas como atendidas; consulte a decomposição do match.">Pouca evidência</span>
-              {% endif %}
             </div>
 
             <div class="match-meta">
@@ -580,7 +580,7 @@
         {% endif %}
         <div class="empty-match-meta">
           <span><strong>{{ total_postings }}</strong> vagas armazenadas</span>
-          <span><strong>{{ searchable_sources|length }}</strong> fontes disponíveis para busca</span>
+          <span><strong>{{ searchable_sources|length|plural('fonte disponível para busca', 'fontes disponíveis para busca') }}</strong></span>
         </div>
       </div>
       <div class="empty-match-actions">
@@ -652,7 +652,7 @@
               <span title="{{ batch.source_names|join(', ') }}">{{ batch.successful_source_names|length }}/{{ batch.source_names|length }} fontes</span>
             </div>
             <div class="recent-search-item-foot">
-              <span>{{ batch.records_received }} anúncios encontrados</span>
+              <span>{{ batch.records_received|plural('anúncio encontrado', 'anúncios encontrados') }}</span>
               <span class="recent-search-open">Ver resultados <span aria-hidden="true">↗</span></span>
             </div>
           </a>
@@ -826,7 +826,7 @@
         <h2 id="manual-search-title">Pesquisar oportunidades</h2>
         <p>Encontre vagas por cargo ou tecnologia e compare cada resultado com o seu perfil.</p>
       </div>
-      <span class="manual-search-status"><span class="status-dot {% if searchable_sources %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span>{% if searchable_sources %}{{ searchable_sources|length }} fonte(s) disponível(is){% else %}Fonte não habilitada{% endif %}</span>
+      <span class="manual-search-status"><span class="status-dot {% if searchable_sources %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span>{% if searchable_sources %}{{ searchable_sources|length|plural('fonte disponível', 'fontes disponíveis') }}{% else %}Fonte não habilitada{% endif %}</span>
       <button class="button-icon manual-search-close" type="button" data-manual-search-close aria-label="Fechar nova busca" title="Fechar">×</button>
     </header>
 
@@ -858,7 +858,7 @@
                 <option value="{{ source.name }}" {% if selected_search_filters.get('source_name', 'Jobicy') == source.name %}selected{% endif %}>{{ source.name }}</option>
               {% endfor %}
             </select>
-            <small>{{ searchable_sources|length }} plataforma(s) disponível(is) para busca.</small>
+            <small>{{ searchable_sources|length|plural('plataforma disponível para busca', 'plataformas disponíveis para busca') }}.</small>
           </label>
         </div>
 

@@ -91,7 +91,7 @@
     <label for="source-risk-filter">Nível de risco
       <select id="source-risk-filter" data-source-risk-filter><option value="all">Todos os níveis</option><option value="low">Baixo</option><option value="medium">Moderado</option><option value="high">Alto</option></select>
     </label>
-    <span class="filter-result" data-source-count role="status" aria-live="polite">{{ sources|length }} fontes exibidas</span>
+    <span class="filter-result" data-source-count role="status" aria-live="polite">{{ sources|length|plural('fonte exibida', 'fontes exibidas') }}</span>
   </div>
 
   {% if sources %}
@@ -107,7 +107,7 @@
               <span class="source-kind-chip">{% if source.name == 'CIEE' and not source.robots_target_url %}Portal externo{% elif source.access_method in ['rss', 'xml'] %}{{ source.access_method|upper }}{% else %}{{ source.access_method|upper }}{% endif %}</span>
               {% if source.name == 'CIEE' and not source.robots_target_url %}<small>Vitrine pública · integração institucional não configurada</small>{% endif %}
             </span>
-            <span class="source-summary-metrics" aria-label="{{ stats.get('posting_count', 0) }} vagas no catálogo. {% if stats.get('last_collection_at') %}Última coleta em {{ stats.get('last_collection_at').strftime('%d/%m/%Y às %H:%M') }} UTC.{% else %}Nenhuma coleta registrada.{% endif %}">
+            <span class="source-summary-metrics" aria-label="{{ stats.get('posting_count', 0)|number }} vagas no catálogo. {% if stats.get('last_collection_at') %}Última coleta em {{ stats.get('last_collection_at').strftime('%d/%m/%Y às %H:%M') }} UTC.{% else %}Nenhuma coleta registrada.{% endif %}">
               <span><strong>{{ stats.get('posting_count', 0)|number }}</strong><small>vagas no catálogo</small></span>
               <span><small>Última coleta</small>
                 {% if stats.get('last_collection_at') %}

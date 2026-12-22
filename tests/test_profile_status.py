@@ -176,7 +176,7 @@ def test_profile_status_shows_five_stepper_and_real_development_skills(
     assert "Docker" in response.text
     assert "Linux" in response.text
     assert "Kubernetes" in response.text
-    assert "Identificada como requisito em 3 vaga(s)" in response.text
+    assert "Identificada como requisito em 3 vagas" in response.text
     assert "A ausência no currículo não significa" in response.text
 
 

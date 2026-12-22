@@ -187,3 +187,76 @@ def test_inter_preload_and_workspace_print_rules_are_present() -> None:
         assert selector in print_block
     assert "break-inside: avoid;" in print_block
     assert "page-break-inside: avoid;" in print_block
+
+
+def test_primary_button_color_tokens_meet_wcag_aa_contrast() -> None:
+    import re
+
+    design = read_project_file("static/css/design-system.css")
+    styles = read_project_file("static/css/redesign.css")
+
+    def token(name: str) -> str:
+        match = re.search(rf"{re.escape(name)}:\s*(#[0-9a-fA-F]{{6}});", design)
+        assert match is not None
+        return match.group(1)
+
+    def luminance(color: str) -> float:
+        channels = [int(color[index:index + 2], 16) / 255 for index in (1, 3, 5)]
+        linear = [
+            channel / 12.92
+            if channel <= 0.04045
+            else ((channel + 0.055) / 1.055) ** 2.4
+            for channel in channels
+        ]
+        return (
+            0.2126 * linear[0]
+            + 0.7152 * linear[1]
+            + 0.0722 * linear[2]
+        )
+
+    def contrast(foreground: str, background: str) -> float:
+        high, low = sorted(
+            (luminance(foreground), luminance(background)),
+            reverse=True,
+        )
+        return (high + 0.05) / (low + 0.05)
+
+    white = token("--neutral-0")
+    assert contrast(white, token("--brand-500")) >= 4.5
+    assert contrast(white, token("--brand-700")) >= 4.5
+    assert "background: var(--brand-primary);" in styles
+    assert "color: var(--neutral-0) !important;" in styles
+
+
+def test_custom_combobox_and_skip_link_have_keyboard_and_aria_support() -> None:
+    script = read_project_file("static/js/design-system.js")
+    tokens = read_project_file("static/css/design-system.css")
+    shell = read_project_file("static/css/redesign.css")
+    base = read_project_file("templates/base.html")
+
+    assert 'trigger.setAttribute("role", "combobox")' in script
+    assert 'trigger.setAttribute("aria-expanded", "false")' in script
+    assert 'trigger.setAttribute("aria-controls"' in script
+    for key in ("ArrowDown", "ArrowUp", "Home", "End", "Enter", "Escape"):
+        assert f'event.key === "{key}"' in script
+    assert ":where(:focus-visible)" in tokens
+    assert ".skip-link:focus-visible" in shell
+    assert 'href="#main-content"' in base
+    assert "clip-path: inset(50%)" in shell
+
+
+def test_responsive_and_reduced_motion_guardrails_cover_round_three() -> None:
+    shell = read_project_file("static/css/redesign.css")
+    tokens = read_project_file("static/css/design-system.css")
+
+    for breakpoint in (
+        "@media (max-width: 1023px)",
+        "@media (max-width: 767px)",
+        "@media (max-width: 620px)",
+        "@media (max-width: 420px)",
+    ):
+        assert breakpoint in shell
+    assert "@media (prefers-reduced-motion: reduce)" in shell
+    assert "min-width: 0;" in shell
+    assert "overflow-x: auto;" in shell
+    assert "tabular-nums" in tokens

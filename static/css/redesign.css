@@ -3622,3 +3622,11 @@ button.button-primary:disabled,
     scroll-snap-type: none;
   }
 }
+
+
+/* Keep the evidence hint in the title column without creating a second grid row. */
+.match-title-block .match-evidence-badge {
+  width: fit-content;
+  max-width: 100%;
+  margin-top: var(--space-2);
+}

@@ -91,7 +91,7 @@
         <section class="application-column" data-application-column="{{ status }}" aria-label="{{ label }}">
           <header class="application-column-header">
             <h3>{{ label }}</h3>
-            <span class="application-column-count" aria-label="{{ application_counts.get(status, 0) }} candidatura(s)">{{ application_counts.get(status, 0) }}</span>
+            <span class="application-column-count" aria-label="{{ application_counts.get(status, 0)|plural('candidatura', 'candidaturas') }}">{{ application_counts.get(status, 0)|number }}</span>
           </header>
           <div class="application-dropzone" data-application-dropzone="{{ status }}" aria-label="Candidaturas na etapa {{ label }}">
             {% for item in application_rows if item.application.status == status %}

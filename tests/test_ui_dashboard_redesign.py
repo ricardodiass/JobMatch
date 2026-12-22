@@ -110,7 +110,10 @@ def test_overview_featured_matches_are_flat_and_use_a_tooltip_for_freshness_note
     assert "🎯 MATCHING" not in dashboard
     assert "class=\"matches-freshness-note\"" not in dashboard
     assert 'class="matches-freshness-info"' in dashboard
-    assert "A data de publicação e a última aparição na fonte são informações diferentes." in dashboard
+    freshness_tooltip = (
+        "A data de publicação e a última aparição na fonte são informações diferentes."
+    )
+    assert freshness_tooltip in dashboard
     assert 'class="featured-matches"' in dashboard
     assert "grid-template-columns: repeat(3, minmax(0, 1fr))" in css
     assert "scroll-snap-type: x mandatory" in css
@@ -129,3 +132,30 @@ def test_overview_activity_recent_card_is_flat_and_manual_search_has_a_tab_panel
     assert "dialog.showModal()" in script
     assert ".search-activity-section .recent-searches-card" in css
     assert "background: transparent;" in css
+
+
+def test_visible_templates_do_not_use_parenthetical_plural_placeholders() -> None:
+    root = Path(__file__).resolve().parents[1]
+    paths = (
+        "templates/dashboard.html",
+        "templates/applications.html",
+        "templates/sources.html",
+        "templates/profile_status.html",
+        "templates/partials/automation_history.html",
+        "templates/partials/dashboard_availability_live.html",
+        "templates/partials/dashboard_overview_live.html",
+    )
+    legacy_forms = (
+        "vaga(s)",
+        "anúncio(s)",
+        "candidatura(s)",
+        "fonte(s)",
+        "plataforma(s)",
+        "dia(s)",
+        "novo(s)",
+        "alterado(s)",
+    )
+    for path in paths:
+        content = (root / path).read_text(encoding="utf-8").casefold()
+        for legacy in legacy_forms:
+            assert legacy not in content, f"{legacy} remains in {path}"

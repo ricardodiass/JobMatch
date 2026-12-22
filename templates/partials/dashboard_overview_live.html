@@ -12,7 +12,7 @@
       <div class="readiness-approved-banner" role="status">
         <span aria-hidden="true">✓</span>
         <strong>Perfil aprovado</strong>
-        <span>{{ searchable_sources|length }} fonte(s) disponíveis para consulta.</span>
+        <span>{{ searchable_sources|length|plural('fonte disponível para consulta', 'fontes disponíveis para consulta') }}.</span>
       </div>
     {% else %}
     <article class="readiness-card">
@@ -38,7 +38,7 @@
         {% else %}
           <a class="button-primary" href="#manual-search">Pesquisar oportunidades <span aria-hidden="true">↗</span></a>
         {% endif %}
-        <span class="readiness-note">{% if profile_approved and searchable_sources %}{{ searchable_sources|length }} plataforma(s) pronta(s) para consulta.{% else %}A aprovação do perfil e das fontes libera a busca e a comparação de vagas.{% endif %}</span>
+        <span class="readiness-note">{% if profile_approved and searchable_sources %}{{ searchable_sources|length|plural('plataforma pronta para consulta', 'plataformas prontas para consulta') }}.{% else %}A aprovação do perfil e das fontes libera a busca e a comparação de vagas.{% endif %}</span>
       </div>
     </article>
     {% endif %}
@@ -70,7 +70,7 @@
         </li>
         <li class="{% if sources_ready %}is-done{% endif %}">
           <span class="journey-step-icon">{% if sources_ready %}✓{% else %}3{% endif %}</span>
-          <span class="journey-step-copy"><strong>Fonte habilitada</strong><small>{% if sources_ready %}{{ collectable_source_count }} apta(s) à consulta{% else %}Revisão técnica e dos termos{% endif %}</small></span>
+          <span class="journey-step-copy"><strong>Fonte habilitada</strong><small>{% if sources_ready %}{{ collectable_source_count|plural('fonte apta à consulta', 'fontes aptas à consulta') }}{% else %}Revisão técnica e dos termos{% endif %}</small></span>
           {% if not sources_ready %}<a href="/sources">Ver fontes <span aria-hidden="true">↗</span></a>{% else %}<span class="journey-complete">Concluído</span>{% endif %}
         </li>
       </ol>
@@ -84,7 +84,7 @@
       <div class="search-status-card-copy">
         <span>BUSCA MANUAL</span>
         <strong>{% if profile_approved and searchable_sources %}Disponível{% else %}Aguardando liberação{% endif %}</strong>
-        <small>{% if profile_approved and searchable_sources %}{{ searchable_sources|length }} plataforma(s) disponível(is){% elif not profile_approved %}Aprove seu perfil para continuar{% else %}Aguardando aprovação das fontes{% endif %}</small>
+        <small>{% if profile_approved and searchable_sources %}{{ searchable_sources|length|plural('plataforma disponível', 'plataformas disponíveis') }}{% elif not profile_approved %}Aprove seu perfil para continuar{% else %}Aguardando aprovação das fontes{% endif %}</small>
       </div>
     </div>
     <div class="search-status-card">

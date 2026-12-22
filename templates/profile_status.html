@@ -144,7 +144,7 @@
         <article>
           <span class="profile-development-rank">{{ '%02d'|format(loop.index) }}</span>
           <strong>{{ item.skill }}</strong>
-          <small>Identificada como requisito em {{ item.vacancy_count }} vaga(s)</small>
+          <small>Identificada como requisito em {{ item.vacancy_count|plural('vaga', 'vagas') }}</small>
         </article>
       {% endfor %}
     </div>

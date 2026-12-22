@@ -75,7 +75,8 @@ def test_dashboard_page_renders() -> None:
     assert favicon.status_code == 200
     assert favicon_svg.status_code == 200
     assert "<svg" in favicon_svg.text
-    assert "Olá! Seu próximo passo começa aqui." in response.text
+    assert "Olá!" in response.text
+    assert "Acompanhe suas oportunidades e retome suas pesquisas." in response.text
     assert "Oportunidades compatíveis" in response.text
     assert "Pesquisas recentes" in response.text
     assert "Suas pesquisas aparecerão aqui" in response.text
@@ -286,7 +287,8 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
     assert "Python" in response.text
     assert "Kubernetes" in response.text
     assert "Ver vaga" in response.text
-    assert "Status confirmado: ativa" in response.text
+    assert 'class="availability-dot availability-active" aria-hidden="true"' in response.text
+    assert ">Verificada</span>" in response.text
     assert "Verificada em 16/12/2026" in response.text
     assert "https://weworkremotely.com/remote-jobs/backend-001" in response.text
     assert "We Work Remotely · anúncio original" in response.text

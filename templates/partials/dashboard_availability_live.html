@@ -84,7 +84,7 @@
     </div>
     <p class="availability-status-note">
       {% if availability_status_counts.total %}
-        Situação atual de {{ availability_status_counts.total }} vaga(s) da Jobicy armazenadas.
+        Situação atual de {{ availability_status_counts.total|plural('vaga armazenada', 'vagas armazenadas') }} da Jobicy.
       {% else %}
         Ainda não há vagas da Jobicy armazenadas para verificar.
       {% endif %}

@@ -96,7 +96,7 @@ def test_custom_selects_use_native_button_comboboxes_with_keyboard_support() -> 
         assert f'id="{control_id}"' in dashboard
 
 
-def test_manual_search_is_a_native_accessible_drawer_not_an_activity_tab() -> None:
+def test_manual_search_keeps_native_drawer_and_activity_tab_entry() -> None:
     dashboard = read_project_file("templates/dashboard.html")
     script = read_project_file("static/js/app.js")
     styles = read_project_file("static/css/redesign.css")
@@ -105,8 +105,9 @@ def test_manual_search_is_a_native_accessible_drawer_not_an_activity_tab() -> No
     assert 'data-manual-search-dialog' in dashboard
     assert 'data-manual-search-open' in dashboard
     assert 'data-manual-search-close' in dashboard
-    assert 'data-activity-tab="manual"' not in dashboard
-    assert 'data-activity-panel="manual"' not in dashboard
+    assert 'data-activity-tab="manual"' in dashboard
+    assert 'data-activity-panel="manual"' in dashboard
+    assert 'data-manual-search-open' in dashboard
     assert 'action="/dashboard/search"' in dashboard
     assert 'data-ajax-form data-manual-search-form' in dashboard
     assert 'dialog.showModal()' in script
@@ -117,7 +118,7 @@ def test_manual_search_is_a_native_accessible_drawer_not_an_activity_tab() -> No
     assert "manual-search-drawer-open" in styles
 
 
-def test_search_activity_starts_collapsed_with_manual_search_outside_content() -> None:
+def test_search_activity_starts_collapsed_with_manual_search_tab() -> None:
     dashboard = read_project_file("templates/dashboard.html")
     script = read_project_file("static/js/app.js")
     styles = read_project_file("static/css/redesign.css")
@@ -128,8 +129,9 @@ def test_search_activity_starts_collapsed_with_manual_search_outside_content() -
         in dashboard
     )
     assert '<span data-activity-toggle-label>Ver atividade</span>' in dashboard
-    assert 'data-activity-tab="manual"' not in dashboard
-    assert 'data-activity-panel="manual"' not in dashboard
+    assert 'data-activity-tab="manual"' in dashboard
+    assert 'data-activity-panel="manual"' in dashboard
+    assert 'data-manual-search-open' in dashboard
     assert 'data-activity-tab="recent"' in dashboard
     assert 'data-activity-tab="automation"' in dashboard
     assert 'data-activity-tab="checklist"' in dashboard
@@ -138,6 +140,7 @@ def test_search_activity_starts_collapsed_with_manual_search_outside_content() -
         '<dialog class="search-manual-dialog"', 1
     )[0]
     assert "id=\"activity-panel-recent\"" in activity_content
+    assert "id=\"activity-panel-manual\"" in activity_content
     assert "id=\"activity-panel-automation\"" in activity_content
     assert "id=\"activity-panel-checklist\"" in activity_content
     assert 'data-manual-search-dialog' in dashboard

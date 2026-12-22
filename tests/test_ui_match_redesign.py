@@ -90,13 +90,14 @@ def test_vacancy_card_presentation_keeps_two_skill_rows_and_verification_tooltip
     assert ".match-explanation-body { animation: match-details-enter 180ms ease both; }" in css
 
 
-def test_unverified_postings_use_a_discreet_alert_icon() -> None:
+def test_unverified_postings_show_a_text_status_with_tooltip() -> None:
     dashboard = read_project_file("templates/dashboard.html")
     css = read_project_file("static/css/redesign.css")
 
-    assert 'class="availability-alert" role="img" aria-label="Não verificada"' in dashboard
-    assert "<svg viewBox=\"0 0 20 20\" aria-hidden=\"true\">" in dashboard
-    assert ".availability-alert svg { display: block; width: 14px; height: 14px; }" in css
+    assert 'class="availability-dot availability-unverified"' in dashboard
+    assert '>Não verificada</span>' in dashboard
+    assert "A fonte ainda não confirmou a disponibilidade desta vaga." in dashboard
+    assert ".availability-freshness.is-unverified" in css
     assert "profile-process-stepper li strong { font-size: var(--type-12); }" in css
     assert ".match-footer { margin-top: auto; }" in css
     assert ".match-meta-item + .match-meta-item::before" in css
@@ -112,6 +113,7 @@ def test_filter_controls_move_into_a_mobile_sheet_and_remain_single_instance() -
     assert 'data-filter-sheet-results' in dashboard
     assert 'data-match-filter-apply' in dashboard
     assert 'data-more-filter-label' in dashboard
+    assert "resetAllMatchFilters.hidden = activeFilters.length === 0;" in script
     assert 'window.matchMedia("(max-width: 1023px)")' in script
     assert 'responsiveFilterPlaceholders' in script
     assert 'filterSheetPrimarySlot?.append(node)' in script
@@ -138,7 +140,14 @@ def test_match_cards_use_a_solid_primary_action_and_one_footer_divider() -> None
     assert ".match-actions .match-primary-action" in css
     assert "background: var(--brand-primary);" in css
     assert "color: var(--neutral-0) !important;" in css
-    assert ".match-meta {\n  gap: var(--space-2) var(--space-4);\n  padding: var(--space-2) 0;\n  border-top: 0;\n  border-bottom: 0;" in css
+    match_meta_rules = (
+        ".match-meta {\n"
+        "  gap: var(--space-2) var(--space-4);\n"
+        "  padding: var(--space-2) 0;\n"
+        "  border-top: 0;\n"
+        "  border-bottom: 0;"
+    )
+    assert match_meta_rules in css
     assert ".match-explanation-icon { display: none !important; }" in css
     assert "@media (max-width: 767px)" in css
 

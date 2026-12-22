@@ -648,7 +648,10 @@
     });
 
     activeFiltersPanel.hidden = activeFilters.length === 0;
-    if (resetAllMatchFilters) resetAllMatchFilters.disabled = activeFilters.length === 0;
+    if (resetAllMatchFilters) {
+      resetAllMatchFilters.disabled = activeFilters.length === 0;
+      resetAllMatchFilters.hidden = activeFilters.length === 0;
+    }
   }
 
   function buildActiveMatchFilters({
@@ -757,14 +760,16 @@
     matchCards.forEach(card => { card.hidden = !matchingCards.includes(card); });
     if (matchEmpty) matchEmpty.hidden = matchingCards.length > 0;
     if (filterResultCount) {
-      filterResultCount.textContent = matchingCards.length + (
+      const formattedCount = new Intl.NumberFormat("pt-BR").format(matchingCards.length);
+      filterResultCount.textContent = formattedCount + (
         matchingCards.length === 1 ? " resultado nesta página" : " resultados nesta página"
       );
     }
     if (filterSheetApplyButton) {
+      const formattedCount = new Intl.NumberFormat("pt-BR").format(matchingCards.length);
       filterSheetApplyButton.textContent = matchingCards.length === 1
-        ? "Ver 1 resultado"
-        : `Ver ${matchingCards.length} resultados`;
+        ? `Ver ${formattedCount} resultado`
+        : `Ver ${formattedCount} resultados`;
     }
 
     const activeFilters = buildActiveMatchFilters({
@@ -1276,7 +1281,10 @@
       if (show) visible += 1;
     });
     if (sourceCount) {
-      sourceCount.textContent = visible + (visible === 1 ? " fonte exibida" : " fontes exibidas");
+      const formattedCount = new Intl.NumberFormat("pt-BR").format(visible);
+      sourceCount.textContent = formattedCount + (
+        visible === 1 ? " fonte exibida" : " fontes exibidas"
+      );
     }
     if (sourceEmpty) sourceEmpty.hidden = visible !== 0;
   }

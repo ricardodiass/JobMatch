@@ -33,7 +33,7 @@
           </div>
           <div class="automation-history-result">
             <span class="automation-run-state automation-run-{{ run.status }}">{% if run.status == 'completed' %}Concluída{% elif run.status == 'partial' %}Parcial{% elif run.status == 'failed' %}Falhou{% elif run.status == 'blocked' %}Bloqueada{% else %}{{ run.status|title }}{% endif %}</span>
-            <small>{{ run.records_received }} anúncio(s) · {{ run.postings_created }} novo(s) · {{ run.postings_updated }} alterado(s)</small>
+            <small>{{ run.records_received|plural('anúncio recebido', 'anúncios recebidos') }} · {{ run.postings_created|plural('vaga nova', 'vagas novas') }} · {{ run.postings_updated|plural('vaga atualizada', 'vagas atualizadas') }}</small>
           </div>
         </div>
       {% endfor %}
