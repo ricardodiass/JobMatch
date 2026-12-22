@@ -3923,3 +3923,16 @@ html[data-scrolled="true"] .topbar {
   font-size: var(--type-16);
   font-weight: var(--weight-semibold);
 }
+
+
+/* Round 4 · legal footer copy meets the minimum readable size and contrast. */
+.site-footer {
+  color: var(--text-secondary);
+  font-size: var(--type-12);
+}
+.site-footer .footer-links a {
+  color: var(--text-secondary);
+}
+.site-footer .footer-links a:hover {
+  color: var(--text-primary);
+}

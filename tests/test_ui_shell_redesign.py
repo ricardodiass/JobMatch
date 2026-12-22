@@ -310,3 +310,10 @@ def test_workspace_pages_share_one_heading_scale_and_hide_inner_kickers() -> Non
     assert "line-height: 1.15;" in styles
     assert "font-size: var(--type-20);" in styles
     assert ".section-kicker { display: none !important; }" in styles
+
+
+def test_legal_footer_has_readable_size_and_semantic_contrast() -> None:
+    styles = read_project_file("static/css/redesign.css")
+
+    assert ".site-footer {\n  color: var(--text-secondary);\n  font-size: var(--type-12);" in styles
+    assert ".site-footer .footer-links a {\n  color: var(--text-secondary);" in styles
