@@ -4,7 +4,7 @@ from collections import Counter
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 import httpx
 import yaml
@@ -1302,12 +1302,13 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
         elif score == "regular":
             match_query = match_query.where(JobMatchResult.score < 65)
         if city:
-            escaped = city.replace("\\\\", "\\\\\\\\").replace("%", "\\\\%").replace("_", "\\\\_")
+            escaped = city.replace("!", "!!").replace("%", "!%").replace("_", "!_")
             pattern = f"%{escaped}%"
             match_query = match_query.where(or_(
-                JobPosting.location_label.ilike(pattern, escape="\\\\"),
-                cast(JobPosting.locations, String).ilike(pattern, escape="\\\\"),
+                JobPosting.location_label.ilike(pattern, escape="!"),
+                cast(JobPosting.locations, String).ilike(pattern, escape="!"),
             ))
+
         def salary_bound(key: str) -> Decimal | None:
             raw = params.get(key, "").strip()
             try:
@@ -1431,6 +1432,11 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
                 else "score"
             ),
             "dashboard_search_query": dashboard_search_query,
+            "dashboard_filter_suffix": urlencode({
+                key: request.query_params[key]
+                for key in ("q", "mode", "level", "score", "city", "currency", "salary_min", "salary_max")
+                if request.query_params.get(key)
+            }),
             "matching_recalculated_count": matching_recalculated_count,
             "live_updated_at": datetime.now(UTC),
             "latest_run": latest_run,
