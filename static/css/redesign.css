@@ -3975,3 +3975,51 @@ html[data-scrolled="true"] .topbar {
 .application-preview-column > span {
   font-weight: var(--weight-semibold);
 }
+
+.match-more-filters:not([open]) > .match-filter-drawer-panel {
+  display: none;
+}
+@media (max-width: 767px) {
+  .match-score-badge[data-tooltip]::after {
+    right: 0;
+    left: auto;
+    max-width: min(18rem, calc(100vw - 32px));
+    transform: translateY(var(--space-1));
+  }
+
+  .match-score-badge[data-tooltip]:hover::after,
+  .match-score-badge[data-tooltip]:focus-visible::after {
+    transform: translateY(0);
+  }
+}
+
+
+/* Profile report: accessible contrast in both themes. */
+.profile-approved-badge:not(.is-pending) {
+  color: #6ee7b7;
+}
+
+.profile-feedback-more summary {
+  color: #c7d2fe;
+}
+
+:root[data-theme="light"] .profile-approved-badge:not(.is-pending) {
+  color: #047857;
+}
+
+:root[data-theme="light"] .profile-feedback-more summary {
+  color: #4338ca;
+}
+
+/* Keep score tooltips inside the match card's right boundary. */
+.match-score-badge[data-tooltip]::after {
+  right: 0;
+  left: auto;
+  max-width: min(18rem, calc(100vw - 32px));
+  transform: translateY(var(--space-1));
+}
+
+.match-score-badge[data-tooltip]:hover::after,
+.match-score-badge[data-tooltip]:focus-visible::after {
+  transform: translateY(0);
+}

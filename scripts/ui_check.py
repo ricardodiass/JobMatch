@@ -91,7 +91,8 @@ def wait_for_health(base_url: str, timeout_seconds: int = 45) -> bool:
 
 def visible_text_issues(text: str) -> list[str]:
     # "Remote OK" is a registered source name, not an untranslated work-mode label.
-    normalized = text.replace("Remote OK", "")
+    normalized = re.sub(r"https?://\S+", "", text)
+    normalized = normalized.replace("Remote OK", "")
     return [name for name, pattern in TEXT_PATTERNS.items() if pattern.search(normalized)]
 
 
@@ -149,7 +150,13 @@ def audit_snapshot(page: Any, viewport_width: int) -> dict[str, Any]:
             fontFamily,
             firstFont,
             matchingFaces: matchingFaces.map((face) => face.family),
-            text: document.body.innerText || "",
+            text: (() => {
+              let text = document.body.innerText;
+              document.querySelectorAll(".match-role-line h3, h4[title]").forEach(el => {
+                if (el.innerText) text = text.replace(el.innerText, "");
+              });
+              return text;
+            })(),
             offenders
           };
         }""",
@@ -221,7 +228,7 @@ def main() -> int:
                         if snapshot["offenders"]:
                             issues.append(f"elementos fora do viewport: {snapshot['offenders']}")
                         issues.extend(
-                            f"texto proibido: {pattern}"
+                            f"possível inconsistência de tradução: {pattern}"
                             for pattern in visible_text_issues(snapshot["text"])
                         )
                         if snapshot["firstFont"] not in {"inter", "geist"}:

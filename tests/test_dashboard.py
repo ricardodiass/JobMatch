@@ -71,7 +71,7 @@ def test_dashboard_page_renders() -> None:
     app_script_position = response.text.index("static/js/app.js")
     assert theme_bootstrap_position < stylesheet_position < app_script_position
     assert 'localStorage.getItem("jobmatch.theme")' in response.text
-    assert 'document.documentElement.dataset.theme = theme;' in response.text
+    assert "document.documentElement.dataset.theme = theme;" in response.text
     assert favicon.status_code == 200
     assert favicon_svg.status_code == 200
     assert "<svg" in favicon_svg.text
@@ -246,12 +246,12 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
     assert 'data-match-job-level="junior"' in response.text
     assert 'data-match-work-mode="remoto"' in response.text
     assert 'data-match-currency="BRL"' in response.text
-    assert 'data-match-job-level-filter' in response.text
-    assert 'data-match-mode-filter' in response.text
-    assert 'data-match-city-filter' in response.text
-    assert 'data-match-salary-min-filter' in response.text
-    assert 'data-match-salary-max-filter' in response.text
-    assert 'data-reset-all-match-filters' in response.text
+    assert "data-match-job-level-filter" in response.text
+    assert "data-match-mode-filter" in response.text
+    assert "data-match-city-filter" in response.text
+    assert "data-match-salary-min-filter" in response.text
+    assert "data-match-salary-max-filter" in response.text
+    assert "data-reset-all-match-filters" in response.text
     assert 'aria-label="Compatibilidade de 91.0 por cento"' in response.text
     assert 'data-sort="score" data-preserve-scroll' in response.text
     assert 'aria-current="page"' in response.text
@@ -263,14 +263,18 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
     assert 'aria-current="page" aria-label="Página 1, atual"' in response.text
     assert 'aria-label="Página 2"' in response.text
     pagination_markup = response.text[
-        response.text.index('class="pagination pagination-numbered"'):
-        response.text.index('class="pagination pagination-numbered"') + 5000
+        response.text.index('class="pagination pagination-numbered"') : response.text.index(
+            'class="pagination pagination-numbered"'
+        )
+        + 5000
     ]
     assert 'href="/dashboard?page=2' in pagination_markup
     assert "#matches" in pagination_markup
     assert 'class="match-load-more-wrap"' not in response.text
     sort_toolbar = response.text[
-        response.text.index('class="match-sort-options"'):response.text.index('class="match-list"')
+        response.text.index('class="match-sort-options"') : response.text.index(
+            'class="match-list"'
+        )
     ]
     assert "#matches" not in sort_toolbar
     assert "ORDENAR POR" in response.text
@@ -295,17 +299,17 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
     assert "https://weworkremotely.com/remote-jobs/backend-001" in response.text
     assert "We Work Remotely · anúncio original" in response.text
     assert "Crédito: We Work Remotely" in response.text
-    assert response.text.count('data-match-card') == 25
+    assert response.text.count("data-match-card") == 25
     assert page_two_response.status_code == 200
     assert 'aria-current="page" aria-label="Página 2, atual"' in page_two_response.text
     assert "Backend Engineer 25" in page_two_response.text
-    assert 'data-match-search-filter' in response.text
+    assert "data-match-search-filter" in response.text
     assert 'data-match-view="grid"' in response.text
     assert 'data-match-view="list"' in response.text
-    assert 'data-active-match-filters hidden' in response.text
-    assert 'data-match-filter-result-count' in response.text
-    assert 'data-more-match-filters' in response.text
-    assert 'data-match-load-more' not in response.text
+    assert "data-active-match-filters hidden" in response.text
+    assert "data-match-filter-result-count" in response.text
+    assert "data-more-match-filters" in response.text
+    assert "data-match-load-more" not in response.text
     assert "Ver mais vagas" not in response.text
 
 
@@ -366,9 +370,7 @@ def test_dashboard_offers_all_approved_sources_option() -> None:
                     robots_checked_path=target,
                     terms_reviewed_at=checked_at,
                     last_compliance_check_at=checked_at,
-                    compliance_status=(
-                        "pending_robots_review" if name == "Jobicy" else "approved"
-                    ),
+                    compliance_status=("pending_robots_review" if name == "Jobicy" else "approved"),
                     enabled=name != "Jobicy",
                 )
             )
@@ -391,8 +393,8 @@ def test_dashboard_offers_all_approved_sources_option() -> None:
     assert "FONTES NÃO LIBERADAS" not in response.text
     assert "Nenhuma fonte integrada está pronta" not in response.text
     assert 'value="__all__"' in response.text
-    assert 'data-manual-search-form' in response.text
-    assert 'data-search-primary' in response.text
+    assert "data-manual-search-form" in response.text
+    assert "data-search-primary" in response.text
     assert 'name="location"' in response.text
     assert 'name="work_mode"' in response.text
     assert 'name="level"' in response.text
@@ -496,7 +498,10 @@ def test_failed_search_batch_does_not_show_unrelated_old_matches() -> None:
     assert "Jobicy: Unavailable" in response.text
 
 
-def test_dashboard_live_overview_refreshes_search_and_availability_metrics() -> None:
+def test_dashboard_live_overview_refreshes_search_and_availability_metrics(
+    tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setattr(settings, "storage_dir", tmp_path)
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -579,19 +584,23 @@ def test_dashboard_live_overview_refreshes_search_and_availability_metrics() -> 
             assert 'data-sort="score" data-preserve-scroll' in dashboard.text
             assert 'aria-current="page"' in dashboard.text
             featured = dashboard.text[
-                dashboard.text.index('class="featured-match-grid"'):
-                dashboard.text.index('class="match-toolbar"')
+                dashboard.text.index('class="featured-match-grid"') : dashboard.text.index(
+                    'class="match-toolbar"'
+                )
             ]
             assert "DevOps Engineer 1" in featured
             assert "DevOps Engineer 3" in featured
             assert "DevOps Engineer 2" not in featured
             complete_list = dashboard.text[
-                dashboard.text.index('class="match-list"'):
-                dashboard.text.index('class="filter-empty"')
+                dashboard.text.index('class="match-list"') : dashboard.text.index(
+                    'class="filter-empty"'
+                )
             ]
-            assert complete_list.index("DevOps Engineer 1") < complete_list.index(
-                "DevOps Engineer 2"
-            ) < complete_list.index("DevOps Engineer 3")
+            assert (
+                complete_list.index("DevOps Engineer 1")
+                < complete_list.index("DevOps Engineer 2")
+                < complete_list.index("DevOps Engineer 3")
+            )
 
             first = client.get("/dashboard/live-overview")
             assert first.status_code == 200
@@ -649,7 +658,6 @@ def test_dashboard_live_overview_refreshes_search_and_availability_metrics() -> 
         engine.dispose()
 
 
-
 def test_dashboard_recalculates_legacy_matches_with_new_model(
     tmp_path,
     monkeypatch,
@@ -675,9 +683,7 @@ def test_dashboard_recalculates_legacy_matches_with_new_model(
                     "work_mode": "remoto",
                     "locations": ["Brasília - DF"],
                 },
-                "skills": [
-                    {"name": "Kubernetes", "classification": "declarada"}
-                ],
+                "skills": [{"name": "Kubernetes", "classification": "declarada"}],
                 "education": [],
                 "experience": ["Administração de infraestrutura Linux"],
                 "github": {"repositories": []},
@@ -917,16 +923,16 @@ def test_dashboard_javascript_keeps_match_load_more_and_countdown_initialization
     assert response.status_code == 200
     assert '$$("[data-availability-countdown]").forEach(element => {' in response.text
     assert '$$("[data-step-next]").forEach' in response.text
-    assert '$$("button[type=\'submit\']", automationForm).forEach' in response.text
+    assert "$$(\"button[type='submit']\", automationForm).forEach" in response.text
     assert '$$("[data-search-countdown]").forEach' in response.text
     assert "updateSearchCountdowns();" in response.text
     assert 'activeFilterChips?.addEventListener("click"' in response.text
-    assert 'renderActiveMatchFilters(activeFilters)' in response.text
-    assert 'data-match-search-filter' in response.text
-    assert 'matchViewButtons.forEach(button =>' in response.text
+    assert "renderActiveMatchFilters(activeFilters)" in response.text
+    assert "data-match-search-filter" in response.text
+    assert "matchViewButtons.forEach(button =>" in response.text
     assert 'matchList.classList.toggle("is-compact", view === "list")' in response.text
     assert 'selectedCurrency !== "BRL"' in response.text
-    assert 'pagination-numbered' not in response.text
+    assert "pagination-numbered" not in response.text
     assert "updateAvailabilityCountdowns();" in response.text
 
 
@@ -1153,8 +1159,8 @@ def test_dashboard_clears_stale_unapproved_profile_block_after_profile_approval(
     assert "Bloqueado por pré-requisito" not in response.text
 
 
-
-def test_dashboard_includes_vacancies_from_partial_search_run() -> None:
+def test_dashboard_includes_vacancies_from_partial_search_run(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(settings, "storage_dir", tmp_path)
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -1246,7 +1252,6 @@ def test_dashboard_includes_vacancies_from_partial_search_run() -> None:
     assert response.status_code == 200
     assert "Vaga preservada em coleta parcial" in response.text
     assert "Compatibilidade preservada durante uma coleta parcial." in response.text
-
 
 
 def test_posting_freshness_separates_discovery_from_publication_age() -> None:
