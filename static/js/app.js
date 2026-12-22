@@ -726,6 +726,17 @@
     const selectedMode = matchModeFilter?.value || "";
     const cityQuery = normalizeMatchText(matchCityFilter?.value);
     const selectedCurrency = (matchCurrencyFilter?.value || "BRL").toUpperCase();
+    const currencyPrefixes = {
+      BRL: "R$",
+      USD: "US$",
+      EUR: "€",
+      GBP: "£",
+      CAD: "CA$",
+      AUD: "AU$"
+    };
+    document.querySelectorAll("[data-salary-currency-prefix]").forEach(prefix => {
+      prefix.textContent = currencyPrefixes[selectedCurrency] || selectedCurrency;
+    });
     const rawRequestedMin = matchSalaryMinFilter?.value?.trim() || "";
     const rawRequestedMax = matchSalaryMaxFilter?.value?.trim() || "";
     const requestedMin = parseOptionalNumber(rawRequestedMin);

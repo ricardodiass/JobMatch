@@ -191,14 +191,14 @@ def test_profile_metrics_use_localized_singular_and_plural_labels() -> None:
     profile = read_project_file("templates/profile_status.html")
 
     for singular in (
-        "experiência",
-        "formação",
-        "competência",
-        "certificação",
-        "repositório público",
-        "repositório analisado",
-        "linguagem",
-        "tópico",
+        "Experiência",
+        "Formação",
+        "Competência",
+        "Certificação",
+        "Repositório público",
+        "Repositório analisado",
+        "Linguagem",
+        "Tópico",
     ):
         assert f"|plural('{singular}'" in profile
     assert "|number" in profile
