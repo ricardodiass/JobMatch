@@ -4032,3 +4032,33 @@ html[data-scrolled="true"] .topbar {
   max-height: none;
   min-height: 0;
 }
+
+/* Results controls must occupy their own space at every viewport width. */
+@media screen {
+  .match-filter-panel .match-filter-sticky {
+    position: relative;
+    top: auto;
+    display: block;
+    height: auto;
+    max-height: none;
+    min-height: 0;
+    overflow: visible;
+  }
+  .match-filter-panel .match-filter-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    height: auto;
+  }
+  .match-filter-panel .match-toolbar,
+  .match-filter-panel .match-results-toolbar {
+    position: static;
+    min-width: 0;
+    height: auto;
+    max-height: none;
+    flex-wrap: wrap;
+  }
+  .match-filter-panel .match-results-toolbar {
+    justify-content: flex-start;
+  }
+}
