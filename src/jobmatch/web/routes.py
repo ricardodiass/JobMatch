@@ -4,7 +4,7 @@ from collections import Counter
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 import httpx
 import yaml
@@ -1268,6 +1268,72 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
                     or_(*(field.ilike(pattern, escape="\\") for field in search_fields))
                 )
 
+        # Apply overview filters before counting and paginating, not just to the visible page.
+        params = request.query_params
+        mode = params.get("mode", "")
+        level = params.get("level", "")
+        score = params.get("score", "")
+        city = " ".join(params.get("city", "").split())[:120]
+        currency = params.get("currency", "BRL").upper()
+        mode_patterns = {
+            "remote": ("%remote%", "%remoto%", "%home office%"),
+            "hybrid": ("%hybrid%", "%híbrido%", "%hibrido%"),
+            "onsite": ("%onsite%", "%on-site%", "%on site%", "%presencial%"),
+        }
+        level_patterns = {
+            "internship": ("%intern%", "%estágio%", "%estagio%", "%trainee%"),
+            "junior": ("%junior%", "%júnior%", "%entry%", "%jr%"),
+            "midweight": ("%mid%", "%pleno%"),
+            "senior": ("%senior%", "%sênior%", "%sr%"),
+            "director": ("%director%", "%diretor%", "%head%"),
+        }
+        if mode in mode_patterns:
+            match_query = match_query.where(or_(
+                *(JobPosting.work_mode.ilike(p) for p in mode_patterns[mode])
+            ))
+        if level in level_patterns:
+            match_query = match_query.where(or_(
+                *(JobPosting.level.ilike(p) for p in level_patterns[level])
+            ))
+        if score == "excellent":
+            match_query = match_query.where(JobMatchResult.score >= 85)
+        elif score == "good":
+            match_query = match_query.where(JobMatchResult.score >= 65, JobMatchResult.score < 85)
+        elif score == "regular":
+            match_query = match_query.where(JobMatchResult.score < 65)
+        if city:
+            escaped = city.replace("!", "!!").replace("%", "!%").replace("_", "!_")
+            pattern = f"%{escaped}%"
+            match_query = match_query.where(or_(
+                JobPosting.location_label.ilike(pattern, escape="!"),
+                cast(JobPosting.locations, String).ilike(pattern, escape="!"),
+            ))
+
+        def salary_bound(key: str) -> Decimal | None:
+            raw = params.get(key, "").strip()
+            try:
+                value = Decimal(raw)
+                return value if value.is_finite() and value >= 0 else None
+            except InvalidOperation:
+                return None
+
+        minimum, maximum = salary_bound("salary_min"), salary_bound("salary_max")
+        if currency in {"BRL", "USD", "EUR", "GBP", "CAD", "AUD"} and (
+            minimum is not None or maximum is not None or currency != "BRL"
+        ):
+            match_query = match_query.where(
+                func.upper(JobPosting.salary_currency) == currency,
+                or_(JobPosting.salary_min.is_not(None), JobPosting.salary_max.is_not(None)),
+            )
+            if minimum is not None:
+                match_query = match_query.where(or_(
+                    JobPosting.salary_max.is_(None), JobPosting.salary_max >= minimum
+                ))
+            if maximum is not None:
+                match_query = match_query.where(or_(
+                    JobPosting.salary_min.is_(None), JobPosting.salary_min <= maximum
+                ))
+
         dashboard_sort = request.query_params.get("sort", "score")
         if dashboard_sort not in {"recent", "score", "published"}:
             dashboard_sort = "score"
@@ -1366,6 +1432,13 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
                 else "score"
             ),
             "dashboard_search_query": dashboard_search_query,
+            "dashboard_filter_suffix": urlencode({
+                key: request.query_params[key]
+                for key in (
+                    "q", "mode", "level", "score", "city", "currency", "salary_min", "salary_max"
+                )
+                if request.query_params.get(key)
+            }),
             "matching_recalculated_count": matching_recalculated_count,
             "live_updated_at": datetime.now(UTC),
             "latest_run": latest_run,

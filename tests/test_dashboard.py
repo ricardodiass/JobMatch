@@ -234,10 +234,23 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
             response = client.get("/dashboard")
             score_response = client.get("/dashboard?sort=score")
             page_two_response = client.get("/dashboard?sort=score&page=2")
+            filtered_response = client.get(
+                "/dashboard?mode=remote&level=junior&score=excellent"
+                "&city=Bras%C3%ADlia&currency=BRL&salary_min=3500"
+            )
+            filtered_empty = client.get("/dashboard?mode=hybrid")
+            filtered_page = client.get("/dashboard?score=good&page=2")
     finally:
         app.dependency_overrides.pop(get_db, None)
         engine.dispose()
 
+    assert filtered_response.status_code == 200
+    assert filtered_response.text.count("data-match-card ") == 1
+    assert "Desenvolvedor Backend Júnior" in filtered_response.text
+    assert filtered_empty.status_code == 200
+    assert filtered_empty.text.count("data-match-card ") == 0
+    assert filtered_page.status_code == 200
+    assert "score=good" in filtered_page.text
     assert response.status_code == 200
     assert 'data-match-level="excellent"' in response.text
     assert "Competências que aparecem nas vagas-alvo" in response.text

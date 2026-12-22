@@ -4125,3 +4125,65 @@ html[data-scrolled="true"] .topbar {
   border-radius: 9px;
   flex-shrink: 0;
 }
+
+/* Overview filter drawer: keep the heading and actions visible while scrolling. */
+.match-more-filters[open]::before {
+  z-index: var(--z-match-filter-drawer);
+}
+.match-more-filters[open] > .match-filter-drawer-panel {
+  z-index: calc(var(--z-match-filter-drawer) + 1);
+  box-sizing: border-box;
+  width: min(28rem, 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  inset: 0 0 0 auto;
+  margin: 0;
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-16) 0 0 var(--radius-16);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.match-filter-drawer-panel .match-filter-drawer-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: start;
+  gap: var(--space-2);
+  flex: 0 0 auto;
+  padding: var(--space-5) 0 var(--space-4);
+  background: var(--surface-1);
+}
+.match-filter-drawer-header > div { min-width: 0; }
+.match-filter-drawer-panel .match-filter-drawer-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  flex: 0 0 auto;
+  margin-top: auto;
+  padding: var(--space-3) 0 max(var(--space-3), env(safe-area-inset-bottom));
+  background: var(--surface-1);
+}
+.match-filter-drawer-panel .match-salary-range {
+  grid-template-columns: minmax(0, 1fr);
+}
+.match-filter-drawer-panel .match-currency-input input {
+  width: 100%;
+  min-width: 0;
+}
+.match-filter-drawer-panel .match-advanced-filters label {
+  min-width: 0;
+}
+.match-search-field::before { top: auto; bottom: 13px; transform: none; }
+.match-search-field::after { top: auto; bottom: 11px; }
+@media (max-width: 620px) {
+  .match-more-filters[open] > .match-filter-drawer-panel {
+    width: 100vw;
+    max-width: 100vw;
+    border: 0;
+    border-radius: 0;
+    padding: 0 var(--space-4);
+  }
+}
