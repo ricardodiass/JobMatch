@@ -158,9 +158,9 @@
         <div class="match-filter-row">
           <div class="match-primary-filters">
             <label class="match-search-field" for="match-search-filter">
-              <span class="filter-control-label">Buscar nesta página</span>
-              <input id="match-search-filter" type="search" data-match-search-filter placeholder="Cargo, empresa ou tecnologia" aria-describedby="match-search-help" autocomplete="off" title="Buscar entre as vagas desta página">
-              <small class="visually-hidden" id="match-search-help">Pesquisa entre as {{ match_rows|length }} oportunidades desta página.</small>
+              <span class="filter-control-label">Buscar oportunidades</span>
+              <input id="match-search-filter" type="search" data-match-search-filter value="{{ dashboard_search_query }}" placeholder="Cargo, empresa ou tecnologia" aria-describedby="match-search-help" autocomplete="off" title="Buscar em todas as vagas">
+              <small class="visually-hidden" id="match-search-help">Pesquisa em todas as oportunidades disponíveis.</small>
             </label>
 
             <label class="match-primary-select" for="match-mode-filter">
@@ -196,7 +196,7 @@
                   <div>
                     <span class="section-kicker">REFINAR RESULTADOS</span>
                     <h3 id="match-filter-drawer-title">Mais filtros</h3>
-                    <p>Combine localidade e faixa salarial para refinar esta página.</p>
+                    <p>Combine localidade e faixa salarial para refinar os resultados.</p>
                   </div>
                   <span class="match-filter-info" tabindex="0" role="img" aria-label="A faixa salarial considera somente vagas com salário informado na moeda selecionada." title="A faixa salarial considera somente vagas com salário informado na moeda selecionada.">i</span>
                   <button class="button-icon match-filter-drawer-close" type="button" data-match-filter-drawer-close aria-label="Fechar filtros">×</button>
@@ -236,7 +236,7 @@
                 <p class="match-filter-hint" data-match-salary-feedback aria-live="polite">A faixa salarial considera apenas vagas com salário informado na moeda selecionada.</p>
                 <footer class="match-filter-drawer-footer">
                   <button class="button-quiet" type="button" data-reset-all-match-filters>Limpar</button>
-                  <button class="button-primary" type="button" data-match-filter-apply>Aplicar filtros ({{ match_rows|length }})</button>
+                  <button class="button-primary" type="button" data-match-filter-apply>Aplicar filtros</button>
                 </footer>
               </section>
             </details>
@@ -254,9 +254,9 @@
             <div class="match-sort-control">
               <span class="match-sort-caption">ORDENAR POR</span>
               <nav class="match-sort-options" aria-label="Ordenar oportunidades">
-                <a class="match-sort-option{% if dashboard_sort == 'recent' %} is-active{% endif %}" data-sort="recent" data-preserve-scroll {% if dashboard_sort == 'recent' %}aria-current="page"{% endif %} href="/dashboard?sort=recent&page=1{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}" title="Mostrar primeiro as oportunidades descobertas mais recentemente">Recentes</a>
-                <a class="match-sort-option{% if dashboard_sort == 'score' %} is-active{% endif %}" data-sort="score" data-preserve-scroll {% if dashboard_sort == 'score' %}aria-current="page"{% endif %} href="/dashboard?sort=score&page=1{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}" title="Ordenar pela maior compatibilidade com seu perfil">Maior match</a>
-                <a class="match-sort-option{% if dashboard_sort == 'published' %} is-active{% endif %}" data-sort="published" data-preserve-scroll {% if dashboard_sort == 'published' %}aria-current="page"{% endif %} href="/dashboard?sort=published&page=1{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}" title="Ordenar pela data de publicação informada pela fonte">Publicação</a>
+                <a class="match-sort-option{% if dashboard_sort == 'recent' %} is-active{% endif %}" data-sort="recent" data-preserve-scroll {% if dashboard_sort == 'recent' %}aria-current="page"{% endif %} href="/dashboard?sort=recent&page=1{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}{% if dashboard_filter_suffix %}&{{ dashboard_filter_suffix }}{% endif %}" title="Mostrar primeiro as oportunidades descobertas mais recentemente">Recentes</a>
+                <a class="match-sort-option{% if dashboard_sort == 'score' %} is-active{% endif %}" data-sort="score" data-preserve-scroll {% if dashboard_sort == 'score' %}aria-current="page"{% endif %} href="/dashboard?sort=score&page=1{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}{% if dashboard_filter_suffix %}&{{ dashboard_filter_suffix }}{% endif %}" title="Ordenar pela maior compatibilidade com seu perfil">Maior match</a>
+                <a class="match-sort-option{% if dashboard_sort == 'published' %} is-active{% endif %}" data-sort="published" data-preserve-scroll {% if dashboard_sort == 'published' %}aria-current="page"{% endif %} href="/dashboard?sort=published&page=1{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}{% if dashboard_filter_suffix %}&{{ dashboard_filter_suffix }}{% endif %}" title="Ordenar pela data de publicação informada pela fonte">Publicação</a>
               </nav>
             </div>
           </div>
@@ -503,7 +503,7 @@
       {% set page_end = [dashboard_pages, dashboard_page + 2]|min %}
       <nav class="pagination pagination-numbered" aria-label="Paginação de oportunidades">
         {% if dashboard_page > 1 %}
-          <a class="button-secondary pagination-previous" href="/dashboard?page={{ dashboard_page - 1 }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}#matches">← Anterior</a>
+          <a class="button-secondary pagination-previous" href="/dashboard?page={{ dashboard_page - 1 }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}{% if dashboard_filter_suffix %}&{{ dashboard_filter_suffix }}{% endif %}#matches">← Anterior</a>
         {% else %}
           <span class="button-secondary pagination-disabled" aria-disabled="true">← Anterior</span>
         {% endif %}
@@ -511,24 +511,24 @@
         <span class="pagination-mobile-current" aria-hidden="true">{{ dashboard_page }} de {{ dashboard_pages }}</span>
         <div class="pagination-pages" aria-label="Escolher página">
           {% if page_start > 1 %}
-            <a href="/dashboard?page=1&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}#matches" aria-label="Página 1">1</a>
+            <a href="/dashboard?page=1&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}{% if dashboard_filter_suffix %}&{{ dashboard_filter_suffix }}{% endif %}#matches" aria-label="Página 1">1</a>
             {% if page_start > 2 %}<span class="pagination-ellipsis" aria-hidden="true">…</span>{% endif %}
           {% endif %}
           {% for page_number in range(page_start, page_end + 1) %}
             {% if page_number == dashboard_page %}
               <span class="is-current" aria-current="page" aria-label="Página {{ page_number }}, atual">{{ page_number }}</span>
             {% else %}
-              <a href="/dashboard?page={{ page_number }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}#matches" aria-label="Página {{ page_number }}">{{ page_number }}</a>
+              <a href="/dashboard?page={{ page_number }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}{% if dashboard_filter_suffix %}&{{ dashboard_filter_suffix }}{% endif %}#matches" aria-label="Página {{ page_number }}">{{ page_number }}</a>
             {% endif %}
           {% endfor %}
           {% if page_end < dashboard_pages %}
             {% if page_end < dashboard_pages - 1 %}<span class="pagination-ellipsis" aria-hidden="true">…</span>{% endif %}
-            <a href="/dashboard?page={{ dashboard_pages }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}#matches" aria-label="Página {{ dashboard_pages }}">{{ dashboard_pages }}</a>
+            <a href="/dashboard?page={{ dashboard_pages }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}{% if dashboard_filter_suffix %}&{{ dashboard_filter_suffix }}{% endif %}#matches" aria-label="Página {{ dashboard_pages }}">{{ dashboard_pages }}</a>
           {% endif %}
         </div>
 
         {% if dashboard_page < dashboard_pages %}
-          <a class="button-secondary pagination-next" href="/dashboard?page={{ dashboard_page + 1 }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}#matches">Próxima →</a>
+          <a class="button-secondary pagination-next" href="/dashboard?page={{ dashboard_page + 1 }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}{% if dashboard_filter_suffix %}&{{ dashboard_filter_suffix }}{% endif %}#matches">Próxima →</a>
         {% else %}
           <span class="button-secondary pagination-disabled" aria-disabled="true">Próxima →</span>
         {% endif %}
