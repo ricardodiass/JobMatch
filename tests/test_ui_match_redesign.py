@@ -173,3 +173,13 @@ def test_company_avatar_initial_uses_decoded_source_name() -> None:
 
     assert '{{ item.posting.company_name|html_text|first|upper }}' in dashboard
     assert '{{ item.posting.company_name[:1]|upper }}' not in dashboard
+
+
+def test_vacancy_metadata_is_inline_and_footer_actions_share_one_row() -> None:
+    css = read_project_file("static/css/redesign.css")
+
+    assert "display: flex;\n  flex-wrap: nowrap;\n  min-width: 0;\n  margin-top: 0;" in css
+    assert ".match-meta > span {\n  min-height: 0;\n  padding: 0;\n  border: 0;" in css
+    assert ".match-meta .match-meta-location-mode { flex: 0 1 auto; }" in css
+    assert ".match-footer {\n  display: flex;\n  min-width: 0;\n  flex-wrap: nowrap;" in css
+    assert ".match-actions { display: flex; width: auto; flex: 0 0 auto;" in css
