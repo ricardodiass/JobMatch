@@ -193,7 +193,7 @@
             <details class="match-more-filters" data-more-match-filters>
               <summary aria-controls="match-filter-drawer" aria-label="Abrir mais filtros">
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M5.5 10h9M8 15h4" /></svg>
-                <span>Mais filtros</span>
+                <span data-more-filter-label>Mais filtros</span>
                 <span class="match-more-count" data-more-filter-count hidden>0</span>
               </summary>
               <section class="match-filter-drawer-panel" id="match-filter-drawer" role="dialog" aria-modal="true" aria-labelledby="match-filter-drawer-title">
@@ -206,6 +206,11 @@
                   <span class="match-filter-info" tabindex="0" role="img" aria-label="A faixa salarial considera somente vagas com salário informado na moeda selecionada." title="A faixa salarial considera somente vagas com salário informado na moeda selecionada.">i</span>
                   <button class="button-icon match-filter-drawer-close" type="button" data-match-filter-drawer-close aria-label="Fechar filtros">×</button>
                 </header>
+                <div class="match-filter-sheet-controls" data-match-filter-sheet-controls>
+                  <div class="match-filter-sheet-group" data-filter-sheet-primary></div>
+                  <div class="match-filter-sheet-group" data-filter-sheet-score></div>
+                  <div class="match-filter-sheet-group" data-filter-sheet-results></div>
+                </div>
                 <div class="match-advanced-filters" role="group" aria-label="Filtros adicionais de oportunidades">
                   <label for="match-city-filter">Cidade ou região
                     <input id="match-city-filter" type="search" data-match-city-filter placeholder="Ex.: Brasília, DF" title="Filtrar pela localidade informada na vaga">
@@ -229,13 +234,14 @@
                 </div>
                 <footer class="match-filter-drawer-footer">
                   <button class="button-quiet" type="button" data-match-filter-drawer-close>Fechar</button>
-                  <button class="button-secondary" type="button" data-reset-all-match-filters>Limpar tudo</button>
+                  <button class="button-secondary" type="button" data-reset-all-match-filters>Limpar</button>
+                  <button class="button-primary" type="button" data-match-filter-apply>Ver {{ match_rows|length }} resultados</button>
                 </footer>
               </section>
             </details>
           </div>
 
-          <div class="match-results-toolbar">
+          <div class="match-results-toolbar" data-match-results-toolbar>
             <div class="match-results-summary" aria-label="{{ match_rows|length }} vagas nesta página, de {{ dashboard_total }} no total">
               <strong>{{ match_rows|length }}</strong>
               <span>de {{ dashboard_total }}</span>
@@ -257,16 +263,17 @@
               </nav>
             </div>
           </div>
-        <div class="match-toolbar">
-          <span class="match-toolbar-label">Compatibilidade</span>
-          <div class="match-filters segmented-control" role="group" aria-label="Filtrar por compatibilidade">
-            <button type="button" class="filter-pill is-active" data-match-filter="all" aria-pressed="true">Todas <span>{{ match_rows|length }}</span></button>
-            <button type="button" class="filter-pill" data-match-filter="excellent" aria-pressed="false">85%+ <span>{{ score_summary.excellent }}</span></button>
-            <button type="button" class="filter-pill" data-match-filter="good" aria-pressed="false">65–84% <span>{{ score_summary.good }}</span></button>
-            <button type="button" class="filter-pill" data-match-filter="regular" aria-pressed="false" title="Abaixo de 65%">Abaixo de 65% <span>{{ score_summary.regular }}</span></button>
-          </div>
         </div>
+      </div>
+      <div class="match-toolbar" data-match-toolbar>
+        <span class="match-toolbar-label">Compatibilidade</span>
+        <div class="match-filters segmented-control" role="group" aria-label="Filtrar por compatibilidade">
+          <button type="button" class="filter-pill is-active" data-match-filter="all" aria-pressed="true">Todas <span>{{ match_rows|length }}</span></button>
+          <button type="button" class="filter-pill" data-match-filter="excellent" aria-pressed="false">85%+ <span>{{ score_summary.excellent }}</span></button>
+          <button type="button" class="filter-pill" data-match-filter="good" aria-pressed="false">65–84% <span>{{ score_summary.good }}</span></button>
+          <button type="button" class="filter-pill" data-match-filter="regular" aria-pressed="false" title="Abaixo de 65%">Abaixo de 65% <span>{{ score_summary.regular }}</span></button>
         </div>
+      </div>
 
       <div class="match-active-filters" data-active-match-filters hidden aria-live="polite">
         <span class="match-active-label">Filtros ativos</span>

@@ -38,10 +38,10 @@ def test_vacancy_cards_use_consistent_cta_and_semantic_visual_metadata() -> None
     css = read_project_file("static/css/redesign.css")
 
     assert "match-card-hitarea" in dashboard
-    assert 'data-company-name="{{ item.posting.company_name }}"' in dashboard
+    assert 'data-company-name="{{ item.posting.company_name|html_text }}"' in dashboard
     assert "Ver vaga" in dashboard
     assert "data-posting-freshness=" in dashboard
-    assert "role_criterion" in dashboard
+    assert "|match_criteria" in dashboard
     assert "data-avatar-tone" in script
     assert "48 * 60 * 60 * 1000" in script
     assert ".match-card-skeleton" in css
@@ -79,7 +79,7 @@ def test_vacancy_card_presentation_keeps_two_skill_rows_and_verification_tooltip
     script = read_project_file("static/js/app.js")
     css = read_project_file("static/css/redesign.css")
 
-    assert "Nenhuma lacuna identificada." in dashboard
+    assert "Nenhuma lacuna identificada." not in dashboard
     assert "class=\"availability-dot availability-active\"" in dashboard
     assert "data-availability-verified=" in dashboard
     assert "Verificada em " in dashboard
@@ -100,3 +100,25 @@ def test_unverified_postings_use_a_discreet_alert_icon() -> None:
     assert "profile-process-stepper li strong { font-size: var(--type-12); }" in css
     assert ".match-footer { margin-top: auto; }" in css
     assert ".match-meta-item + .match-meta-item::before" in css
+
+
+def test_filter_controls_move_into_a_mobile_sheet_and_remain_single_instance() -> None:
+    dashboard = read_project_file("templates/dashboard.html")
+    script = read_project_file("static/js/app.js")
+    css = read_project_file("static/css/redesign.css")
+
+    assert 'data-filter-sheet-primary' in dashboard
+    assert 'data-filter-sheet-score' in dashboard
+    assert 'data-filter-sheet-results' in dashboard
+    assert 'data-match-filter-apply' in dashboard
+    assert 'data-more-filter-label' in dashboard
+    assert 'window.matchMedia("(max-width: 1023px)")' in script
+    assert 'responsiveFilterPlaceholders' in script
+    assert 'filterSheetPrimarySlot?.append(node)' in script
+    assert 'matchResultsToolbar' in script
+    assert '.match-filter-sheet-controls' in css
+    assert '@media (min-width: 1024px)' in css
+    assert '@media (max-width: 1023px)' in css
+    assert 'height: 56px;' in css
+    assert '.match-filter-drawer-footer [data-match-filter-apply]' in css
+    assert '.match-filter-drawer-panel a[href]' in script

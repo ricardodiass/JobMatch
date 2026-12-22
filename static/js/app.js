@@ -389,8 +389,58 @@
   const matchFilterDrawerCloseButtons = $("[data-match-filter-drawer-close]");
   const moreFilterCount = $("[data-more-filter-count]");
   const filterResultCount = $("[data-match-filter-result-count]");
+  const moreFilterLabel = $("[data-more-filter-label]");
+  const matchResultsToolbar = $("[data-match-results-toolbar]");
+  const matchToolbar = $("[data-match-toolbar]");
+  const filterSheetPrimarySlot = $("[data-filter-sheet-primary]");
+  const filterSheetScoreSlot = $("[data-filter-sheet-score]");
+  const filterSheetResultsSlot = $("[data-filter-sheet-results]");
+  const filterSheetApplyButton = $("[data-match-filter-apply]");
+  const filterSheetMedia = window.matchMedia("(max-width: 1023px)");
   let activeMatchFilter = "all";
   let filterDrawerReturnFocus = null;
+
+  const responsiveFilterNodes = [
+    ...$(".match-primary-select"),
+    matchResultsToolbar,
+    matchToolbar
+  ].filter(Boolean);
+  const responsiveFilterPlaceholders = new Map();
+
+  function syncResponsiveMatchFilterLayout() {
+    const useSheet = filterSheetMedia.matches;
+    responsiveFilterNodes.forEach(node => {
+      let placeholder = responsiveFilterPlaceholders.get(node);
+      if (!placeholder) {
+        placeholder = document.createComment("match-filter-origin");
+        node.parentNode?.insertBefore(placeholder, node);
+        responsiveFilterPlaceholders.set(node, placeholder);
+      }
+      if (useSheet) {
+        if (node.classList.contains("match-primary-select")) {
+          filterSheetPrimarySlot?.append(node);
+        } else if (node === matchToolbar) {
+          filterSheetScoreSlot?.append(node);
+        } else if (node === matchResultsToolbar) {
+          filterSheetResultsSlot?.append(node);
+        }
+      } else if (placeholder.parentNode) {
+        placeholder.parentNode.insertBefore(node, placeholder);
+      }
+    });
+    document.body.classList.toggle("match-filter-sheet-layout", useSheet);
+    if (moreFilterLabel) {
+      moreFilterLabel.textContent = useSheet ? "Filtros" : "Mais filtros";
+    }
+    if (!useSheet && moreMatchFilters?.open) moreMatchFilters.open = false;
+  }
+
+  syncResponsiveMatchFilterLayout();
+  if (typeof filterSheetMedia.addEventListener === "function") {
+    filterSheetMedia.addEventListener("change", syncResponsiveMatchFilterLayout);
+  } else {
+    filterSheetMedia.addListener(syncResponsiveMatchFilterLayout);
+  }
 
   function hydrateCompanyAvatars(container = document) {
     container.querySelectorAll("[data-company-name]").forEach(avatar => {
@@ -508,7 +558,7 @@
     }
     if (event.key !== "Tab" || !moreMatchFilters.open) return;
     const focusables = Array.from(moreMatchFilters.querySelectorAll(
-      '.match-filter-drawer-panel button:not([disabled]), .match-filter-drawer-panel input:not([disabled]), .match-filter-drawer-panel .ds-select-trigger'
+      '.match-filter-drawer-panel button:not([disabled]), .match-filter-drawer-panel input:not([disabled]), .match-filter-drawer-panel a[href], .match-filter-drawer-panel .ds-select-trigger'
     )).filter(element => !element.hidden);
     const first = focusables[0];
     const last = focusables[focusables.length - 1];
@@ -637,14 +687,13 @@
     return active;
   }
 
-  function updateMoreFiltersState(cityQuery, salaryFilterActive) {
-    const advancedCount = Number(Boolean(cityQuery)) + Number(Boolean(salaryFilterActive));
+  function updateMoreFiltersState(activeCount) {
     if (moreFilterCount) {
-      moreFilterCount.textContent = String(advancedCount);
-      moreFilterCount.hidden = advancedCount === 0;
+      moreFilterCount.textContent = String(activeCount);
+      moreFilterCount.hidden = activeCount === 0 && !filterSheetMedia.matches;
     }
     if (moreMatchFilters) {
-      moreMatchFilters.classList.toggle("has-active-filters", advancedCount > 0);
+      moreMatchFilters.classList.toggle("has-active-filters", activeCount > 0);
     }
   }
 
@@ -712,6 +761,11 @@
         matchingCards.length === 1 ? " resultado nesta página" : " resultados nesta página"
       );
     }
+    if (filterSheetApplyButton) {
+      filterSheetApplyButton.textContent = matchingCards.length === 1
+        ? "Ver 1 resultado"
+        : `Ver ${matchingCards.length} resultados`;
+    }
 
     const activeFilters = buildActiveMatchFilters({
       query,
@@ -724,7 +778,7 @@
       rawRequestedMax
     });
     renderActiveMatchFilters(activeFilters);
-    updateMoreFiltersState(cityQuery, salaryFilterActive);
+    updateMoreFiltersState(activeFilters.length);
   }
 
   function resetMatchFilters() {
@@ -815,6 +869,7 @@
 
   $("[data-reset-match-filters]")?.addEventListener("click", resetMatchFilters);
   resetAllMatchFilters?.addEventListener("click", resetMatchFilters);
+  filterSheetApplyButton?.addEventListener("click", () => closeMatchFilterDrawer(true));
   applyMatchFilters();
   try {
     const pendingCommandSearch = sessionStorage.getItem("jobmatch.command.search");
