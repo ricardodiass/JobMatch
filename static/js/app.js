@@ -264,6 +264,46 @@
     }
   });
 
+  // Manual search lives in a native modal dialog so focus and Escape are handled consistently.
+  let manualSearchReturnFocus = null;
+
+  function openManualSearchDrawer() {
+    const dialog = $("[data-manual-search-dialog]");
+    if (!dialog || dialog.open) return;
+    manualSearchReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialog.showModal();
+    document.body.classList.add("manual-search-drawer-open");
+    window.requestAnimationFrame(() => {
+      const primaryField = $("[data-search-primary]", dialog);
+      if (primaryField) primaryField.focus({ preventScroll: true });
+      else dialog.querySelector("[data-manual-search-close]")?.focus({ preventScroll: true });
+    });
+  }
+
+  function closeManualSearchDrawer() {
+    const dialog = $("[data-manual-search-dialog]");
+    if (dialog?.open) dialog.close();
+    document.body.classList.remove("manual-search-drawer-open");
+    if (manualSearchReturnFocus instanceof HTMLElement && manualSearchReturnFocus.isConnected) {
+      manualSearchReturnFocus.focus({ preventScroll: true });
+    }
+    manualSearchReturnFocus = null;
+  }
+
+  $("[data-manual-search-open]").forEach(button => button.addEventListener("click", openManualSearchDrawer));
+  $("[data-manual-search-close]").forEach(button => button.addEventListener("click", closeManualSearchDrawer));
+  const manualSearchDialog = $("[data-manual-search-dialog]");
+  manualSearchDialog?.addEventListener("click", event => {
+    if (event.target === manualSearchDialog) closeManualSearchDrawer();
+  });
+  manualSearchDialog?.addEventListener("close", () => {
+    document.body.classList.remove("manual-search-drawer-open");
+    if (manualSearchReturnFocus instanceof HTMLElement && manualSearchReturnFocus.isConnected) {
+      manualSearchReturnFocus.focus({ preventScroll: true });
+    }
+    manualSearchReturnFocus = null;
+  });
+
   // Activity tabs only switch visible panels; no backend state changes.
   const activityTabs = $("[data-activity-tab]");
   const activityPanels = $("[data-activity-panel]");
@@ -1520,6 +1560,7 @@
         window.location.assign(result.navigate);
         return;
       }
+      if (form.matches("[data-manual-search-form]")) closeManualSearchDrawer();
     } catch (error) {
       announce(error instanceof Error ? error.message : "Não foi possível concluir esta ação.");
       buttons.forEach(button => {

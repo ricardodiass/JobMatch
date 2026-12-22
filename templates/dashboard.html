@@ -603,7 +603,7 @@
         {% elif not searchable_sources %}
           <a class="button-secondary" href="/sources">Revisar fontes <span aria-hidden="true">↗</span></a>
         {% else %}
-          <a class="button-secondary" href="#manual-search">Fazer nova busca <span aria-hidden="true">↗</span></a>
+          <button class="button-secondary" type="button" data-manual-search-open>Fazer nova busca <span aria-hidden="true">↗</span></button>
         {% endif %}
         <a class="button-quiet" href="/sources">Gerenciar fontes</a>
       </div>
@@ -618,11 +618,14 @@
       <h2 id="search-activity-title">Atividade de busca</h2>
       <p>Pesquisas, automação e configuração em um só lugar.</p>
     </div>
-    <div class="search-activity-tabs" role="tablist" aria-label="Atividade de busca">
+    <div class="search-activity-header-actions">
+      <button class="button-primary" type="button" data-manual-search-open>Nova busca <span aria-hidden="true">↗</span></button>
+      <div class="search-activity-tabs" role="tablist" aria-label="Atividade de busca">
       <button class="search-activity-tab is-active" type="button" role="tab" id="activity-tab-recent" aria-controls="activity-panel-recent" aria-selected="true" tabindex="0" data-activity-tab="recent">Recentes</button>
-      <button class="search-activity-tab" type="button" role="tab" id="activity-tab-manual" aria-controls="activity-panel-manual" aria-selected="false" tabindex="-1" data-activity-tab="manual">Busca manual</button>
+      
       <button class="search-activity-tab" type="button" role="tab" id="activity-tab-automation" aria-controls="activity-panel-automation" aria-selected="false" tabindex="-1" data-activity-tab="automation">Automação e histórico</button>
       <button class="search-activity-tab" type="button" role="tab" id="activity-tab-checklist" aria-controls="activity-panel-checklist" aria-selected="false" tabindex="-1" data-activity-tab="checklist">Checklist</button>
+      </div>
     </div>
   </header>
 
@@ -669,7 +672,7 @@
           <strong>Suas pesquisas aparecerão aqui</strong>
           <p>Faça uma busca unificada para acompanhar consultas recentes em todas as fontes.</p>
         </div>
-        <a href="#manual-search" data-activity-open="manual">Pesquisar oportunidades <span aria-hidden="true">↗</span></a>
+        <button class="button-secondary" type="button" data-manual-search-open>Pesquisar oportunidades <span aria-hidden="true">↗</span></button>
       </div>
     {% endif %}
   </article>
@@ -680,7 +683,8 @@
     {% include "partials/dashboard_overview_live.html" %}
   </div>
 
-  <div class="search-activity-panel" id="activity-panel-manual" role="tabpanel" aria-labelledby="activity-tab-manual" data-activity-panel="manual" hidden>
+  <dialog class="search-manual-dialog" id="manual-search-dialog" data-manual-search-dialog aria-labelledby="manual-search-title">
+
 <section class="manual-search-section" id="manual-search" aria-labelledby="manual-search-title">
   <article class="journey-card manual-search-card">
     <header class="manual-search-header">
@@ -690,6 +694,7 @@
         <p>Encontre vagas por cargo ou tecnologia e compare cada resultado com o seu perfil.</p>
       </div>
       <span class="manual-search-status"><span class="status-dot {% if searchable_sources %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span>{% if searchable_sources %}{{ searchable_sources|length }} fonte(s) disponível(is){% else %}Fonte não habilitada{% endif %}</span>
+      <button class="button-icon manual-search-close" type="button" data-manual-search-close aria-label="Fechar nova busca" title="Fechar">×</button>
     </header>
 
     {% if not profile_approved %}
@@ -797,7 +802,7 @@
     <div class="automatic-search-note"><span class="status-dot {% if automation_settings.enabled %}status-dot-green{% else %}status-dot-blue{% endif %}" aria-hidden="true"></span><strong>Pesquisa automática</strong><span data-automation-note>{% if automation_settings.enabled %}Configurada na aba Automação e histórico.{% else %}Configure os termos na aba Automação e histórico.{% endif %}</span></div>
   </article>
 </section>
-  </div>
+</dialog>
 
   <div class="search-activity-panel" id="activity-panel-automation" role="tabpanel" aria-labelledby="activity-tab-automation" data-activity-panel="automation" hidden>
 <section class="automation-section" id="automation" aria-labelledby="automation-title">

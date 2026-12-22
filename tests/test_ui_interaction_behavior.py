@@ -94,3 +94,24 @@ def test_custom_selects_use_native_button_comboboxes_with_keyboard_support() -> 
         "manual-search-contract",
     ):
         assert f'id="{control_id}"' in dashboard
+
+
+def test_manual_search_is_a_native_accessible_drawer_not_an_activity_tab() -> None:
+    dashboard = read_project_file("templates/dashboard.html")
+    script = read_project_file("static/js/app.js")
+    styles = read_project_file("static/css/redesign.css")
+
+    assert '<dialog class="search-manual-dialog"' in dashboard
+    assert 'data-manual-search-dialog' in dashboard
+    assert 'data-manual-search-open' in dashboard
+    assert 'data-manual-search-close' in dashboard
+    assert 'data-activity-tab="manual"' not in dashboard
+    assert 'data-activity-panel="manual"' not in dashboard
+    assert 'action="/dashboard/search"' in dashboard
+    assert 'data-ajax-form data-manual-search-form' in dashboard
+    assert 'dialog.showModal()' in script
+    assert 'dialog.close()' in script
+    assert 'event.target === manualSearchDialog' in script
+    assert 'data-manual-search-form"]' in script
+    assert ".search-manual-dialog::backdrop" in styles
+    assert "manual-search-drawer-open" in styles
