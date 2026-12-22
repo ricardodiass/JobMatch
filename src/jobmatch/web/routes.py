@@ -1434,7 +1434,9 @@ def dashboard(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
             "dashboard_search_query": dashboard_search_query,
             "dashboard_filter_suffix": urlencode({
                 key: request.query_params[key]
-                for key in ("q", "mode", "level", "score", "city", "currency", "salary_min", "salary_max")
+                for key in (
+                    "q", "mode", "level", "score", "city", "currency", "salary_min", "salary_max"
+                )
                 if request.query_params.get(key)
             }),
             "matching_recalculated_count": matching_recalculated_count,
