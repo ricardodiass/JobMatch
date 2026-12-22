@@ -505,6 +505,7 @@
           <span class="button-secondary pagination-disabled" aria-disabled="true">← Anterior</span>
         {% endif %}
 
+        <span class="pagination-mobile-current" aria-hidden="true">{{ dashboard_page }} de {{ dashboard_pages }}</span>
         <div class="pagination-pages" aria-label="Escolher página">
           {% if page_start > 1 %}
             <a href="/dashboard?page=1&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}#matches" aria-label="Página 1">1</a>

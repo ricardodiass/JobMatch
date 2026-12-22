@@ -141,3 +141,18 @@ def test_match_cards_use_a_solid_primary_action_and_one_footer_divider() -> None
     assert ".match-meta {\n  gap: var(--space-2) var(--space-4);\n  padding: var(--space-2) 0;\n  border-top: 0;\n  border-bottom: 0;" in css
     assert ".match-explanation-icon { display: none !important; }" in css
     assert "@media (max-width: 767px)" in css
+
+
+def test_pagination_is_centered_and_compact_on_mobile() -> None:
+    dashboard = read_project_file("templates/dashboard.html")
+    css = read_project_file("static/css/redesign.css")
+
+    assert 'class="pagination-mobile-current"' in dashboard
+    assert "{{ dashboard_page }} de {{ dashboard_pages }}" in dashboard
+    assert 'class="pagination-pages" aria-label="Escolher página"' in dashboard
+    assert ".pagination-numbered > a," in css
+    assert "min-width: 40px;" in css
+    assert ".pagination-pages > .is-current" in css
+    assert "cursor: not-allowed;" in css
+    assert "@media (max-width: 620px)" in css
+    assert ".pagination-pages { display: none; }" in css
