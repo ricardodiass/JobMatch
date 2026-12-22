@@ -4062,3 +4062,18 @@ html[data-scrolled="true"] .topbar {
     justify-content: flex-start;
   }
 }
+
+/* The outer panel also had a legacy sticky rule in styles.css.
+   Keep the entire filter section in document flow, not just its inner row. */
+@media screen {
+  .page-content .match-filter-panel {
+    position: relative;
+    top: auto;
+    z-index: auto;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
