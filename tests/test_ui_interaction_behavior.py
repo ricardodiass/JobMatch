@@ -172,3 +172,12 @@ def test_repeated_drawer_and_dropzone_controls_use_collections() -> None:
     ):
         assert f'$$("{selector}").forEach' in script
         assert not re.search(rf'(?<!\$)\$\("{re.escape(selector)}"\)\.forEach', script)
+
+
+def test_match_filter_initialization_uses_collection_and_toolbar_does_not_overlap() -> None:
+    script = read_project_file("static/js/app.js")
+    styles = read_project_file("static/css/redesign.css")
+    assert '...$$(".match-primary-select")' in script
+    assert '...$(".match-primary-select")' not in script
+    assert ".match-filter-panel .match-filter-sticky {" in styles
+    assert "max-height: none;" in styles
