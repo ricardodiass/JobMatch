@@ -300,3 +300,13 @@ def test_sidebar_workspace_identity_uses_one_line_and_full_tooltip() -> None:
     assert 'data-tooltip="{{ workspace_handle }} · Perfil do GitHub conectado"' in base
     assert ".workspace-copy {\n  display: flex;" in styles
     assert "text-overflow: ellipsis;" in styles
+
+
+def test_workspace_pages_share_one_heading_scale_and_hide_inner_kickers() -> None:
+    styles = read_project_file("static/css/redesign.css")
+
+    assert "font-size: var(--type-32);" in styles
+    assert "letter-spacing: -0.02em;" in styles
+    assert "line-height: 1.15;" in styles
+    assert "font-size: var(--type-20);" in styles
+    assert ".section-kicker { display: none !important; }" in styles

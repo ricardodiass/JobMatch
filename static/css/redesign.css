@@ -3853,3 +3853,34 @@ html[data-scrolled="true"] .topbar {
   justify-content: flex-start;
 }
 .match-toolbar .match-results-summary { margin-left: auto; }
+
+
+/* Round 4 · one heading scale across all workspace pages. */
+.dashboard-intro h1,
+.hero h1,
+.profile-report-title-row h1 {
+  max-width: none;
+  font-size: var(--type-32);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.dashboard-intro h1 em,
+.hero h1 em {
+  color: var(--brand-text);
+  font-family: inherit;
+  font-weight: inherit;
+  font-style: normal;
+}
+.matches-heading h2,
+.featured-matches-heading h3,
+.directory-heading h2,
+.sources-summary-heading h2 {
+  font-size: var(--type-20);
+  font-weight: var(--weight-semibold);
+}
+.page-content > .hero .eyebrow,
+.page-content > .dashboard-intro .eyebrow {
+  letter-spacing: 0.04em;
+}
+.section-kicker { display: none !important; }
