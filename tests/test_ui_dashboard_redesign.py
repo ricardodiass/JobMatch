@@ -23,9 +23,12 @@ def test_dashboard_activity_tabs_keep_existing_panels_in_the_document() -> None:
     script = read_project_file("static/js/app.js")
     css = read_project_file("static/css/redesign.css")
 
-    for tab in ("recent", "manual", "automation", "checklist"):
+    for tab in ("recent", "automation", "checklist"):
         assert f'data-activity-tab="{tab}"' in dashboard
         assert f'data-activity-panel="{tab}"' in dashboard
+    assert 'data-activity-tab="manual"' not in dashboard
+    assert 'id="search-activity-content" data-activity-content hidden' in dashboard
+    assert 'data-activity-toggle aria-expanded="false"' in dashboard
     assert 'aria-label="Atividade de busca"' in dashboard
     assert "partials/dashboard_overview_live.html" in dashboard
     assert "partials/automation_history.html" in dashboard
@@ -44,12 +47,13 @@ def test_dashboard_never_shows_unresolved_countdown_placeholders() -> None:
     assert "Aguardando próxima verificação" in availability
 
 
-def test_activity_empty_state_opens_manual_search_tab() -> None:
+def test_activity_empty_state_opens_manual_search_drawer() -> None:
     dashboard = read_project_file("templates/dashboard.html")
     script = read_project_file("static/js/app.js")
 
-    assert 'data-activity-open="manual"' in dashboard
-    assert 'link.dataset.activityOpen' in script
+    assert 'data-manual-search-open' in dashboard
+    assert '$("[data-manual-search-open]")' in script
+    assert 'dialog.showModal()' in script
 
 
 def test_dashboard_orders_matches_before_activity_and_sources() -> None:

@@ -112,7 +112,7 @@ def test_manual_search_is_a_native_accessible_drawer_not_an_activity_tab() -> No
     assert 'dialog.showModal()' in script
     assert 'dialog.close()' in script
     assert 'event.target === manualSearchDialog' in script
-    assert 'data-manual-search-form"]' in script
+    assert 'form.matches("[data-manual-search-form]")' in script
     assert ".search-manual-dialog::backdrop" in styles
     assert "manual-search-drawer-open" in styles
 
@@ -123,7 +123,10 @@ def test_search_activity_starts_collapsed_with_manual_search_outside_content() -
     styles = read_project_file("static/css/redesign.css")
 
     assert 'id="search-activity-content" data-activity-content hidden' in dashboard
-    assert 'data-activity-toggle aria-expanded="false" aria-controls="search-activity-content"' in dashboard
+    assert (
+        'data-activity-toggle aria-expanded="false" aria-controls="search-activity-content"'
+        in dashboard
+    )
     assert '<span data-activity-toggle-label>Ver atividade</span>' in dashboard
     assert 'data-activity-tab="manual"' not in dashboard
     assert 'data-activity-panel="manual"' not in dashboard
