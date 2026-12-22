@@ -612,7 +612,7 @@
 </section>
 
 <section class="search-activity-section" aria-labelledby="search-activity-title">
-  <header class="search-activity-header">
+<header class="search-activity-header">
     <div class="search-activity-heading">
       <span class="section-kicker">WORKSPACE</span>
       <h2 id="search-activity-title">Atividade de busca</h2>
@@ -620,21 +620,18 @@
     </div>
     <div class="search-activity-header-actions">
       <button class="button-primary" type="button" data-manual-search-open>Nova busca <span aria-hidden="true">↗</span></button>
-      <div class="search-activity-tabs" role="tablist" aria-label="Atividade de busca">
+      <button class="button-secondary search-activity-toggle" type="button" data-activity-toggle aria-expanded="false" aria-controls="search-activity-content">
+        <span data-activity-toggle-label>Ver atividade</span>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  <div class="search-activity-content" id="search-activity-content" data-activity-content hidden>
+    <div class="search-activity-tabs" role="tablist" aria-label="Atividade de busca">
       <button class="search-activity-tab is-active" type="button" role="tab" id="activity-tab-recent" aria-controls="activity-panel-recent" aria-selected="true" tabindex="0" data-activity-tab="recent">Recentes</button>
-      
       <button class="search-activity-tab" type="button" role="tab" id="activity-tab-automation" aria-controls="activity-panel-automation" aria-selected="false" tabindex="-1" data-activity-tab="automation">Automação e histórico</button>
       <button class="search-activity-tab" type="button" role="tab" id="activity-tab-checklist" aria-controls="activity-panel-checklist" aria-selected="false" tabindex="-1" data-activity-tab="checklist">Checklist</button>
-      </div>
     </div>
-  </header>
-
-  <div class="search-activity-panel" id="activity-panel-recent" role="tabpanel" aria-labelledby="activity-tab-recent" data-activity-panel="recent">
-  <section class="recent-searches-section" aria-labelledby="recent-searches-title">
-  <article class="journey-card recent-searches-card">
-    <header class="recent-searches-header">
-      <div>
-        <span class="section-kicker">BUSCA UNIFICADA</span>
+    cker">BUSCA UNIFICADA</span>
         <h2 id="recent-searches-title">Pesquisas recentes</h2>
         <p>Retome uma consulta para revisar os anúncios encontrados nas fontes.</p>
       </div>
@@ -683,126 +680,7 @@
     {% include "partials/dashboard_overview_live.html" %}
   </div>
 
-  <dialog class="search-manual-dialog" id="manual-search-dialog" data-manual-search-dialog aria-labelledby="manual-search-title">
-
-<section class="manual-search-section" id="manual-search" aria-labelledby="manual-search-title">
-  <article class="journey-card manual-search-card">
-    <header class="manual-search-header">
-      <div class="manual-search-heading-copy">
-        <span class="section-kicker">BUSCA MANUAL · FONTES APROVADAS</span>
-        <h2 id="manual-search-title">Pesquisar oportunidades</h2>
-        <p>Encontre vagas por cargo ou tecnologia e compare cada resultado com o seu perfil.</p>
-      </div>
-      <span class="manual-search-status"><span class="status-dot {% if searchable_sources %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span>{% if searchable_sources %}{{ searchable_sources|length }} fonte(s) disponível(is){% else %}Fonte não habilitada{% endif %}</span>
-      <button class="button-icon manual-search-close" type="button" data-manual-search-close aria-label="Fechar nova busca" title="Fechar">×</button>
-    </header>
-
-    {% if not profile_approved %}
-      <div class="manual-search-gate">
-        <div><strong>Seu perfil precisa estar aprovado</strong><p>Configure o currículo e o GitHub para comparar as oportunidades com suas competências.</p></div>
-        <a class="button-primary" href="{% if profile_saved %}/profile/review{% else %}/{% endif %}">{% if profile_saved %}Revisar meu perfil{% else %}Configurar meu perfil{% endif %} ↗</a>
-      </div>
-    {% elif not searchable_sources %}
-      <div class="manual-search-gate">
-        <div><strong>Nenhuma fonte está pronta para consulta</strong><p>Revise as permissões de robots.txt, a documentação e os Termos de Uso das plataformas.</p></div>
-        <a class="button-secondary" href="/sources">Revisar fontes ↗</a>
-      </div>
-    {% else %}
-      <form class="manual-search-form manual-search-form-v2" action="/dashboard/search" method="post" data-loading-form data-ajax-form data-manual-search-form>
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-
-        <div class="manual-search-primary">
-          <label class="search-query-field" for="manual-search-query">
-            <span>O que você procura?</span>
-            <input id="manual-search-query" type="search" name="tag" minlength="2" maxlength="140" required placeholder="Ex.: estágio em infraestrutura, Python, DevOps" aria-describedby="search-query-help" value="{{ selected_search_filters.get('tag', '') }}" data-search-primary>
-            <small id="search-query-help">Espaço exige todos os termos. Vírgula, ponto e vírgula ou “OU” buscam alternativas.</small>
-          </label>
-          <label class="search-source-field" for="manual-search-source">
-            <span>Onde pesquisar?</span>
-            <select id="manual-search-source" name="source_name" required>
-              <option value="__all__" {% if selected_search_filters.get('source_name') == '__all__' %}selected{% endif %}>Todas as fontes aprovadas</option>
-              {% for source in searchable_sources %}
-                <option value="{{ source.name }}" {% if selected_search_filters.get('source_name', 'Jobicy') == source.name %}selected{% endif %}>{{ source.name }}</option>
-              {% endfor %}
-            </select>
-            <small>{{ searchable_sources|length }} plataforma(s) disponível(is) para busca.</small>
-          </label>
-        </div>
-
-        <div class="manual-search-filter-heading">
-          <div><strong>Refinar resultados</strong><span>Filtros opcionais para aproximar a busca do que você procura.</span></div>
-          <span>OPCIONAL</span>
-        </div>
-        <div class="manual-search-filters">
-          <label class="search-location-field" for="manual-search-location">
-            <span>Cidade ou região</span>
-            <input id="manual-search-location" type="text" name="location" maxlength="100" placeholder="Ex.: Brasília - DF" value="{{ default_search_location }}">
-          </label>
-          <label for="manual-search-mode">
-            <span>Modalidade</span>
-            <select id="manual-search-mode" name="work_mode">
-              <option value="" {% if not default_search_work_mode %}selected{% endif %}>Todas</option>
-              <option value="remoto" {% if default_search_work_mode == 'remoto' %}selected{% endif %}>Remoto</option>
-              <option value="hibrido" {% if default_search_work_mode == 'hibrido' %}selected{% endif %}>Híbrido</option>
-              <option value="presencial" {% if default_search_work_mode == 'presencial' %}selected{% endif %}>Presencial</option>
-            </select>
-          </label>
-          <label for="manual-search-level">
-            <span>Nível</span>
-            <select id="manual-search-level" name="level">
-              <option value="">Todos</option>
-              <option value="entry-level" {% if selected_search_filters.get('level') == 'entry-level' %}selected{% endif %}>Entrada</option>
-              <option value="junior" {% if selected_search_filters.get('level') == 'junior' %}selected{% endif %}>Júnior</option>
-              <option value="midweight" {% if selected_search_filters.get('level') == 'midweight' %}selected{% endif %}>Pleno</option>
-              <option value="senior" {% if selected_search_filters.get('level') == 'senior' %}selected{% endif %}>Sênior</option>
-              <option value="director" {% if selected_search_filters.get('level') == 'director' %}selected{% endif %}>Direção</option>
-            </select>
-          </label>
-          <label for="manual-search-contract">
-            <span>Contratação</span>
-            <select id="manual-search-contract" name="job_type">
-              <option value="">Todos os tipos</option>
-              <option value="internship" {% if selected_search_filters.get('type') == 'internship' %}selected{% endif %}>Estágio</option>
-              <option value="full-time" {% if selected_search_filters.get('type') == 'full-time' %}selected{% endif %}>Tempo integral</option>
-              <option value="part-time" {% if selected_search_filters.get('type') == 'part-time' %}selected{% endif %}>Meio período</option>
-              <option value="contract" {% if selected_search_filters.get('type') == 'contract' %}selected{% endif %}>Contrato</option>
-            </select>
-          </label>
-        </div>
-
-        <div class="manual-search-submit-row">
-          <p><strong>A busca compara os anúncios com seu perfil aprovado.</strong><span>Os filtros de localidade e modalidade são aplicados aos resultados normalizados.</span></p>
-          <button class="button-primary" type="submit" data-loading-label="Pesquisando oportunidades…">Pesquisar oportunidades <span aria-hidden="true">↗</span></button>
-        </div>
-      </form>
-
-      <details class="manual-search-guidance">
-        <summary>Como a busca funciona e de onde vêm os resultados</summary>
-        <div>
-          <p>Espaço exige todos os termos. Vírgula, ponto e vírgula ou “OU” indicam alternativas. Exemplo: <strong>python devops</strong> procura resultados com os dois termos; <strong>python, devops</strong> aceita um ou outro.</p>
-          <p>Localidade e modalidade são filtros aplicados após a normalização dos anúncios. Em buscas por cidade, vagas remotas liberadas para todo o Brasil ou sem restrição geográfica também podem aparecer; vagas restritas a outros países são excluídas.</p>
-          <p>Jobicy, Huork, Himalayas e Arbeitnow permitem até 3 páginas por busca; Remote OK, We Work Remotely e Empregando Brasil consultam um único feed. Cada anúncio mantém o crédito e o link da fonte original. A presença em um feed não confirma, por si só, que a vaga continua aberta.</p>
-          <a href="/sources">Consultar fontes, permissões e condições de uso ↗</a>
-        </div>
-      </details>
-    {% endif %}
-
-    {% if total_postings > 0 %}
-      {% if status_check_ready %}
-        <form class="availability-check-action" action="/dashboard/verify-statuses" method="post" data-loading-form data-ajax-form>
-          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-          <span>As vagas salvas podem ter mudado de status desde a última busca.</span>
-          <button class="button-secondary" type="submit" data-loading-label="Verificando vagas…">Verificar disponibilidade das vagas ↻</button>
-        </form>
-      {% else %}
-        <p class="manual-search-footnote">Para verificar se as vagas continuam abertas, confira também o robots.txt do endpoint de status em <a href="/sources">Fontes</a>.</p>
-      {% endif %}
-    {% endif %}
-
-    <div class="automatic-search-note"><span class="status-dot {% if automation_settings.enabled %}status-dot-green{% else %}status-dot-blue{% endif %}" aria-hidden="true"></span><strong>Pesquisa automática</strong><span data-automation-note>{% if automation_settings.enabled %}Configurada na aba Automação e histórico.{% else %}Configure os termos na aba Automação e histórico.{% endif %}</span></div>
-  </article>
-</section>
-</dialog>
+  
 
   <div class="search-activity-panel" id="activity-panel-automation" role="tabpanel" aria-labelledby="activity-tab-automation" data-activity-panel="automation" hidden>
 <section class="automation-section" id="automation" aria-labelledby="automation-title">
@@ -932,6 +810,127 @@
   {% include "partials/automation_history.html" %}
 </section>
   </div>
+  </div>
+  <dialog class="search-manual-dialog" id="manual-search-dialog" data-manual-search-dialog aria-labelledby="manual-search-title">
+
+<section class="manual-search-section" id="manual-search" aria-labelledby="manual-search-title">
+  <article class="journey-card manual-search-card">
+    <header class="manual-search-header">
+      <div class="manual-search-heading-copy">
+        <span class="section-kicker">BUSCA MANUAL · FONTES APROVADAS</span>
+        <h2 id="manual-search-title">Pesquisar oportunidades</h2>
+        <p>Encontre vagas por cargo ou tecnologia e compare cada resultado com o seu perfil.</p>
+      </div>
+      <span class="manual-search-status"><span class="status-dot {% if searchable_sources %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span>{% if searchable_sources %}{{ searchable_sources|length }} fonte(s) disponível(is){% else %}Fonte não habilitada{% endif %}</span>
+      <button class="button-icon manual-search-close" type="button" data-manual-search-close aria-label="Fechar nova busca" title="Fechar">×</button>
+    </header>
+
+    {% if not profile_approved %}
+      <div class="manual-search-gate">
+        <div><strong>Seu perfil precisa estar aprovado</strong><p>Configure o currículo e o GitHub para comparar as oportunidades com suas competências.</p></div>
+        <a class="button-primary" href="{% if profile_saved %}/profile/review{% else %}/{% endif %}">{% if profile_saved %}Revisar meu perfil{% else %}Configurar meu perfil{% endif %} ↗</a>
+      </div>
+    {% elif not searchable_sources %}
+      <div class="manual-search-gate">
+        <div><strong>Nenhuma fonte está pronta para consulta</strong><p>Revise as permissões de robots.txt, a documentação e os Termos de Uso das plataformas.</p></div>
+        <a class="button-secondary" href="/sources">Revisar fontes ↗</a>
+      </div>
+    {% else %}
+      <form class="manual-search-form manual-search-form-v2" action="/dashboard/search" method="post" data-loading-form data-ajax-form data-manual-search-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="manual-search-primary">
+          <label class="search-query-field" for="manual-search-query">
+            <span>O que você procura?</span>
+            <input id="manual-search-query" type="search" name="tag" minlength="2" maxlength="140" required placeholder="Ex.: estágio em infraestrutura, Python, DevOps" aria-describedby="search-query-help" value="{{ selected_search_filters.get('tag', '') }}" data-search-primary>
+            <small id="search-query-help">Espaço exige todos os termos. Vírgula, ponto e vírgula ou “OU” buscam alternativas.</small>
+          </label>
+          <label class="search-source-field" for="manual-search-source">
+            <span>Onde pesquisar?</span>
+            <select id="manual-search-source" name="source_name" required>
+              <option value="__all__" {% if selected_search_filters.get('source_name') == '__all__' %}selected{% endif %}>Todas as fontes aprovadas</option>
+              {% for source in searchable_sources %}
+                <option value="{{ source.name }}" {% if selected_search_filters.get('source_name', 'Jobicy') == source.name %}selected{% endif %}>{{ source.name }}</option>
+              {% endfor %}
+            </select>
+            <small>{{ searchable_sources|length }} plataforma(s) disponível(is) para busca.</small>
+          </label>
+        </div>
+
+        <div class="manual-search-filter-heading">
+          <div><strong>Refinar resultados</strong><span>Filtros opcionais para aproximar a busca do que você procura.</span></div>
+          <span>OPCIONAL</span>
+        </div>
+        <div class="manual-search-filters">
+          <label class="search-location-field" for="manual-search-location">
+            <span>Cidade ou região</span>
+            <input id="manual-search-location" type="text" name="location" maxlength="100" placeholder="Ex.: Brasília - DF" value="{{ default_search_location }}">
+          </label>
+          <label for="manual-search-mode">
+            <span>Modalidade</span>
+            <select id="manual-search-mode" name="work_mode">
+              <option value="" {% if not default_search_work_mode %}selected{% endif %}>Todas</option>
+              <option value="remoto" {% if default_search_work_mode == 'remoto' %}selected{% endif %}>Remoto</option>
+              <option value="hibrido" {% if default_search_work_mode == 'hibrido' %}selected{% endif %}>Híbrido</option>
+              <option value="presencial" {% if default_search_work_mode == 'presencial' %}selected{% endif %}>Presencial</option>
+            </select>
+          </label>
+          <label for="manual-search-level">
+            <span>Nível</span>
+            <select id="manual-search-level" name="level">
+              <option value="">Todos</option>
+              <option value="entry-level" {% if selected_search_filters.get('level') == 'entry-level' %}selected{% endif %}>Entrada</option>
+              <option value="junior" {% if selected_search_filters.get('level') == 'junior' %}selected{% endif %}>Júnior</option>
+              <option value="midweight" {% if selected_search_filters.get('level') == 'midweight' %}selected{% endif %}>Pleno</option>
+              <option value="senior" {% if selected_search_filters.get('level') == 'senior' %}selected{% endif %}>Sênior</option>
+              <option value="director" {% if selected_search_filters.get('level') == 'director' %}selected{% endif %}>Direção</option>
+            </select>
+          </label>
+          <label for="manual-search-contract">
+            <span>Contratação</span>
+            <select id="manual-search-contract" name="job_type">
+              <option value="">Todos os tipos</option>
+              <option value="internship" {% if selected_search_filters.get('type') == 'internship' %}selected{% endif %}>Estágio</option>
+              <option value="full-time" {% if selected_search_filters.get('type') == 'full-time' %}selected{% endif %}>Tempo integral</option>
+              <option value="part-time" {% if selected_search_filters.get('type') == 'part-time' %}selected{% endif %}>Meio período</option>
+              <option value="contract" {% if selected_search_filters.get('type') == 'contract' %}selected{% endif %}>Contrato</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="manual-search-submit-row">
+          <p><strong>A busca compara os anúncios com seu perfil aprovado.</strong><span>Os filtros de localidade e modalidade são aplicados aos resultados normalizados.</span></p>
+          <button class="button-primary" type="submit" data-loading-label="Pesquisando oportunidades…">Pesquisar oportunidades <span aria-hidden="true">↗</span></button>
+        </div>
+      </form>
+
+      <details class="manual-search-guidance">
+        <summary>Como a busca funciona e de onde vêm os resultados</summary>
+        <div>
+          <p>Espaço exige todos os termos. Vírgula, ponto e vírgula ou “OU” indicam alternativas. Exemplo: <strong>python devops</strong> procura resultados com os dois termos; <strong>python, devops</strong> aceita um ou outro.</p>
+          <p>Localidade e modalidade são filtros aplicados após a normalização dos anúncios. Em buscas por cidade, vagas remotas liberadas para todo o Brasil ou sem restrição geográfica também podem aparecer; vagas restritas a outros países são excluídas.</p>
+          <p>Jobicy, Huork, Himalayas e Arbeitnow permitem até 3 páginas por busca; Remote OK, We Work Remotely e Empregando Brasil consultam um único feed. Cada anúncio mantém o crédito e o link da fonte original. A presença em um feed não confirma, por si só, que a vaga continua aberta.</p>
+          <a href="/sources">Consultar fontes, permissões e condições de uso ↗</a>
+        </div>
+      </details>
+    {% endif %}
+
+    {% if total_postings > 0 %}
+      {% if status_check_ready %}
+        <form class="availability-check-action" action="/dashboard/verify-statuses" method="post" data-loading-form data-ajax-form>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <span>As vagas salvas podem ter mudado de status desde a última busca.</span>
+          <button class="button-secondary" type="submit" data-loading-label="Verificando vagas…">Verificar disponibilidade das vagas ↻</button>
+        </form>
+      {% else %}
+        <p class="manual-search-footnote">Para verificar se as vagas continuam abertas, confira também o robots.txt do endpoint de status em <a href="/sources">Fontes</a>.</p>
+      {% endif %}
+    {% endif %}
+
+    <div class="automatic-search-note"><span class="status-dot {% if automation_settings.enabled %}status-dot-green{% else %}status-dot-blue{% endif %}" aria-hidden="true"></span><strong>Pesquisa automática</strong><span data-automation-note>{% if automation_settings.enabled %}Configurada na aba Automação e histórico.{% else %}Configure os termos na aba Automação e histórico.{% endif %}</span></div>
+  </article>
+</section>
+</dialog>
 </section>
 
 <section class="sources-summary-panel">

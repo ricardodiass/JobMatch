@@ -2817,3 +2817,28 @@ body.manual-search-drawer-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .search-manual-dialog[open] { animation: none; }
 }
+
+
+
+/* Activity workspace: compact entry point with expandable content. */
+.search-activity-header-actions { gap: var(--space-2); }
+.search-activity-header-actions > .button-primary,
+.search-activity-header-actions > .search-activity-toggle { min-height: var(--control-height); }
+.search-activity-toggle { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); white-space: nowrap; }
+.search-activity-toggle svg { width: var(--space-4); height: var(--space-4); flex: 0 0 var(--space-4); transition: transform var(--motion-standard); }
+.search-activity-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.search-activity-content { display: grid; min-width: 0; gap: var(--space-3); }
+.search-activity-content[hidden] { display: none !important; }
+.search-activity-content > .search-activity-tabs { justify-self: end; width: max-content; max-width: 100%; }
+.search-activity-content .search-activity-panel { min-width: 0; }
+@media (max-width: 64rem) {
+  .search-activity-content > .search-activity-tabs { width: 100%; }
+}
+@media (max-width: 40rem) {
+  .search-activity-header-actions { width: 100%; align-items: stretch; }
+  .search-activity-header-actions > .button-primary,
+  .search-activity-header-actions > .search-activity-toggle { flex: 1 1 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-activity-toggle svg { transition: none; }
+}

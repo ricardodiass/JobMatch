@@ -115,3 +115,33 @@ def test_manual_search_is_a_native_accessible_drawer_not_an_activity_tab() -> No
     assert 'data-manual-search-form"]' in script
     assert ".search-manual-dialog::backdrop" in styles
     assert "manual-search-drawer-open" in styles
+
+
+def test_search_activity_starts_collapsed_with_manual_search_outside_content() -> None:
+    dashboard = read_project_file("templates/dashboard.html")
+    script = read_project_file("static/js/app.js")
+    styles = read_project_file("static/css/redesign.css")
+
+    assert 'id="search-activity-content" data-activity-content hidden' in dashboard
+    assert 'data-activity-toggle aria-expanded="false" aria-controls="search-activity-content"' in dashboard
+    assert '<span data-activity-toggle-label>Ver atividade</span>' in dashboard
+    assert 'data-activity-tab="manual"' not in dashboard
+    assert 'data-activity-panel="manual"' not in dashboard
+    assert 'data-activity-tab="recent"' in dashboard
+    assert 'data-activity-tab="automation"' in dashboard
+    assert 'data-activity-tab="checklist"' in dashboard
+
+    activity_content = dashboard.split('id="search-activity-content"', 1)[1].split(
+        '<dialog class="search-manual-dialog"', 1
+    )[0]
+    assert "id=\"activity-panel-recent\"" in activity_content
+    assert "id=\"activity-panel-automation\"" in activity_content
+    assert "id=\"activity-panel-checklist\"" in activity_content
+    assert 'data-manual-search-dialog' in dashboard
+    assert 'dialog.showModal()' in script
+    assert 'function setActivityExpanded(expanded)' in script
+    assert 'toggle.setAttribute("aria-expanded", String(expanded))' in script
+    assert 'activityExpanded: !($("[data-activity-content]")?.hidden ?? true)' in script
+    assert 'setActivityExpanded(uiState.activityExpanded)' in script
+    assert 'window.addEventListener("hashchange", revealActivityFromHash)' in script
+    assert ".search-activity-content[hidden] { display: none !important; }" in styles

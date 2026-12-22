@@ -304,9 +304,25 @@
     manualSearchReturnFocus = null;
   });
 
+  // Activity content is collapsed by default; the modal search remains outside it.
+  function setActivityExpanded(expanded) {
+    const content = $("[data-activity-content]");
+    const toggle = $("[data-activity-toggle]");
+    if (!content || !toggle) return;
+    content.hidden = !expanded;
+    toggle.setAttribute("aria-expanded", String(expanded));
+    const label = $("[data-activity-toggle-label]", toggle);
+    if (label) label.textContent = expanded ? "Ocultar atividade" : "Ver atividade";
+  }
+
+  $("[data-activity-toggle]")?.addEventListener("click", () => {
+    const content = $("[data-activity-content]");
+    if (content) setActivityExpanded(content.hidden);
+  });
+
   // Activity tabs only switch visible panels; no backend state changes.
-  const activityTabs = $("[data-activity-tab]");
-  const activityPanels = $("[data-activity-panel]");
+  const activityTabs = $$("[data-activity-tab]");
+  const activityPanels = $$("[data-activity-panel]");
 
   function activateActivityTab(name, moveFocus = false) {
     const target = activityTabs.find(tab => tab.dataset.activityTab === name);
@@ -337,9 +353,21 @@
     });
   });
 
-  $("[data-activity-open]").forEach(link => {
-    link.addEventListener("click", () => activateActivityTab(link.dataset.activityOpen, false));
+  $$("[data-activity-open]").forEach(link => {
+    link.addEventListener("click", () => {
+      setActivityExpanded(true);
+      activateActivityTab(link.dataset.activityOpen, false);
+    });
   });
+
+  function revealActivityFromHash() {
+    if (["#automation", "#activity-panel-automation"].includes(window.location.hash)) {
+      setActivityExpanded(true);
+      activateActivityTab("automation");
+    }
+  }
+  revealActivityFromHash();
+  window.addEventListener("hashchange", revealActivityFromHash);
 
   // Opportunity filters apply to the 25 server-paginated cards on this page.
     let matchCards = Array.from(document.querySelectorAll(".match-card[data-match-card]"));
@@ -1403,6 +1431,7 @@
 
     const previousScrollY = window.scrollY;
     const uiState = {
+      activityExpanded: !($("[data-activity-content]")?.hidden ?? true),
       matchSearch: matchSearch?.value ?? null,
       topbarSearch: topbarMatchSearch?.value ?? null,
       matchFilter: activeMatchFilter,
@@ -1418,6 +1447,7 @@
     };
     patchElementInPlace(currentMain, freshMain);
     window.JobMatchUI?.enhanceSelects(currentMain);
+    setActivityExpanded(uiState.activityExpanded);
     hydrateCompanyAvatars(currentMain);
     hydratePostingFreshness(currentMain);
     hydrateAvailabilityFreshness(currentMain);
