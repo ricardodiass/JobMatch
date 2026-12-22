@@ -221,3 +221,11 @@ def test_vacancy_cards_use_compact_dimensions_and_clear_action_sizes() -> None:
     assert "width: 36px;" in styles
     assert "font-size: var(--type-14);" in styles
     assert ".featured-matches-heading h3 {\n  font-size: var(--type-16);" in styles
+
+
+def test_overview_automation_uses_operational_readiness() -> None:
+    overview = read_project_file("templates/partials/dashboard_overview_live.html")
+
+    assert "{% if automation_operational %}Ativa" in overview
+    assert "jobicy_source_ready" not in overview
+    assert "{{ automation_profile_ready }}:{{ automation_sources_ready }}" in overview
