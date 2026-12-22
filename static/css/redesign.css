@@ -855,6 +855,18 @@ body.sidebar-drawer-open { overflow: hidden; }
 }
 .match-advanced-filters input,
 .match-advanced-filters .ds-select-trigger { width: 100%; min-height: var(--control-height); }
+.match-filter-drawer-panel .match-filter-hint {
+  margin: 0 0 var(--space-4);
+  color: var(--text-secondary);
+  font-size: var(--type-13);
+  line-height: 1.5;
+}
+.match-filter-drawer-panel .match-filter-hint[data-state="error"] {
+  color: var(--danger);
+}
+:root[data-theme="light"] .match-filter-drawer-panel .match-filter-hint[data-state="error"] {
+  color: #be123c;
+}
 .match-filter-drawer-footer {
   display: flex;
   gap: var(--space-2);
