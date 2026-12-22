@@ -159,3 +159,13 @@ def test_visible_templates_do_not_use_parenthetical_plural_placeholders() -> Non
         content = (root / path).read_text(encoding="utf-8").casefold()
         for legacy in legacy_forms:
             assert legacy not in content, f"{legacy} remains in {path}"
+
+
+
+def test_dashboard_result_totals_use_pt_br_grouping() -> None:
+    dashboard = read_project_file("templates/dashboard.html")
+
+    assert '{{ dashboard_total|number }}' in dashboard
+    assert 'de {{ dashboard_total|number }} no total' in dashboard
+    assert '<span>de {{ dashboard_total|number }}</span>' in dashboard
+    assert '{{ match_rows|length|number }} resultados nesta página' in dashboard

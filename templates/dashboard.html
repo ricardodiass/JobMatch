@@ -91,7 +91,7 @@
       <h2>Oportunidades compatíveis <span class="matches-freshness-info" tabindex="0" role="img" aria-label="A data de publicação e a última aparição na fonte são informações diferentes. Um anúncio sem nova aparição pode continuar válido e não é encerrado automaticamente." title="A data de publicação e a última aparição na fonte são informações diferentes. Um anúncio sem nova aparição pode continuar válido e não é encerrado automaticamente."><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 9v4M10 6.2v.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span></h2>
       <p>Compare requisitos, evidências e pontos a desenvolver em uma leitura rápida.</p>
     </div>
-    <span class="matches-total">{{ dashboard_total }} <small>{% if dashboard_total == 1 %}resultado{% else %}resultados{% endif %}</small></span>
+    <span class="matches-total">{{ dashboard_total|number }} <small>{% if dashboard_total == 1 %}resultado{% else %}resultados{% endif %}</small></span>
   </div>
 
   {% if matching_recalculated_count %}
@@ -238,9 +238,9 @@
           </div>
 
           <div class="match-results-toolbar" data-match-results-toolbar>
-            <div class="match-results-summary" aria-label="{{ match_rows|length }} vagas nesta página, de {{ dashboard_total }} no total">
+            <div class="match-results-summary" aria-label="{{ match_rows|length|number }} vagas nesta página, de {{ dashboard_total|number }} no total">
               <strong>{{ match_rows|length }}</strong>
-              <span>de {{ dashboard_total }}</span>
+              <span>de {{ dashboard_total|number }}</span>
             </div>
             <div class="match-view-switch" role="group" aria-label="Visualização das oportunidades">
               <button type="button" class="is-active" data-match-view="grid" aria-pressed="true" aria-label="Visualização em grade" title="Grade">
@@ -275,7 +275,7 @@
         <span class="match-active-label">Filtros ativos</span>
         <div class="match-active-chips" data-active-match-chips></div>
       </div>
-      <p class="match-filter-results visually-hidden" data-match-filter-result-count aria-live="polite">{{ match_rows|length }} resultados nesta página</p>
+      <p class="match-filter-results visually-hidden" data-match-filter-result-count aria-live="polite">{{ match_rows|length|number }} resultados nesta página</p>
       <p class="match-filter-hint visually-hidden" data-match-filter-feedback aria-live="polite" title="A faixa salarial compara apenas anúncios com salário informado na moeda selecionada."></p>
     </section>
 
