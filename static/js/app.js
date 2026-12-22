@@ -440,7 +440,10 @@
       if (elapsedMinutes < 1) relative = "agora";
       else if (elapsedMinutes < 60) relative = `há ${elapsedMinutes} min`;
       else if (elapsedMinutes < 1440) relative = `há ${Math.floor(elapsedMinutes / 60)} h`;
-      else relative = `há ${Math.floor(elapsedMinutes / 1440)} d`;
+      else {
+        const days = Math.floor(elapsedMinutes / 1440);
+        relative = days === 1 ? "há 1 dia" : `há ${days} dias`;
+      }
       label.textContent = `verificada ${relative}`;
     });
   }
@@ -455,7 +458,10 @@
       if (elapsedMinutes < 1) relative = "agora";
       else if (elapsedMinutes < 60) relative = `há ${elapsedMinutes} min`;
       else if (elapsedMinutes < 1440) relative = `há ${Math.floor(elapsedMinutes / 60)} h`;
-      else relative = `há ${Math.floor(elapsedMinutes / 1440)} d`;
+      else {
+        const days = Math.floor(elapsedMinutes / 1440);
+        relative = days === 1 ? "há 1 dia" : `há ${days} dias`;
+      }
       label.textContent = relative;
     });
   }

@@ -240,7 +240,7 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
     assert response.status_code == 200
     assert 'data-match-level="excellent"' in response.text
     assert "PLANO DE EVOLUÇÃO" in response.text
-    assert "Kubernetes · 1 vaga(s)" in response.text
+    assert "Kubernetes · 1 vaga" in response.text
     assert 'data-match-job-level="junior"' in response.text
     assert 'data-match-work-mode="remoto"' in response.text
     assert 'data-match-currency="BRL"' in response.text
@@ -594,9 +594,8 @@ def test_dashboard_live_overview_refreshes_search_and_availability_metrics() -> 
             assert first.headers["cache-control"] == "no-store, max-age=0"
             assert 'id="dashboard-kpis-live"' in first.text
             assert 'id="dashboard-availability-live"' in first.text
-            assert 'data-dashboard-metric="postings">3<' in first.text
             assert 'data-dashboard-metric="matches">3<' in first.text
-            assert 'data-dashboard-metric="strong-matches">2<' in first.text
+            assert 'data-dashboard-metric="best-match">91%' in first.text
             assert 'data-availability-status="active">1<' in first.text
             assert 'data-availability-status="closed">1<' in first.text
             assert 'data-availability-status="unknown">1<' in first.text
@@ -636,9 +635,8 @@ def test_dashboard_live_overview_refreshes_search_and_availability_metrics() -> 
 
             second = client.get("/dashboard/live-overview")
             assert second.status_code == 200
-            assert 'data-dashboard-metric="postings">4<' in second.text
             assert 'data-dashboard-metric="matches">4<' in second.text
-            assert 'data-dashboard-metric="strong-matches">3<' in second.text
+            assert 'data-dashboard-metric="best-match">95%' in second.text
             assert 'data-availability-status="active">0<' in second.text
             assert 'data-availability-status="closed">2<' in second.text
             assert 'data-availability-status="unknown">2<' in second.text

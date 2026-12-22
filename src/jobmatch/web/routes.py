@@ -59,6 +59,18 @@ from jobmatch.services.source_policy import (
     CollectionBlockedError,
     ensure_source_collection_allowed,
 )
+from jobmatch.web.formatters import (
+    decode_entities,
+    format_level,
+    format_location,
+    format_match_criteria,
+    format_number,
+    format_plural,
+    format_relative_date,
+    format_relative_days,
+    format_salary,
+    salary_tooltip,
+)
 
 router = APIRouter()
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -71,6 +83,18 @@ templates = Jinja2Templates(
     directory=str(PROJECT_ROOT / "templates"),
     context_processors=[_csrf_context],
 )
+templates.env.filters.update({
+    "html_text": decode_entities,
+    "salary": format_salary,
+    "salary_tooltip": salary_tooltip,
+    "location_label": format_location,
+    "level_label": format_level,
+    "number": format_number,
+    "plural": format_plural,
+    "relative_days": format_relative_days,
+    "relative_date": format_relative_date,
+    "match_criteria": format_match_criteria,
+})
 
 
 STALE_UNAPPROVED_PROFILE_SUMMARY = "Perfil profissional ainda não aprovado."
@@ -201,6 +225,8 @@ def _dashboard_live_context(db: Session) -> dict:
 
     dashboard_match_count = 0
     dashboard_strong_match_count = 0
+    dashboard_best_match_score = None
+    dashboard_saved_count = 0
     if profile is not None and profile.review_status == "approved":
         unique_matches = (
             select(func.count(JobMatchResult.id))
@@ -213,6 +239,19 @@ def _dashboard_live_context(db: Session) -> dict:
         dashboard_match_count = db.scalar(unique_matches) or 0
         dashboard_strong_match_count = db.scalar(
             unique_matches.where(JobMatchResult.score >= 85)
+        ) or 0
+        dashboard_best_match_score = db.scalar(
+            select(func.max(JobMatchResult.score))
+            .join(JobPosting, JobMatchResult.job_posting_id == JobPosting.id)
+            .where(
+                JobMatchResult.profile_id == profile.id,
+                JobPosting.duplicate_of_id.is_(None),
+            )
+        )
+        dashboard_saved_count = db.scalar(
+            select(func.count(JobApplication.id)).where(
+                JobApplication.profile_id == profile.id
+            )
         ) or 0
 
     jobicy_source = next((source for source in sources if source.name == "Jobicy"), None)
@@ -301,6 +340,8 @@ def _dashboard_live_context(db: Session) -> dict:
         "total_postings": total_postings,
         "dashboard_match_count": dashboard_match_count,
         "dashboard_strong_match_count": dashboard_strong_match_count,
+        "dashboard_best_match_score": dashboard_best_match_score,
+        "dashboard_saved_count": dashboard_saved_count,
         "searchable_sources": searchable_sources,
         "jobicy_source": jobicy_source,
         "jobicy_source_ready": jobicy_source_ready,

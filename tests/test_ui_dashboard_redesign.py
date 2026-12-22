@@ -10,9 +10,11 @@ def test_dashboard_uses_equal_kpis_and_best_match_fallback() -> None:
     kpis = read_project_file("templates/partials/dashboard_kpis_live.html")
     css = read_project_file("static/css/redesign.css")
 
-    assert "best_match.score" in kpis
+    assert "dashboard_best_match_score|number" in kpis
     assert "Melhor match" in kpis
-    assert 'data-dashboard-metric="strong-matches"' in kpis
+    assert 'data-dashboard-metric="best-match"' in kpis
+    assert 'data-dashboard-metric="saved"' in kpis
+    assert "Nenhuma vaga alcançou 85%" in kpis
     assert "grid-template-columns: repeat(4, minmax(0, 1fr))" in css
     assert "--type-32" in css
     assert "font-variant-numeric: tabular-nums" in css
@@ -78,3 +80,21 @@ def test_completed_profile_uses_compact_readiness_banner_and_hides_full_checklis
     assert 'class="readiness-approved-banner"' in overview
     assert "{% if journey_completed < 3 %}" in overview
     assert ".readiness-approved-banner" in styles
+
+
+def test_display_formatters_are_applied_to_vacancy_text_and_match_evidence() -> None:
+    routes = read_project_file("src/jobmatch/web/routes.py")
+    dashboard = read_project_file("templates/dashboard.html")
+    applications = read_project_file("templates/applications.html")
+    css = read_project_file("static/css/redesign.css")
+
+    assert '"html_text": decode_entities' in routes
+    assert '|html_text' in dashboard
+    assert '|html_text' in applications
+    assert '|salary(' in dashboard
+    assert '|location_label(' in dashboard
+    assert '|level_label' in dashboard
+    assert '|match_criteria' in dashboard
+    assert 'class="match-evidence-badge"' in dashboard
+    assert 'clip-path: inset(50%)' in css
+    assert '@media print' in css
