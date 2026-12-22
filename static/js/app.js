@@ -719,8 +719,6 @@
   }
 
   function applyMatchFilters() {
-    if (!matchCards.length) return;
-
     const query = normalizeMatchText(matchSearch?.value);
     const selectedLevel = matchLevelFilter?.value || "";
     const selectedMode = matchModeFilter?.value || "";
@@ -742,6 +740,7 @@
     const requestedMin = parseOptionalNumber(rawRequestedMin);
     const requestedMax = parseOptionalNumber(rawRequestedMax);
     const salaryInputInvalid =
+      Boolean(matchSalaryMinFilter?.validity.badInput || matchSalaryMaxFilter?.validity.badInput) ||
       (rawRequestedMin !== "" && requestedMin === null) ||
       (rawRequestedMax !== "" && requestedMax === null);
     const salaryFilterActive =
@@ -795,8 +794,7 @@
       return textMatches && scoreMatches && levelMatches && modeMatches && cityMatches && salaryMatches;
     });
 
-    matchCards.forEach(card => { card.hidden = !matchingCards.includes(card); });
-    if (matchEmpty) matchEmpty.hidden = matchingCards.length > 0;
+    // Results are rendered by the server; do not hide only the current page while editing.
     if (filterResultCount) {
       const formattedCount = new Intl.NumberFormat("pt-BR").format(matchingCards.length);
       filterResultCount.textContent = formattedCount + (
@@ -953,10 +951,10 @@
       default:
         return;
     }
-    applyMatchFilters();
+    navigateOverviewFilters();
   });
 
-  $("[data-reset-match-filters]")?.addEventListener("click", resetMatchFilters);
+  $("[data-reset-match-filters]")?.addEventListener("click", () => navigateOverviewFilters(true));
   resetAllMatchFilters?.addEventListener("click", () => navigateOverviewFilters(true));
   filterSheetApplyButton?.addEventListener("click", () => navigateOverviewFilters());
   applyMatchFilters();
