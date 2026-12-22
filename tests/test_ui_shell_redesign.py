@@ -317,3 +317,32 @@ def test_legal_footer_has_readable_size_and_semantic_contrast() -> None:
 
     assert ".site-footer {\n  color: var(--text-secondary);\n  font-size: var(--type-12);" in styles
     assert ".site-footer .footer-links a {\n  color: var(--text-secondary);" in styles
+
+
+def test_tablet_topbar_fits_between_1024_and_1200_pixels() -> None:
+    styles = read_project_file("static/css/redesign.css")
+
+    assert "@media (min-width: 1024px) and (max-width: 1200px)" in styles
+    assert ".topbar {\n    display: flex;" in styles
+    assert "width: min(28rem, 32vw);" in styles
+    assert "flex: 1 1 18rem;" in styles
+
+
+def test_applications_preview_does_not_reduce_text_contrast() -> None:
+    styles = read_project_file("static/css/redesign.css")
+
+    assert ".applications-kanban-preview {\n  opacity: 1;" in styles
+    assert ".applications-preview-heading span," in styles
+    assert ".application-preview-column article small {" in styles
+    assert "color: var(--text-secondary);" in styles
+    assert "font-size: var(--type-12);" in styles
+
+
+def test_ui_audit_waits_for_health_and_reports_axe_nodes() -> None:
+    script = read_project_file("scripts/ui_check.py")
+
+    assert "def wait_for_health(" in script
+    assert 'urlopen(health_url, timeout=2)' in script
+    assert "if not wait_for_health(args.base_url):" in script
+    assert "failureSummary" in script
+    assert "json.dumps(item['affected']" in script

@@ -3936,3 +3936,42 @@ html[data-scrolled="true"] .topbar {
 .site-footer .footer-links a:hover {
   color: var(--text-primary);
 }
+
+
+/* QA follow-up · compact desktop header and accessible applications preview. */
+@media (min-width: 1024px) and (max-width: 1200px) {
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .topbar-context {
+    min-width: 0;
+    flex: 0 1 9rem;
+  }
+  .command-trigger {
+    width: min(28rem, 32vw);
+    max-width: 28rem;
+    min-width: 0;
+    flex: 1 1 18rem;
+    margin-inline: auto;
+  }
+  .topbar-actions {
+    flex: 0 0 auto;
+    gap: var(--space-2);
+  }
+}
+.applications-kanban-preview {
+  opacity: 1;
+}
+.applications-preview-heading span,
+.application-preview-column > span,
+.application-preview-column article strong,
+.application-preview-column article small {
+  color: var(--text-secondary);
+  font-size: var(--type-12);
+}
+.application-preview-column > span {
+  font-weight: var(--weight-semibold);
+}

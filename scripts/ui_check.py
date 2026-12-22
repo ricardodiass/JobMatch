@@ -7,11 +7,15 @@ Run with:    python scripts/ui_check.py
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import sys
+import time
 from pathlib import Path
 from typing import Any
+from urllib.error import URLError
+from urllib.request import urlopen
 
 ROUTES = (
     ("/dashboard", "visao-geral"),
@@ -60,6 +64,29 @@ def parse_args() -> argparse.Namespace:
         help="Directory used to store screenshots.",
     )
     return parser.parse_args()
+
+
+def wait_for_health(base_url: str, timeout_seconds: int = 45) -> bool:
+    health_url = f"{base_url.rstrip('/')}/health"
+    deadline = time.monotonic() + timeout_seconds
+    last_error = "sem resposta HTTP"
+
+    while time.monotonic() < deadline:
+        try:
+            with urlopen(health_url, timeout=2) as response:
+                if response.status == 200:
+                    print(f"Servidor disponível: {health_url}")
+                    return True
+                last_error = f"HTTP {response.status}"
+        except (OSError, URLError, TimeoutError) as exc:
+            last_error = str(exc)
+        time.sleep(1)
+
+    print(
+        f"Servidor não ficou saudável em {timeout_seconds}s: {health_url} ({last_error})",
+        file=sys.stderr,
+    )
+    return False
 
 
 def visible_text_issues(text: str) -> list[str]:
@@ -133,6 +160,9 @@ def audit_snapshot(page: Any, viewport_width: int) -> dict[str, Any]:
 def main() -> int:
     args = parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
+
+    if not wait_for_health(args.base_url):
+        return 2
 
     try:
         from playwright.sync_api import Error as PlaywrightError
@@ -218,14 +248,20 @@ def main() -> int:
                                       id: item.id,
                                       impact: item.impact,
                                       description: item.help,
-                                      nodes: item.nodes.length
+                                      nodes: item.nodes.length,
+                                      affected: item.nodes.slice(0, 8).map((node) => ({
+                                        target: node.target,
+                                        html: node.html.slice(0, 180),
+                                        failureSummary: (node.failureSummary || "").slice(0, 500)
+                                      }))
                                     }));
                                 }""",
                                 list(AXE_TAGS),
                             )
                             issues.extend(
                                 f"axe {item['id']} ({item['impact']}): {item['description']} "
-                                f"[{item['nodes']} elemento(s)]"
+                                f"[{item['nodes']} elemento(s)] "
+                                f"{json.dumps(item['affected'], ensure_ascii=False)}"
                                 for item in violations
                             )
                         except PlaywrightError as exc:
