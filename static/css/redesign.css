@@ -3545,9 +3545,8 @@ button.button-primary:disabled,
 }
 .source-identity strong {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
   font-size: var(--type-14);
 }
 .source-identity .source-kind-chip {
