@@ -43,10 +43,10 @@
       <span class="status-pill {% if feedback.resume.status == 'good' %}status-success{% elif feedback.resume.status == 'partial' %}status-warning{% else %}status-danger{% endif %}">{% if feedback.resume.status == 'good' %}Boa leitura{% elif feedback.resume.status == 'partial' %}Parcial{% else %}Atenção{% endif %}</span>
     </div>
     <div class="profile-feedback-metrics">
-      <div><strong class="profile-metric-number">{{ feedback.resume.experience_count|number }}</strong><small>{{ feedback.resume.experience_count|plural('Experiência', 'Experiências') }}</small></div>
-      <div><strong class="profile-metric-number">{{ feedback.resume.education_count|number }}</strong><small>{{ feedback.resume.education_count|plural('Formação', 'Formações') }}</small></div>
-      <div><strong class="profile-metric-number">{{ feedback.resume.skill_count|number }}</strong><small>{{ feedback.resume.skill_count|plural('Competência', 'Competências') }}</small></div>
-      <div><strong class="profile-metric-number">{{ feedback.resume.certification_count|number }}</strong><small>{{ feedback.resume.certification_count|plural('Certificação', 'Certificações') }}</small></div>
+      <div><strong class="profile-metric-number">{{ feedback.resume.experience_count|number }}</strong><small>{% if feedback.resume.experience_count == 1 %}Experiência{% else %}Experiências{% endif %}</small></div>
+      <div><strong class="profile-metric-number">{{ feedback.resume.education_count|number }}</strong><small>{% if feedback.resume.education_count == 1 %}Formação{% else %}Formações{% endif %}</small></div>
+      <div><strong class="profile-metric-number">{{ feedback.resume.skill_count|number }}</strong><small>{% if feedback.resume.skill_count == 1 %}Competência{% else %}Competências{% endif %}</small></div>
+      <div><strong class="profile-metric-number">{{ feedback.resume.certification_count|number }}</strong><small>{% if feedback.resume.certification_count == 1 %}Certificação{% else %}Certificações{% endif %}</small></div>
     </div>
     <div class="profile-feedback-subline">
       <span>{{ feedback.resume.text_characters|int }} caracteres extraídos</span>

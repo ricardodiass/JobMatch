@@ -28,6 +28,6 @@
   <div class="dashboard-live-meta" role="status" aria-live="polite">
     <span class="dashboard-live-dot" aria-hidden="true"></span>
     <span>Indicadores sincronizados com pesquisas e verificações</span>
-    <span class="dashboard-live-time" data-live-updated>Atualizado às {{ live_updated_at.strftime('%H:%M:%S') }}</span>
+    <span class="dashboard-live-time" data-live-updated>Atualizado às {{ live_updated_at|local_datetime }} (Brasília)</span>
   </div>
 </div>
