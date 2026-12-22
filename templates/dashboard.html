@@ -16,8 +16,8 @@
 <section class="dashboard-intro">
   <div class="dashboard-intro-copy">
     <div class="eyebrow"><span class="eyebrow-dot"></span> VISÃO GERAL</div>
-    <h1>Olá! Seu próximo passo começa aqui.</h1>
-    <p>Veja suas compatibilidades, retome pesquisas e acompanhe o que precisa de atenção.</p>
+    <h1>Olá!</h1>
+    <p>Acompanhe suas oportunidades e retome suas pesquisas.</p>
   </div>
   <div class="intro-actions">
     <a class="button-secondary" href="/">Editar perfil <span aria-hidden="true">↗</span></a>
@@ -85,14 +85,10 @@
 {% endif %}
 
 <section class="matches-section" id="matches">
-  <p class="matches-freshness-note">
-    A data de publicação e a última aparição na fonte são informações distintas.
-    Um anúncio sem nova aparição pode continuar válido; o JobMatch não o encerra automaticamente.
-  </p>
   <div class="matches-heading">
     <div>
-      <span class="section-kicker">🎯 MATCHING</span>
-      <h2>Oportunidades compatíveis</h2>
+      <span class="section-kicker">COMPATIBILIDADE</span>
+      <h2>Oportunidades compatíveis <span class="matches-freshness-info" tabindex="0" role="img" aria-label="A data de publicação e a última aparição na fonte são informações diferentes. Um anúncio sem nova aparição pode continuar válido e não é encerrado automaticamente." title="A data de publicação e a última aparição na fonte são informações diferentes. Um anúncio sem nova aparição pode continuar válido e não é encerrado automaticamente."><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 9v4M10 6.2v.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span></h2>
       <p>Compare requisitos, evidências e pontos a desenvolver em uma leitura rápida.</p>
     </div>
     <span class="matches-total">{{ dashboard_total }} <small>{% if dashboard_total == 1 %}resultado{% else %}resultados{% endif %}</small></span>
@@ -571,7 +567,7 @@
             <p>{{ search_run.error_message or 'A execução não retornou oportunidades compatíveis. Você pode consultar o painel geral ou iniciar uma nova busca.' }}</p>
           {% endif %}
         {% else %}
-          <span class="section-kicker">MATCHING · SEU PAINEL</span>
+          <span class="section-kicker">COMPATIBILIDADE</span>
           <h3>Ainda não há oportunidades para comparar.</h3>
           {% if not profile_approved %}
             <p>Aprove seu perfil profissional para que o JobMatch possa comparar os requisitos das vagas com suas experiências e tecnologias.</p>
@@ -621,12 +617,13 @@
   <div class="search-activity-content" id="search-activity-content" data-activity-content hidden>
     <div class="search-activity-tabs" role="tablist" aria-label="Atividade de busca">
       <button class="search-activity-tab is-active" type="button" role="tab" id="activity-tab-recent" aria-controls="activity-panel-recent" aria-selected="true" tabindex="0" data-activity-tab="recent">Recentes</button>
+      <button class="search-activity-tab" type="button" role="tab" id="activity-tab-manual" aria-controls="activity-panel-manual" aria-selected="false" tabindex="-1" data-activity-tab="manual">Busca manual</button>
       <button class="search-activity-tab" type="button" role="tab" id="activity-tab-automation" aria-controls="activity-panel-automation" aria-selected="false" tabindex="-1" data-activity-tab="automation">Automação e histórico</button>
       <button class="search-activity-tab" type="button" role="tab" id="activity-tab-checklist" aria-controls="activity-panel-checklist" aria-selected="false" tabindex="-1" data-activity-tab="checklist">Checklist</button>
     </div>
     <div class="search-activity-panel" id="activity-panel-recent" role="tabpanel" aria-labelledby="activity-tab-recent" data-activity-panel="recent">
   <section class="recent-searches-section" aria-labelledby="recent-searches-title">
-  <article class="journey-card recent-searches-card">
+  <article class="recent-searches-card">
     <header class="recent-searches-header">
       <div>
         <span class="section-kicker">BUSCA UNIFICADA</span>
@@ -672,6 +669,15 @@
     {% endif %}
   </article>
 </section>
+  </div>
+
+  <div class="search-activity-panel activity-manual-panel" id="activity-panel-manual" role="tabpanel" aria-labelledby="activity-tab-manual" data-activity-panel="manual" hidden>
+    <div class="activity-manual-panel-content">
+      <span class="section-kicker">BUSCA MANUAL</span>
+      <h3>Pesquisar em uma fonte de vagas</h3>
+      <p>Defina o termo, a plataforma e os filtros para executar uma nova consulta sem alterar suas buscas anteriores.</p>
+      <button class="button-primary" type="button" data-manual-search-open>Abrir busca manual <span aria-hidden="true">↗</span></button>
+    </div>
   </div>
 
   <div class="search-activity-panel" id="activity-panel-checklist" role="tabpanel" aria-labelledby="activity-tab-checklist" data-activity-panel="checklist" hidden>

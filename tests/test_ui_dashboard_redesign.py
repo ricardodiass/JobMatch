@@ -25,10 +25,13 @@ def test_dashboard_activity_tabs_keep_existing_panels_in_the_document() -> None:
     script = read_project_file("static/js/app.js")
     css = read_project_file("static/css/redesign.css")
 
-    for tab in ("recent", "automation", "checklist"):
+    for tab in ("recent", "manual", "automation", "checklist"):
         assert f'data-activity-tab="{tab}"' in dashboard
         assert f'data-activity-panel="{tab}"' in dashboard
-    assert 'data-activity-tab="manual"' not in dashboard
+    assert 'data-activity-tab="manual"' in dashboard
+    assert 'id="activity-panel-manual"' in dashboard
+    assert 'data-activity-panel="manual"' in dashboard
+    assert 'data-manual-search-open' in dashboard
     assert 'id="search-activity-content" data-activity-content hidden' in dashboard
     assert 'data-activity-toggle aria-expanded="false"' in dashboard
     assert 'aria-label="Atividade de busca"' in dashboard
@@ -98,3 +101,31 @@ def test_display_formatters_are_applied_to_vacancy_text_and_match_evidence() -> 
     assert 'class="match-evidence-badge"' in dashboard
     assert 'clip-path: inset(50%)' in css
     assert '@media print' in css
+
+
+def test_overview_featured_matches_are_flat_and_use_a_tooltip_for_freshness_note() -> None:
+    dashboard = read_project_file("templates/dashboard.html")
+    css = read_project_file("static/css/redesign.css")
+
+    assert "🎯 MATCHING" not in dashboard
+    assert "class=\"matches-freshness-note\"" not in dashboard
+    assert 'class="matches-freshness-info"' in dashboard
+    assert "A data de publicação e a última aparição na fonte são informações diferentes." in dashboard
+    assert 'class="featured-matches"' in dashboard
+    assert "grid-template-columns: repeat(3, minmax(0, 1fr))" in css
+    assert "scroll-snap-type: x mandatory" in css
+    assert ".featured-matches {\n  padding: 0;" in css
+
+
+def test_overview_activity_recent_card_is_flat_and_manual_search_has_a_tab_panel() -> None:
+    dashboard = read_project_file("templates/dashboard.html")
+    css = read_project_file("static/css/redesign.css")
+    script = read_project_file("static/js/app.js")
+
+    assert 'id="activity-tab-manual"' in dashboard
+    assert 'id="activity-panel-manual"' in dashboard
+    assert 'data-activity-panel="manual"' in dashboard
+    assert 'data-manual-search-open' in dashboard
+    assert "dialog.showModal()" in script
+    assert ".search-activity-section .recent-searches-card" in css
+    assert "background: transparent;" in css
