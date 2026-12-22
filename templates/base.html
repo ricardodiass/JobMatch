@@ -19,50 +19,65 @@
       document.documentElement.dataset.theme = theme;
       const themeColor = theme === "light" ? "#f1f3f8" : "#0d1422";
       document.querySelector('meta[name="theme-color"]')?.setAttribute("content", themeColor);
+      try {
+        const collapsed = localStorage.getItem("jobmatch.sidebar") === "collapsed";
+        const mobile = window.matchMedia("(max-width: 820px)").matches;
+        document.documentElement.dataset.sidebar = collapsed && !mobile ? "collapsed" : "expanded";
+      } catch {
+        document.documentElement.dataset.sidebar = "expanded";
+      }
     })();
   </script>
-  <link rel="stylesheet" href="{{ url_for('static', path='/css/styles.css') }}?v=global-search-layout-1">
-  <link rel="stylesheet" href="{{ url_for('static', path='/css/design-system.css') }}?v=foundation-1">
-  <script src="{{ url_for('static', path='/js/app.js') }}?v=global-search-layout-1" defer></script>
+  <link rel="preload" href="{{ url_for('static', path='/fonts/inter-latin-400.woff2') }}?v=inter-20261222" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/styles.css') }}?v=round2-sync-1">
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/design-system.css') }}?v=inter-selfhost-1">
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/redesign.css') }}?v=avatar-polish-1">
+  <script src="{{ url_for('static', path='/js/app.js') }}?v=filter-init-3" defer></script>
   <script src="{{ url_for('static', path='/js/design-system.js') }}?v=foundation-1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
   {% set current_path = request.url.path %}
   <div class="app-shell">
+    {% set workspace_handle = (profile.github_url.rstrip('/').rsplit('/', 1)[-1] if profile is defined and profile and profile.github_url and profile.github_url.rstrip('/').rsplit('/', 1)[-1] != 'pending' else '') or 'JobMatch' %}
     <aside class="sidebar" id="app-sidebar" aria-label="Navegação do JobMatch">
-      <a class="brand" href="/" aria-label="JobMatch — início">
-        <span class="brand-mark" aria-hidden="true"><span>J</span><i>↗</i></span>
-        <span class="brand-word">jobmatch<span>.</span></span>
-      </a>
+      <div class="sidebar-brand-row">
+        <a class="brand" href="/" aria-label="JobMatch — início">
+          <span class="brand-mark" aria-hidden="true"><img src="{{ url_for('static', path='/favicon.svg') }}?v=violet-20261216" alt="" width="34" height="34"></span>
+          <span class="brand-word">jobmatch<span>.</span></span>
+        </a>
+        <button class="sidebar-collapse-toggle" type="button" data-sidebar-collapse-toggle aria-controls="app-sidebar" aria-pressed="false" aria-label="Recolher menu" title="Recolher menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7" /></svg>
+        </button>
+      </div>
 
-      <div class="sidebar-workspace">
-        <span class="workspace-avatar" aria-hidden="true">JM</span>
-        <span class="workspace-copy"><strong>Workspace pessoal</strong><small>Área de trabalho do JobMatch</small></span>
+      <div class="sidebar-workspace" aria-label="Workspace pessoal: {{ workspace_handle }} · Perfil do GitHub conectado" data-tooltip="{{ workspace_handle }} · Perfil do GitHub conectado" title="{{ workspace_handle }} · Perfil do GitHub conectado">
+        <span class="workspace-avatar" aria-hidden="true">{{ workspace_handle[:2]|upper }}</span>
+        <span class="workspace-copy"><strong>{{ workspace_handle }}</strong><small>Perfil do GitHub conectado</small></span>
       </div>
 
       <nav class="main-nav" id="main-nav" aria-label="Navegação principal">
-        <span class="nav-section-label">WORKSPACE</span>
-        <a class="nav-link {% if current_path == '/dashboard' %}is-active{% endif %}" href="/dashboard" {% if current_path == '/dashboard' %}aria-current="page"{% endif %}>
+        <span class="nav-section-label">Workspace</span>
+        <a class="nav-link {% if current_path == '/dashboard' %}is-active{% endif %}" href="/dashboard" aria-label="Visão geral" data-tooltip="Visão geral" {% if current_path == '/dashboard' %}aria-current="page"{% endif %}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="3.5" width="7" height="4" rx="1.4"/><rect x="13.5" y="10.5" width="7" height="10" rx="1.4"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.4"/></svg>
           <span>Visão geral</span>
         </a>
-        <a class="nav-link {% if current_path == '/' or current_path.startswith('/profile') %}is-active{% endif %}" href="/" {% if current_path == '/' or current_path.startswith('/profile') %}aria-current="page"{% endif %}>
+        <a class="nav-link {% if current_path == '/' or current_path.startswith('/profile') %}is-active{% endif %}" href="/" aria-label="Meu perfil" data-tooltip="Meu perfil" {% if current_path == '/' or current_path.startswith('/profile') %}aria-current="page"{% endif %}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0M19 5v5M16.5 7.5h5"/></svg>
           <span>Meu perfil</span>
           {% if profile is defined and profile and profile.review_status == 'approved' %}<span class="nav-indicator nav-indicator-success" aria-label="Perfil aprovado"></span>{% endif %}
         </a>
-        <a class="nav-link {% if current_path == '/sources' %}is-active{% endif %}" href="/sources" {% if current_path == '/sources' %}aria-current="page"{% endif %}>
+        <a class="nav-link {% if current_path == '/sources' %}is-active{% endif %}" href="/sources" {% if current_path == '/sources' %}aria-current="page"{% endif %} aria-label="Fontes de vagas" data-tooltip="Fontes de vagas">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 20.5 8v8L12 20.5 3.5 16V8L12 3.5Z"/><path d="m3.8 8.2 8.2 4.4 8.2-4.4M12 12.7v7.5M8 5.7l8.2 4.5"/></svg>
           <span>Fontes de vagas</span>
         </a>
 
-        <span class="nav-section-label nav-section-spaced">SUA JORNADA</span>
-        <a class="nav-link nav-link-muted" href="/dashboard#matches">
+        <span class="nav-section-label nav-section-spaced">Sua jornada</span>
+        <a class="nav-link nav-link-muted" href="/dashboard#matches" aria-label="Compatibilidades" data-tooltip="Compatibilidades">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14.6 9l5.9.8-4.3 4.2 1 5.9L12 17.1l-5.2 2.8 1-5.9-4.3-4.2L9.4 9 12 3.5Z"/></svg>
           <span>Compatibilidades</span>
         </a>
-        <a class="nav-link {% if current_path.startswith('/applications') %}is-active{% endif %}" href="/applications" {% if current_path.startswith('/applications') %}aria-current="page"{% endif %}>
+        <a class="nav-link {% if current_path.startswith('/applications') %}is-active{% endif %}" href="/applications" aria-label="Minhas candidaturas" data-tooltip="Minhas candidaturas" {% if current_path.startswith('/applications') %}aria-current="page"{% endif %}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h10a2 2 0 0 1 2 2v13H5v-13a2 2 0 0 1 2-2Z"/><path d="M9 4.5v-1h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/></svg>
           <span>Minhas candidaturas</span>
         </a>
@@ -86,28 +101,22 @@
       <header class="topbar">
         <button class="menu-toggle" type="button" data-menu-toggle aria-controls="app-sidebar" aria-expanded="false" aria-label="Abrir menu"><span aria-hidden="true">☰</span></button>
         <div class="topbar-context">
-          <span class="topbar-eyebrow">JOBMATCH <span>/</span>
-            {% if current_path == '/dashboard' %}WORKSPACE{% elif current_path == '/sources' %}INTEGRAÇÕES{% elif current_path.startswith('/applications') %}SUA JORNADA{% elif current_path.startswith('/profile') %}PERFIL{% else %}INÍCIO{% endif %}
-          </span>
-          <strong>
-            {% if current_path == '/dashboard' %}Visão geral{% elif current_path == '/sources' %}Fontes de oportunidades{% elif current_path == '/profile/review' %}Revisão do perfil{% elif current_path.startswith('/applications') %}Minhas candidaturas{% elif current_path == '/' %}Meu perfil{% else %}JobMatch{% endif %}
-          </strong>
+          <nav class="topbar-breadcrumb" aria-label="Navegação estrutural">
+            <a href="/dashboard">JobMatch</a>
+            <span aria-hidden="true">/</span>
+            <span>{% if current_path == '/dashboard' %}Workspace{% elif current_path == '/sources' %}Integrações{% elif current_path.startswith('/applications') %}Sua jornada{% elif current_path.startswith('/profile') %}Perfil{% else %}Início{% endif %}</span>
+          </nav>
+          <strong>{% if current_path == '/dashboard' %}Visão geral{% elif current_path == '/sources' %}Fontes de vagas{% elif current_path == '/profile/review' %}Revisão do perfil{% elif current_path.startswith('/applications') %}Minhas candidaturas{% elif current_path == '/' or current_path.startswith('/profile') %}Meu perfil{% else %}JobMatch{% endif %}</strong>
         </div>
 
-        {% if current_path == '/dashboard' %}
-        <form class="topbar-search" role="search" aria-label="Buscar oportunidades" action="/dashboard#matches" method="get" data-global-search-form>
+        <button class="command-trigger" type="button" id="match-search" data-command-open data-match-search aria-haspopup="dialog" aria-controls="command-palette" aria-label="Buscar vagas ou navegar. Atalho Control ou Command K.">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
-          <input id="match-search" type="search" name="q" minlength="2" maxlength="120" placeholder="Buscar cargo, empresa ou tecnologia..." autocomplete="off" value="{{ dashboard_search_query|default('') }}" data-match-search aria-label="Buscar em todas as oportunidades">
-          <input type="hidden" name="sort" value="{{ dashboard_sort|default('score') }}">
-          <kbd><span>⌘</span> K</kbd>
-          <button class="topbar-search-submit" type="submit" aria-label="Pesquisar oportunidades" title="Pesquisar oportunidades">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
-          </button>
-        </form>
-        {% endif %}
+          <span>Buscar vagas ou navegar...</span>
+          <kbd>Ctrl / ⌘ K</kbd>
+        </button>
 
         <div class="topbar-actions">
-          {% if current_path == '/dashboard' and profile is defined and profile %}
+          {% if profile is defined and profile %}
             {% if profile.review_status == 'approved' %}
               <span class="profile-state profile-state-approved"><span aria-hidden="true">✓</span> Perfil aprovado</span>
             {% else %}
@@ -167,6 +176,36 @@
         <button class="button-secondary" type="button" data-confirm-cancel>Voltar</button>
         <button class="button-primary" type="button" data-confirm-accept>Confirmar</button>
       </div>
+    </section>
+  </div>
+  <div class="command-palette-overlay" data-command-palette hidden>
+    <section class="command-palette" id="command-palette" role="dialog" aria-modal="true" aria-label="Buscar vagas ou navegar" aria-describedby="command-palette-help" tabindex="-1">
+      <header class="command-palette-header">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+        <input type="search" data-command-input id="command-palette-search" role="searchbox" aria-label="Buscar vagas ou navegar" aria-describedby="command-palette-help" placeholder="Buscar vagas ou navegar..." autocomplete="off">
+        <kbd>ESC</kbd>
+        <button class="command-palette-close" type="button" data-command-close aria-label="Fechar busca">×</button>
+      </header>
+      <p class="command-palette-help" id="command-palette-help">Ações rápidas e navegação</p>
+      <div class="command-palette-options" id="command-palette-options" role="group" aria-label="Ações disponíveis">
+        <a class="command-option" href="/dashboard" data-command-item data-command-keywords="painel workspace inicio visão geral">
+          <span class="command-option-icon" aria-hidden="true">⌂</span><span><strong>Visão geral</strong><small>Abrir o painel de oportunidades</small></span><kbd>↵</kbd>
+        </a>
+        <a class="command-option" href="/" data-command-item data-command-keywords="perfil currículo github">
+          <span class="command-option-icon" aria-hidden="true">◎</span><span><strong>Meu perfil</strong><small>Preferências e evidências profissionais</small></span><kbd>↵</kbd>
+        </a>
+        <a class="command-option" href="/sources" data-command-item data-command-keywords="fontes integrações plataformas">
+          <span class="command-option-icon" aria-hidden="true">◇</span><span><strong>Fontes de vagas</strong><small>Integrações e conformidade</small></span><kbd>↵</kbd>
+        </a>
+        <a class="command-option" href="/applications" data-command-item data-command-keywords="candidaturas pipeline jornada">
+          <span class="command-option-icon" aria-hidden="true">▤</span><span><strong>Minhas candidaturas</strong><small>Acompanhar processos seletivos</small></span><kbd>↵</kbd>
+        </a>
+        <button class="command-option command-option-search" type="button" data-command-search-action hidden>
+          <span class="command-option-icon" aria-hidden="true">⌕</span><span><strong>Filtrar vagas por este termo</strong><small data-command-search-label></small></span><kbd>↵</kbd>
+        </button>
+        <p class="command-palette-empty" data-command-empty hidden>Nenhum comando encontrado. Use a ação de filtro para procurar o termo nas vagas desta página.</p>
+      </div>
+      <footer class="command-palette-footer"><span>↑ ↓ para navegar</span><span>Enter para abrir</span><span>Esc para fechar</span></footer>
     </section>
   </div>
   <div class="toast-region" data-toast-region role="status" aria-live="polite" aria-atomic="true"></div>

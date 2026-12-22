@@ -4,7 +4,7 @@
 <section class="dashboard-intro">
   <div class="dashboard-intro-copy">
     <div class="eyebrow"><span class="eyebrow-dot"></span> SUA JORNADA PROFISSIONAL</div>
-    <h1>Acompanhe cada<br><em>oportunidade.</em></h1>
+    <h1>Acompanhe cada <em>oportunidade.</em></h1>
     <p>Guarde vagas, registre candidaturas e mantenha o histórico dos processos seletivos em um só lugar.</p>
   </div>
   <div class="intro-actions">
@@ -80,7 +80,7 @@
     <div class="sources-summary-heading application-board-heading">
       <div>
         <span class="section-kicker">ACOMPANHAMENTO</span>
-        <h2 id="application-board-title">{{ application_rows|length }} oportunidade(s) acompanhada(s)</h2>
+        <h2 id="application-board-title">{{ application_rows|length|plural('oportunidade acompanhada', 'oportunidades acompanhadas') }}</h2>
         <p id="application-board-help">Arraste o controle de cada cartão para outra etapa. No teclado, foque esse controle e use as setas esquerda e direita. Também é possível mudar a etapa em “Editar detalhes”.</p>
       </div>
       <span class="application-board-mode">Quadro de candidaturas</span>
@@ -91,7 +91,7 @@
         <section class="application-column" data-application-column="{{ status }}" aria-label="{{ label }}">
           <header class="application-column-header">
             <h3>{{ label }}</h3>
-            <span class="application-column-count" aria-label="{{ application_counts.get(status, 0) }} candidatura(s)">{{ application_counts.get(status, 0) }}</span>
+            <span class="application-column-count" aria-label="{{ application_counts.get(status, 0)|plural('candidatura', 'candidaturas') }}">{{ application_counts.get(status, 0)|number }}</span>
           </header>
           <div class="application-dropzone" data-application-dropzone="{{ status }}" aria-label="Candidaturas na etapa {{ label }}">
             {% for item in application_rows if item.application.status == status %}
@@ -101,14 +101,14 @@
                     <span class="application-status-pill application-status-{{ status }}">{{ label }}</span>
                     <span class="application-priority-pill application-priority-{{ item.application.priority }}">Prioridade {{ application_priorities[item.application.priority]|lower }}</span>
                   </div>
-                  <button class="application-drag-handle" type="button" draggable="true" data-application-drag-handle aria-describedby="application-board-help" aria-label="Mover {{ item.posting.title }} para outra etapa" title="Arraste para mover a candidatura">
+                  <button class="application-drag-handle" type="button" draggable="true" data-application-drag-handle aria-describedby="application-board-help" aria-label="Mover {{ item.posting.title|html_text }} para outra etapa" title="Arraste para mover a candidatura">
                     <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="7" cy="5" r="1"/><circle cx="13" cy="5" r="1"/><circle cx="7" cy="10" r="1"/><circle cx="13" cy="10" r="1"/><circle cx="7" cy="15" r="1"/><circle cx="13" cy="15" r="1"/></svg>
                   </button>
                 </div>
 
                 <div class="application-title">
-                  <h3>{{ item.posting.title }}</h3>
-                  <p>{{ item.posting.company_name }}{% if item.posting.location_label %} · {{ item.posting.location_label }}{% endif %}</p>
+                  <h3>{{ item.posting.title|html_text }}</h3>
+                  <p>{{ item.posting.company_name|html_text }}{% if item.posting.location_label or item.posting.work_mode %} · {{ item.posting.location_label|location_label(item.posting.locations, item.posting.work_mode) }}{% endif %}</p>
                   <small>{{ item.source.name }} · Atualizado em {{ item.application.updated_at.strftime('%d/%m/%Y às %H:%M') if item.application.updated_at else 'data indisponível' }}</small>
                 </div>
 

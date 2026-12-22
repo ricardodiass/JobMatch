@@ -396,12 +396,14 @@ def test_scheduled_cycle_excludes_manual_only_sources(
         sleeper=lambda _delay: None,
     )
 
-    assert result == "completed"
+    assert result == "partial"
     assert calls == [("Jobicy", "python", 2), ("Jobicy", "devops", 2)]
     with automation_session_factory() as session:
         automation = session.get(AutomationSettings, 1)
         assert automation is not None
         assert "2/2 consultas concluídas em 1 fonte(s)" in automation.last_run_summary
+        assert "Fontes habilitadas não consultadas" in automation.last_run_summary
+        assert "Remote OK" in automation.last_run_summary
 
 
 

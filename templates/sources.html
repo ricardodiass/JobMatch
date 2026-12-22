@@ -1,11 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Fontes de oportunidades · JobMatch{% endblock %}
 {% block content %}
-{% set summary = namespace(enabled=0, pending=0, blocked=0) %}
+{% set summary = namespace(enabled=0, pending=0, blocked=0, risk_low=0, risk_moderate=0, risk_high=0) %}
 {% for source in sources %}
   {% if source.enabled and source.compliance_status == 'approved' %}{% set summary.enabled = summary.enabled + 1 %}
   {% elif source.compliance_status == 'blocked_by_robots' %}{% set summary.blocked = summary.blocked + 1 %}
   {% else %}{% set summary.pending = summary.pending + 1 %}{% endif %}
+  {% if source.risk_level == 'low' %}{% set summary.risk_low = summary.risk_low + 1 %}
+  {% elif source.risk_level == 'high' %}{% set summary.risk_high = summary.risk_high + 1 %}
+  {% else %}{% set summary.risk_moderate = summary.risk_moderate + 1 %}{% endif %}
 {% endfor %}
 {% set notes_by_name = {
   'CIEE': [
@@ -45,18 +48,17 @@
 } %}
 <section class="hero hero-sources">
   <div class="hero-copy-block">
-    <div class="eyebrow"><span class="eyebrow-line"></span> REDE DE INTEGRAÇÕES <span class="eyebrow-index">/ 03</span></div>
-    <h1>Boas oportunidades começam com <em>boas fontes.</em></h1>
-    <p class="hero-copy">Cada integração passa por revisão técnica e de uso antes de qualquer consulta. Transparência também faz parte do match.</p>
+    <div class="eyebrow"><span class="eyebrow-line"></span> REDE DE INTEGRAÇÕES</div>
+    <h1>Fontes de vagas</h1>
+    <p class="hero-copy">Consulte as integrações disponíveis, seus estados e condições de uso.</p>
   </div>
-  <div class="source-count-art" aria-hidden="true"><span>{{ sources|length }}</span><small>FONTES<br>NO CATÁLOGO</small></div>
 </section>
 
 {% if message %}<div class="notice success" role="status">{{ message }}</div>{% endif %}
 {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
 
 <details class="notice info source-warning">
-  <summary><strong>Sobre a revisão de conformidade</strong><span class="notice-toggle">Ver detalhes</span></summary>
+  <summary><span class="source-warning-lead"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2"/><path d="M10 9v4M10 6.2v.1"/></svg><strong>Antes de habilitar, confira documentação, termos e limites.</strong></span><span class="notice-toggle">Ver detalhes</span></summary>
   <p><strong>O robots.txt é apenas uma verificação técnica.</strong> Antes de habilitar, confira também a documentação, os Termos de Uso, a atribuição, os limites e as condições comerciais. Em caso de dúvida, mantenha a fonte desativada.</p>
 </details>
 
@@ -77,16 +79,18 @@
 
 <section class="sources-directory">
   <div class="directory-heading">
-    <div class="section-index">01 <span>—</span> DIRETÓRIO</div>
-    <div><h2>Fontes candidatas</h2><p>Filtre por situação ou risco e abra uma fonte para consultar os detalhes.</p></div>
+    <div><span class="section-kicker">CATÁLOGO DE INTEGRAÇÕES</span><h2>Fontes candidatas</h2><p>Filtre por situação ou risco e abra uma fonte para consultar os detalhes.</p></div>
     <span class="directory-total">{{ sources|length }} <small>CATÁLOGO</small></span>
   </div>
 
+  {% if sources and summary.risk_moderate == sources|length %}
+    <p class="source-risk-summary" role="note">Risco moderado em todas as fontes do catálogo.</p>
+  {% endif %}
   <div class="source-filters" aria-label="Refinar fontes">
     <label for="source-risk-filter">Nível de risco
       <select id="source-risk-filter" data-source-risk-filter><option value="all">Todos os níveis</option><option value="low">Baixo</option><option value="medium">Moderado</option><option value="high">Alto</option></select>
     </label>
-    <span class="filter-result" data-source-count role="status" aria-live="polite">{{ sources|length }} fontes exibidas</span>
+    <span class="filter-result" data-source-count role="status" aria-live="polite">{{ sources|length|plural('fonte exibida', 'fontes exibidas') }}</span>
   </div>
 
   {% if sources %}
@@ -96,19 +100,31 @@
         <details class="source-card" data-source-card data-source-status="{{ card_status }}" data-source-risk="{{ source.risk_level }}">
           {% set stats = source_stats.get(source.id, {}) %}
           <summary class="source-summary">
-            <span class="source-ordinal">{{ "%02d"|format(loop.index) }}</span>
-            <span class="source-identity"><strong>{{ source.name }}</strong><small>{% if source.name == 'CIEE' %}VITRINE PÚBLICA · API INSTITUCIONAL NÃO CONFIGURADA{% else %}{{ source.access_method|upper }} · {% if source.risk_level == 'low' %}RISCO BAIXO{% elif source.risk_level == 'high' %}RISCO ALTO{% else %}RISCO MODERADO{% endif %}{% endif %}</small></span>
-            <span class="source-summary-metrics" aria-label="{{ stats.get('posting_count', 0) }} vagas no catálogo. {% if stats.get('last_collection_at') %}Última coleta em {{ stats.get('last_collection_at').strftime('%d/%m/%Y às %H:%M') }} UTC.{% else %}Nenhuma coleta registrada.{% endif %}">
-              <span><strong>{{ stats.get('posting_count', 0) }}</strong><small>vagas no catálogo</small></span>
-              <span><small>Última coleta</small><strong>{% if stats.get('last_collection_at') %}{{ stats.get('last_collection_at').strftime('%d/%m/%Y') }}{% else %}Sem registro{% endif %}</strong></span>
+            <span class="source-avatar" data-source-name="{{ source.name|html_text }}" aria-hidden="true">{% set source_words = source.name.split() %}{% if source_words|length > 1 %}{{ (source_words[0][:1] ~ source_words[1][:1])|upper }}{% else %}{{ source.name[:2]|upper }}{% endif %}</span>
+            <span class="source-identity">
+              <strong>{{ source.name|html_text }}</strong>
+              <span class="source-kind-chip">{% if source.name == 'CIEE' and not source.robots_target_url %}Portal externo{% elif source.access_method in ['rss', 'xml'] %}{{ source.access_method|upper }}{% else %}{{ source.access_method|upper }}{% endif %}</span>
+              {% if source.name == 'CIEE' and not source.robots_target_url %}<small>Vitrine pública · integração institucional não configurada</small>{% endif %}
             </span>
-            {% if source.name == 'CIEE' and not source.robots_target_url %}<span class="source-state source-state-pending"><span aria-hidden="true">↗</span> VITRINE EXTERNA</span>
-            {% elif source.enabled and source.compliance_status == 'approved' %}<span class="source-state source-state-ok"><span aria-hidden="true">✓</span> HABILITADA</span>
-            {% elif source.compliance_status == 'blocked_by_robots' %}<span class="source-state source-state-stop"><span aria-hidden="true">⊘</span> BLOQUEADA</span>
-            {% elif source.compliance_status == 'robots_check_error' %}<span class="source-state source-state-stop"><span aria-hidden="true">!</span> FALHA NA VERIFICAÇÃO</span>
-            {% else %}<span class="source-state source-state-pending"><span aria-hidden="true">◷</span> PENDENTE</span>{% endif %}
-            <span class="source-risk risk-{{ source.risk_level }}">{% if source.risk_level == 'low' %}Risco baixo{% elif source.risk_level == 'high' %}Risco alto{% else %}Risco moderado{% endif %}</span>
-            <span class="source-expand" aria-hidden="true">+</span>
+            <span class="source-summary-metrics" aria-label="{{ stats.get('posting_count', 0)|number }} vagas no catálogo. {% if stats.get('last_collection_at') %}Última coleta em {{ stats.get('last_collection_at')|local_datetime }} (Brasília).{% else %}Nenhuma coleta registrada.{% endif %}">
+              <span><strong>{{ stats.get('posting_count', 0)|number }}</strong><small>vagas no catálogo</small></span>
+              <span><small>Última coleta</small>
+                {% if stats.get('last_collection_at') %}
+                  <strong class="source-collection-time" data-source-collected-at="{{ stats.get('last_collection_at').isoformat() }}" title="Última coleta em {{ stats.get('last_collection_at')|local_datetime }} (Brasília)">{{ stats.get('last_collection_at')|relative_date }}</strong>
+                {% else %}
+                  <strong>Sem registro</strong>
+                {% endif %}
+              </span>
+            </span>
+            {% if source.name == 'CIEE' and not source.robots_target_url %}<span class="source-state source-state-pending"><span aria-hidden="true">↗</span> Vitrine externa</span>
+            {% elif source.enabled and source.compliance_status == 'approved' %}<span class="source-state source-state-ok"><span aria-hidden="true">✓</span> Habilitada</span>
+            {% elif source.compliance_status == 'blocked_by_robots' %}<span class="source-state source-state-stop"><span aria-hidden="true">⊘</span> Bloqueada</span>
+            {% elif source.compliance_status == 'robots_check_error' %}<span class="source-state source-state-stop"><span aria-hidden="true">!</span> Falha na verificação</span>
+            {% else %}<span class="source-state source-state-pending"><span aria-hidden="true">◷</span> Pendente</span>{% endif %}
+            {% if source.risk_level != 'medium' %}
+              <span class="source-risk risk-{{ source.risk_level }}">{% if source.risk_level == 'low' %}Risco baixo{% else %}Risco alto{% endif %}</span>
+            {% endif %}
+            <span class="source-expand" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m5 7.5 5 5 5-5"/></svg></span>
           </summary>
           <div class="source-card-body">
             {% if source.name == 'CIEE' and not source.robots_target_url %}
@@ -134,7 +150,7 @@
                 {% elif source.robots_check_status == 'blocked' %}<strong class="detail-negative">⊘ Bloqueado</strong>
                 {% elif source.robots_check_status == 'error' %}<strong class="detail-negative">! Não foi possível verificar</strong>
                 {% else %}<strong class="detail-pending">◷ Ainda não verificado</strong>{% endif %}
-                {% if source.robots_checked_at %}<small>Última consulta: {{ source.robots_checked_at.strftime('%d/%m/%Y às %H:%M') }} UTC</small>{% endif %}
+                {% if source.robots_checked_at %}<small>Última consulta: {{ source.robots_checked_at|local_datetime }} (Brasília)</small>{% endif %}
               </div>
             </div>
 
@@ -151,7 +167,7 @@
                   {% elif source.status_robots_check_status == 'blocked' %}<strong class="detail-negative">⊘ Bloqueado</strong>
                   {% elif source.status_robots_check_status == 'error' %}<strong class="detail-negative">! Não foi possível verificar</strong>
                   {% else %}<strong class="detail-pending">◷ Ainda não verificado</strong>{% endif %}
-                  {% if source.status_robots_checked_at %}<small>Última consulta: {{ source.status_robots_checked_at.strftime('%d/%m/%Y às %H:%M') }} UTC</small>{% endif %}
+                  {% if source.status_robots_checked_at %}<small>Última consulta: {{ source.status_robots_checked_at|local_datetime }} (Brasília)</small>{% endif %}
                   {% if source.status_robots_check_details %}<small>{{ source.status_robots_check_details }}</small>{% endif %}
                 </div>
               </div>

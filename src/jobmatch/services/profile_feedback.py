@@ -53,7 +53,9 @@ def build_profile_feedback(profile: dict[str, Any]) -> dict[str, Any]:
     resume_feedback: list[str] = []
     if experience:
         resume_feedback.append(
-            f"Foram identificados {len(experience)} registro(s) na seção de experiência."
+            f"{'Foi identificado' if len(experience) == 1 else 'Foram identificados'} "
+            f"{len(experience)} {'registro' if len(experience) == 1 else 'registros'} "
+            "na seção de experiência."
         )
     else:
         resume_feedback.append(
@@ -62,7 +64,9 @@ def build_profile_feedback(profile: dict[str, Any]) -> dict[str, Any]:
         )
     if education:
         resume_feedback.append(
-            f"Foram identificados {len(education)} registro(s) de formação."
+            f"{'Foi identificado' if len(education) == 1 else 'Foram identificados'} "
+            f"{len(education)} {'registro' if len(education) == 1 else 'registros'} "
+            "de formação."
         )
     else:
         resume_feedback.append(
@@ -70,8 +74,11 @@ def build_profile_feedback(profile: dict[str, Any]) -> dict[str, Any]:
         )
     if resume_skill_names:
         resume_feedback.append(
-            f"Foram reconhecidas {len(resume_skill_names)} competência(s) "
-            "mencionada(s) no currículo."
+            f"{'Foi reconhecida' if len(resume_skill_names) == 1 else 'Foram reconhecidas'} "
+            f"{len(resume_skill_names)} "
+            f"{'competência mencionada' if len(resume_skill_names) == 1
+                else 'competências mencionadas'} "
+            "no currículo."
         )
     else:
         resume_feedback.append(
@@ -80,7 +87,10 @@ def build_profile_feedback(profile: dict[str, Any]) -> dict[str, Any]:
         )
     if certifications:
         resume_feedback.append(
-            f"Foram encontradas {len(certifications)} certificação(ões) ou curso(s)."
+            f"{'Foi encontrado' if len(certifications) == 1 else 'Foram encontrados'} "
+            f"{len(certifications)} "
+            f"{'registro de certificação ou curso' if len(certifications) == 1
+                else 'registros de certificações ou cursos'}."
         )
     else:
         resume_feedback.append(
@@ -136,7 +146,9 @@ def build_profile_feedback(profile: dict[str, Any]) -> dict[str, Any]:
     github_feedback: list[str] = []
     if imported_repositories:
         github_feedback.append(
-            f"{imported_repositories} repositório(s) público(s) foram analisados."
+            f"{imported_repositories} "
+            f"{'repositório público foi analisado' if imported_repositories == 1
+                else 'repositórios públicos foram analisados'}."
         )
     elif public_repositories:
         github_feedback.append(
@@ -161,7 +173,9 @@ def build_profile_feedback(profile: dict[str, Any]) -> dict[str, Any]:
         )
     if github_evidence_skills:
         github_feedback.append(
-            f"Foram identificadas {len(github_evidence_skills)} competência(s) "
+            f"{'Foi identificada' if len(github_evidence_skills) == 1 else 'Foram identificadas'} "
+            f"{len(github_evidence_skills)} "
+            f"{'competência' if len(github_evidence_skills) == 1 else 'competências'} "
             "com evidência em projetos públicos."
         )
     else:

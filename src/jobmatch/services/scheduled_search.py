@@ -127,6 +127,7 @@ def run_scheduled_search_cycle(
         ]
         eligible_sources: list[JobSource] = []
         blocked_sources: list[str] = []
+        skipped_enabled_sources: list[str] = []
         for source in sources:
             try:
                 ensure_source_collection_allowed(
@@ -136,6 +137,8 @@ def run_scheduled_search_cycle(
                 )
             except CollectionBlockedError as exc:
                 blocked_sources.append(str(exc)[:180])
+                if source.enabled and source.compliance_status == "approved":
+                    skipped_enabled_sources.append(source.name)
                 continue
             eligible_sources.append(source)
 
@@ -263,7 +266,7 @@ def run_scheduled_search_cycle(
             session.rollback()
             return "settings_missing"
 
-        if failed_runs == 0 and partial_runs == 0:
+        if failed_runs == 0 and partial_runs == 0 and not skipped_enabled_sources:
             automation.last_run_status = "completed"
         elif successful_runs:
             automation.last_run_status = "partial"
@@ -276,6 +279,13 @@ def run_scheduled_search_cycle(
             f"{received} anúncios recebidos; {created} novos; {updated} atualizados; "
             f"{partial_runs} coleta(s) parcial(is); {failed_runs} falha(s)."
         )
+        if skipped_enabled_sources:
+            summary += (
+                " Fontes habilitadas não consultadas por restrições de coleta: "
+                + ", ".join(skipped_enabled_sources)
+                + ". "
+                + " | ".join(blocked_sources)
+            )
         if failures:
             summary = f"{summary} " + " | ".join(failures)
         automation.last_run_summary = summary[:2000]

@@ -177,7 +177,7 @@ Python, Docker, Kubernetes, Grafana, Zabbix
         assert "Feedback do currículo" in analysis.text
         assert "Feedback do GitHub" in analysis.text
         assert "2" in analysis.text
-        assert "Experiências" in analysis.text
+        assert "Experiência" in analysis.text or "Experiências" in analysis.text
         assert "Python" in analysis.text
         assert "Aguardando sua revisão" in analysis.text
         assert "Revisar dados e aprovar" in analysis.text

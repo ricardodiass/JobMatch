@@ -3,6 +3,80 @@
    Tokens, typography and reusable primitives. Loaded after styles.css.
    ========================================================================== */
 
+/* Inter · self-hosted WOFF2 subsets (SIL Open Font License 1.1). */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/static/fonts/inter-latin-400.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/static/fonts/inter-latin-500.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/static/fonts/inter-latin-600.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/static/fonts/inter-latin-700.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/static/fonts/inter-latin-ext-400.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/static/fonts/inter-latin-ext-500.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/static/fonts/inter-latin-ext-600.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/static/fonts/inter-latin-ext-700.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+
 :root {
   color-scheme: dark;
 
@@ -46,26 +120,27 @@
   --info-border: #35587d;
 
   /* Surfaces · three opaque levels */
-  --surface-canvas: var(--neutral-1000);
-  --surface-1: var(--neutral-900);
-  --surface-2: var(--neutral-800);
-  --surface-hover: #354159;
+  --surface-canvas: #0d1422;
+  --surface-1: #1a2334;
+  --surface-2: #253149;
+  --surface-hover: #2d3b54;
   --surface-inset: #111b2a;
   --surface-inverse: var(--neutral-0);
   --text-primary: var(--neutral-0);
   --text-secondary: var(--neutral-300);
   --text-tertiary: var(--neutral-400);
   --text-disabled: var(--neutral-500);
-  --border-subtle: var(--neutral-800);
-  --border-strong: var(--neutral-700);
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.14);
   --brand-primary: var(--brand-500);
   --brand-hover: var(--brand-600);
   --brand-soft: #29264e;
   --brand-text: #c5c0ff;
   --focus-color: var(--brand-400);
+  --match-score-good: #9dbd62;
 
   /* Typography */
-  --font-family-sans: Inter, Geist, "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-family-sans: Inter, system-ui, sans-serif;
   --type-12: 0.75rem;
   --type-13: 0.8125rem;
   --type-14: 0.875rem;
@@ -80,7 +155,7 @@
   --weight-bold: 700;
   --line-tight: 1.15;
   --line-heading: 1.25;
-  --line-body: 1.55;
+  --line-body: 1.5;
   --line-relaxed: 1.65;
   --tracking-heading: -0.02em;
   --tracking-normal: 0;
@@ -114,29 +189,55 @@
   --control-height: 2.75rem;
   --control-height-compact: 2.5rem;
   --container-max: 80rem;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 12px 28px rgba(0, 0, 0, 0.2);
-  --shadow-card-hover: 0 2px 4px rgba(0, 0, 0, 0.3), 0 18px 36px rgba(0, 0, 0, 0.24);
-  --shadow-popover: 0 2px 6px rgba(0, 0, 0, 0.28), 0 18px 42px rgba(0, 0, 0, 0.34);
+  --sidebar-expanded-width: 15.5rem;
+  --sidebar-collapsed-width: 4.5rem;
+  --topbar-height: 4.5rem;
+  --topbar-height-mobile: 4.125rem;
+  --z-command-palette: 1400;
+  --z-toast: 1500;
+  --z-topbar: 100;
+  --z-match-filter: 40;
+  --z-popover: 1300;
+  --z-sidebar-drawer: 80;
+  --z-sidebar-backdrop: 70;
+  --overlay-backdrop: rgba(13, 20, 34, 0.62);
+  --match-toolbar-height: 3.5rem;
+  --match-score-control-height: 2.5rem;
+  --match-score-size: 3.5rem;
+  --z-match-filter-drawer: 1200;
+  --avatar-tone-success-bg: var(--success-bg);
+  --avatar-tone-success-text: var(--success-text);
+  --avatar-tone-attention-bg: var(--attention-bg);
+  --avatar-tone-attention-text: var(--attention-text);
+  --avatar-tone-info-bg: var(--info-bg);
+  --avatar-tone-info-text: var(--info-text);
+  --avatar-tone-brand-bg: var(--brand-soft);
+  --avatar-tone-brand-text: var(--brand-text);
+
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.18), 0 4px 12px rgba(0, 0, 0, 0.12);
+  --shadow-card-hover: 0 2px 4px rgba(0, 0, 0, 0.2), 0 8px 18px rgba(0, 0, 0, 0.14);
+  --shadow-popover: 0 2px 6px rgba(0, 0, 0, 0.22), 0 12px 28px rgba(0, 0, 0, 0.24);
   --shadow-focus: 0 0 0 3px var(--brand-soft);
   --motion-standard: 160ms ease;
-  --motion-emphasis: 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-emphasis: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --surface-canvas: var(--neutral-100);
-  --surface-1: var(--neutral-0);
-  --surface-2: #f8f9fc;
-  --surface-hover: #f0f1fb;
-  --surface-inset: #f7f8fc;
+  --surface-canvas: #f0f3f8;
+  --surface-1: #ffffff;
+  --surface-2: #f7f9fc;
+  --surface-hover: #eef2f8;
+  --surface-inset: #f6f8fb;
   --surface-inverse: var(--neutral-1000);
   --text-primary: var(--neutral-1000);
   --text-secondary: var(--neutral-700);
   --text-tertiary: var(--neutral-600);
   --text-disabled: var(--neutral-500);
-  --border-subtle: var(--neutral-200);
-  --border-strong: var(--neutral-300);
+  --border-subtle: #d9e0eb;
+  --border-strong: #c5cfdd;
   --brand-primary: var(--brand-700);
   --brand-hover: var(--brand-800);
   --brand-soft: var(--brand-50);
@@ -156,14 +257,16 @@
   --info-text: #24578f;
   --info-border: #bfd5f0;
 
-  --shadow-card: 0 1px 2px rgba(20, 32, 55, 0.045), 0 10px 26px rgba(20, 32, 55, 0.055);
-  --shadow-card-hover: 0 2px 5px rgba(20, 32, 55, 0.06), 0 16px 34px rgba(20, 32, 55, 0.09);
-  --shadow-popover: 0 2px 6px rgba(20, 32, 55, 0.08), 0 18px 42px rgba(20, 32, 55, 0.16);
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.06), 0 4px 12px rgba(16, 24, 40, 0.04);
+  --shadow-card-hover: 0 2px 4px rgba(16, 24, 40, 0.07), 0 8px 18px rgba(16, 24, 40, 0.06);
+  --shadow-popover: 0 2px 6px rgba(16, 24, 40, 0.08), 0 12px 28px rgba(16, 24, 40, 0.12);
 }
 
 /* Global foundations */
 html {
   font-family: var(--font-family-sans);
+  font-feature-settings: "cv11" 1, "ss01" 1;
+  font-optical-sizing: auto;
   scroll-padding-top: var(--space-20);
 }
 
@@ -175,6 +278,8 @@ body {
   font-weight: var(--weight-regular);
   line-height: var(--line-body);
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "cv11" 1, "ss01" 1;
+  font-optical-sizing: auto;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -593,6 +698,9 @@ body,
 }
 
 .ds-select-trigger {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
   display: flex;
   width: 100%;
   min-height: var(--control-height);
@@ -921,8 +1029,8 @@ body,
   padding: var(--space-2) var(--space-3);
   border: var(--border-width-1) solid var(--border-strong);
   border-radius: var(--radius-8);
-  color: var(--neutral-0);
-  background: var(--neutral-900);
+  color: #f8fafc;
+  background: #172033;
   box-shadow: var(--shadow-popover);
   content: attr(data-tooltip);
   font-size: var(--type-12);
@@ -1795,3 +1903,34 @@ body .button-copy {
   font-weight: var(--weight-semibold);
 }
 
+
+
+/* Company avatar tones 5–8 complement the existing semantic palette. */
+:root {
+  --avatar-tone-5-bg: #173d3b;
+  --avatar-tone-5-text: #a3e4dc;
+  --avatar-tone-5-border: #28625d;
+  --avatar-tone-6-bg: #40202c;
+  --avatar-tone-6-text: #ffc0cf;
+  --avatar-tone-6-border: #71384b;
+  --avatar-tone-7-bg: #1d3150;
+  --avatar-tone-7-text: #b7d4ff;
+  --avatar-tone-7-border: #365a8d;
+  --avatar-tone-8-bg: #34264e;
+  --avatar-tone-8-text: #d5c4ff;
+  --avatar-tone-8-border: #59418b;
+}
+:root[data-theme="light"] {
+  --avatar-tone-5-bg: #d9f4ef;
+  --avatar-tone-5-text: #115e59;
+  --avatar-tone-5-border: #a3dcd3;
+  --avatar-tone-6-bg: #ffe4e9;
+  --avatar-tone-6-text: #9f1239;
+  --avatar-tone-6-border: #f5b8c7;
+  --avatar-tone-7-bg: #dbeafe;
+  --avatar-tone-7-text: #1e40af;
+  --avatar-tone-7-border: #b5d2f6;
+  --avatar-tone-8-bg: #ede9fe;
+  --avatar-tone-8-text: #5b21b6;
+  --avatar-tone-8-border: #d1c5fa;
+}

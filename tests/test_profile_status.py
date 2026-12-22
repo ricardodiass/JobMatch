@@ -10,6 +10,13 @@ from jobmatch.main import app
 from jobmatch.models import JobMatchResult, JobPosting, JobSource, Profile
 
 
+def read_project_file(relative_path: str) -> str:
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    return (root / relative_path).read_text(encoding="utf-8")
+
+
 def test_profile_status_shows_five_stepper_and_real_development_skills(
     tmp_path, monkeypatch
 ) -> None:
@@ -156,6 +163,11 @@ def test_profile_status_shows_five_stepper_and_real_development_skills(
     assert "Perfil aprovado" in response.text
     assert 'class="profile-report-status-card"' not in response.text
     assert "Etapas concluídas: 5 de 5" in response.text
+    assert "profile-report-next-combined" in response.text
+    assert "class=\"profile-report-title-row\"" in response.text
+    stepper = response.text.split('class="profile-process-stepper"', 1)[1].split("</ol>", 1)[0]
+    assert "<small>" not in stepper
+    assert 'aria-label="Progresso do perfil"' in response.text
     assert response.text.count('class="profile-approved-badge') == 1
     assert 'class="profile-metric-number"' in response.text
     assert "Ver todas (10)" in response.text
@@ -164,5 +176,18 @@ def test_profile_status_shows_five_stepper_and_real_development_skills(
     assert "Docker" in response.text
     assert "Linux" in response.text
     assert "Kubernetes" in response.text
-    assert "Identificada como requisito em 3 vaga(s)" in response.text
+    assert "Identificada como requisito em 3 vagas" in response.text
     assert "A ausência no currículo não significa" in response.text
+
+
+def test_profile_report_combines_next_steps_and_uses_single_line_stepper() -> None:
+    template = read_project_file("templates/profile_status.html")
+    css = read_project_file("static/css/redesign.css")
+
+    assert 'class="profile-report-next profile-report-next-combined"' in template
+    assert "Atualizar meu perfil" in template
+    assert "Ver oportunidades" in template
+    assert 'aria-label="{{ step.label }} — {% if step.done %}Concluída' in template
+    assert ".profile-process-stepper::before" in css
+    assert ".profile-process-stepper li small { display: none; }" in css
+    assert "grid-template-columns: repeat(5, minmax(0, 1fr));" in css

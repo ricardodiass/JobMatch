@@ -15,9 +15,9 @@
 
 <section class="dashboard-intro">
   <div class="dashboard-intro-copy">
-    <div class="eyebrow"><span class="eyebrow-dot"></span> SEU PRÓXIMO PASSO PROFISSIONAL</div>
-    <h1>Encontre o que combina<br>com <em>sua trajetória.</em></h1>
-    <p>Um panorama claro das suas compatibilidades e do que falta para conectar seu perfil às oportunidades certas.</p>
+    <div class="eyebrow"><span class="eyebrow-dot"></span> VISÃO GERAL</div>
+    <h1>Olá!</h1>
+    <p>Acompanhe suas oportunidades e retome suas pesquisas.</p>
   </div>
   <div class="intro-actions">
     <a class="button-secondary" href="/">Editar perfil <span aria-hidden="true">↗</span></a>
@@ -31,21 +31,21 @@
   <section class="development-plan" aria-labelledby="development-plan-title">
     <div class="section-heading">
       <div>
-        <span class="eyebrow">PLANO DE EVOLUÇÃO</span>
+        
         <h2 id="development-plan-title">Competências que aparecem nas vagas-alvo</h2>
         <p>Competências ausentes com maior frequência nas 20 oportunidades compatíveis mais bem avaliadas. São sugestões de estudo, não requisitos universais.</p>
       </div>
     </div>
     <div class="skill-tags">
       {% for item in development_skills %}
-        <span class="skill-tag skill-missing">{{ item.skill }} · {{ item.vacancy_count }} vaga(s)</span>
+        <span class="skill-tag skill-missing">{{ item.skill }} · {{ item.vacancy_count|plural('vaga', 'vagas') }}</span>
       {% endfor %}
     </div>
   </section>
 {% endif %}
 
 {% if request.query_params.get('recalculated') %}
-  <div class="notice success" role="status">{{ request.query_params.get('recalculated') }} compatibilidade(s) recalculada(s) com o perfil aprovado.</div>
+  <div class="notice success" role="status">{{ request.query_params.get('recalculated')|plural('compatibilidade recalculada', 'compatibilidades recalculadas') }} com o perfil aprovado.</div>
 {% endif %}
 {% if request.query_params.get('match_error') %}
   <div class="notice error" role="alert">{{ request.query_params.get('match_error') }}</div>
@@ -54,16 +54,16 @@
 {% if search_error %}<div class="notice error" role="alert">{{ search_error }}</div>{% endif %}
 {% if search_run %}
   {% if search_run.status == 'completed' %}
-    <div class="notice success" role="status">Busca concluída em {{ search_run.query_parameters.get('source_name', 'uma fonte') }}: {{ search_run.records_received }} anúncio(s) recebido(s), {{ search_run.postings_created }} registro(s) novo(s), {{ search_run.postings_updated }} atualizado(s) e {{ search_run.duplicates_detected }} duplicado(s) identificado(s).</div>
+    <div class="notice success" role="status">Busca concluída em {{ search_run.query_parameters.get('source_name', 'uma fonte') }}: {{ search_run.records_received|plural('anúncio recebido', 'anúncios recebidos') }}, {{ search_run.postings_created|plural('registro novo', 'registros novos') }}, {{ search_run.postings_updated|plural('registro atualizado', 'registros atualizados') }} e {{ search_run.duplicates_detected|plural('duplicado identificado', 'duplicados identificados') }}.</div>
   {% else %}
     <div class="notice error" role="alert">A busca terminou com status {{ search_run.status }}. {{ search_run.error_message or 'Consulte os detalhes da execução.' }}</div>
   {% endif %}
 {% endif %}
 {% if search_batch %}
   {% if search_batch.status == 'completed' %}
-    <div class="notice success" role="status">Busca unificada concluída: {{ search_batch.successful_source_names|length }}/{{ search_batch.source_names|length }} fontes, {{ search_batch.records_received }} anúncio(s), {{ search_batch.postings_created }} novo(s), {{ search_batch.postings_updated }} atualizado(s) e {{ search_batch.duplicates_detected }} duplicado(s).</div>
+    <div class="notice success" role="status">Busca unificada concluída: {{ search_batch.successful_source_names|length }}/{{ search_batch.source_names|length }} fontes, {{ search_batch.records_received|plural('anúncio', 'anúncios') }}, {{ search_batch.postings_created|plural('novo registro', 'novos registros') }}, {{ search_batch.postings_updated|plural('registro atualizado', 'registros atualizados') }} e {{ search_batch.duplicates_detected|plural('duplicado', 'duplicados') }}.</div>
   {% elif search_batch.status == 'partial' %}
-    <div class="notice" role="status">Busca concluída parcialmente: {{ search_batch.successful_source_names|length }}/{{ search_batch.source_names|length }} fontes responderam. {{ search_batch.records_received }} anúncio(s) recebido(s). As fontes com falha não cancelaram os demais resultados.</div>
+    <div class="notice" role="status">Busca concluída parcialmente: {{ search_batch.successful_source_names|length }}/{{ search_batch.source_names|length }} fontes responderam. {{ search_batch.records_received|plural('anúncio recebido', 'anúncios recebidos') }}. As fontes com falha não cancelaram os demais resultados.</div>
   {% else %}
     <div class="notice error" role="alert">Nenhuma fonte concluiu a busca. Revise as mensagens abaixo e o estado das integrações.</div>
   {% endif %}
@@ -78,23 +78,562 @@
 {% if automation_message %}<div class="notice success" role="status">{{ automation_message }}</div>{% endif %}
 {% if availability_run %}
   {% if availability_run.status == 'completed' %}
-    <div class="notice success" role="status">Verificação concluída: {{ availability_run.checked_count }} vaga(s) conferida(s), {{ availability_run.active_count }} ativa(s), {{ availability_run.closed_count }} encerrada(s), {{ availability_run.unknown_count }} sem confirmação e {{ availability_run.skipped_count }} ID(s) ignorado(s).</div>
+    <div class="notice success" role="status">Verificação concluída: {{ availability_run.checked_count|plural('vaga conferida', 'vagas conferidas') }}, {{ availability_run.active_count|plural('ativa', 'ativas') }}, {{ availability_run.closed_count|plural('encerrada', 'encerradas') }}, {{ availability_run.unknown_count|plural('vaga sem confirmação', 'vagas sem confirmação') }} e {{ availability_run.skipped_count|plural('ID ignorado', 'IDs ignorados') }}.</div>
   {% else %}
     <div class="notice error" role="alert">A verificação terminou com status {{ availability_run.status }}. {{ availability_run.error_message or 'Consulte os detalhes da execução.' }}</div>
   {% endif %}
 {% endif %}
 
-<section class="recent-searches-section" aria-labelledby="recent-searches-title">
-  <article class="journey-card recent-searches-card">
+<section class="matches-section" id="matches">
+  <div class="matches-heading">
+    <div>
+      <span class="section-kicker">COMPATIBILIDADE</span>
+      <h2>Oportunidades compatíveis <span class="matches-freshness-info" tabindex="0" role="img" aria-label="A data de publicação e a última aparição na fonte são informações diferentes. Um anúncio sem nova aparição pode continuar válido e não é encerrado automaticamente." title="A data de publicação e a última aparição na fonte são informações diferentes. Um anúncio sem nova aparição pode continuar válido e não é encerrado automaticamente."><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 9v4M10 6.2v.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span></h2>
+      <p>Compare requisitos, evidências e pontos a desenvolver em uma leitura rápida.</p>
+    </div>
+    <span class="matches-total">{{ dashboard_total|number }} <small>{% if dashboard_total == 1 %}resultado{% else %}resultados{% endif %}</small></span>
+  </div>
+
+  {% if matching_recalculated_count %}
+    <div class="notice success matching-refresh-notice" role="status">
+      Atualizamos automaticamente a compatibilidade de {{ matching_recalculated_count|plural('vaga', 'vagas') }} com o novo modelo de análise.
+    </div>
+  {% endif %}
+
+  {% if match_rows %}
+    {% if featured_matches %}
+      <section class="featured-matches" aria-labelledby="featured-matches-title">
+        <div class="featured-matches-heading">
+          <div>
+            <h3 id="featured-matches-title">Melhores matches</h3>
+            <p>As oportunidades disponíveis com maior compatibilidade com seu perfil.</p>
+            {% if featured_matches[0].result.score < 85 %}
+              <p class="featured-matches-guidance">Nenhuma vaga atingiu 85% de compatibilidade.</p>
+            {% endif %}
+          </div>
+          <span class="featured-matches-count">{{ featured_matches|length|plural('destaque', 'destaques') }}</span>
+        </div>
+        <div class="featured-match-grid">
+          {% for item in featured_matches %}
+            {% set featured_score = item.result.score %}
+            {% set featured_band = 'high' if featured_score >= 80 else 'good' if featured_score >= 70 else 'medium' if featured_score >= 60 else 'low' %}
+            <article class="featured-match-card score-band-{{ featured_band }}">
+              <div class="featured-match-top">
+                <div class="featured-match-company">
+                  <span class="company-avatar" data-company-name="{{ item.posting.company_name|html_text }}" aria-hidden="true">{{ item.posting.company_name|html_text|first|upper }}</span>
+                  <div>
+                    <h4 title="{{ item.posting.title|html_text }}">{{ item.posting.title|html_text }}</h4>
+                    <p>{{ item.posting.company_name|html_text }}</p>
+                  </div>
+                </div>
+                <div class="featured-match-score" role="img" aria-label="Compatibilidade de {{ '%.1f'|format(featured_score) }} por cento">
+                  <svg viewBox="0 0 64 64" aria-hidden="true">
+                    <circle class="featured-score-track" cx="32" cy="32" r="26" pathLength="100"></circle>
+                    <circle class="featured-score-value" cx="32" cy="32" r="26" pathLength="100" stroke-dasharray="{{ featured_score }} 100"></circle>
+                  </svg>
+                  <strong>{{ "%.0f"|format(featured_score) }}<small>%</small></strong>
+                </div>
+              </div>
+              <div class="featured-match-meta">
+                {% set featured_location = item.posting.location_label|location_label(item.posting.locations, item.posting.work_mode) %}
+                {% set featured_level = item.posting.level|level_label %}
+                {% set featured_salary = item.posting.salary_min|salary(item.posting.salary_max, item.posting.salary_currency) %}
+                {% if featured_location %}<span>{{ featured_location }}</span>{% endif %}
+                {% if featured_level %}<span>{{ featured_level }}</span>{% endif %}
+                {% if featured_salary %}<span title="{{ item.posting.salary_min|salary_tooltip(item.posting.salary_max, item.posting.salary_currency) }}">{{ featured_salary }}</span>{% endif %}
+              </div>
+              <div class="featured-match-bottom">
+                <span class="featured-match-freshness" data-posting-freshness="{{ (item.posting.published_at or item.posting.first_seen_at).isoformat() }}" data-freshness-fallback="{% if item.unseen_days == 0 %}Vista hoje{% else %}Última aparição {{ item.unseen_days|relative_days }}{% endif %}" title="Última aparição em {{ item.posting.last_seen_at.strftime('%d/%m/%Y') }}">{% if item.unseen_days == 0 %}Vista hoje{% else %}Última aparição {{ item.unseen_days|relative_days }}{% endif %}</span>
+                <a href="{{ item.posting.application_url or item.posting.job_url }}" target="_blank" rel="noopener noreferrer" aria-label="Abrir oportunidade {{ item.posting.title|html_text }} na fonte original">
+                  Ver vaga <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+    <section class="match-filter-panel" aria-label="Filtros das oportunidades">
+      <div class="match-filter-sticky">
+        <div class="match-filter-row">
+          <div class="match-primary-filters">
+            <label class="match-search-field" for="match-search-filter">
+              <span class="filter-control-label">Buscar nesta página</span>
+              <input id="match-search-filter" type="search" data-match-search-filter placeholder="Cargo, empresa ou tecnologia" aria-describedby="match-search-help" autocomplete="off" title="Buscar entre as vagas desta página">
+              <small class="visually-hidden" id="match-search-help">Pesquisa entre as {{ match_rows|length }} oportunidades desta página.</small>
+            </label>
+
+            <label class="match-primary-select" for="match-mode-filter">
+              <span class="filter-control-label">Modalidade</span>
+              <select id="match-mode-filter" data-match-mode-filter aria-label="Modalidade" title="Filtrar por modalidade de trabalho">
+                <option value="">Modalidade</option>
+                <option value="remote">Remoto</option>
+                <option value="hybrid">Híbrido</option>
+                <option value="onsite">Presencial</option>
+              </select>
+            </label>
+
+            <label class="match-primary-select" for="match-level-filter">
+              <span class="filter-control-label">Nível</span>
+              <select id="match-level-filter" data-match-job-level-filter aria-label="Nível" title="Filtrar por nível da oportunidade">
+                <option value="">Nível</option>
+                <option value="internship">Estágio / trainee</option>
+                <option value="junior">Júnior</option>
+                <option value="midweight">Pleno</option>
+                <option value="senior">Sênior</option>
+                <option value="director">Direção</option>
+              </select>
+            </label>
+
+            <details class="match-more-filters" data-more-match-filters>
+              <summary aria-controls="match-filter-drawer" aria-label="Abrir mais filtros">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M5.5 10h9M8 15h4" /></svg>
+                <span data-more-filter-label>Mais filtros</span>
+                <span class="match-more-count" data-more-filter-count hidden>0</span>
+              </summary>
+              <section class="match-filter-drawer-panel" id="match-filter-drawer" role="dialog" aria-modal="true" aria-labelledby="match-filter-drawer-title">
+                <header class="match-filter-drawer-header">
+                  <div>
+                    <span class="section-kicker">REFINAR RESULTADOS</span>
+                    <h3 id="match-filter-drawer-title">Mais filtros</h3>
+                    <p>Combine localidade e faixa salarial para refinar esta página.</p>
+                  </div>
+                  <span class="match-filter-info" tabindex="0" role="img" aria-label="A faixa salarial considera somente vagas com salário informado na moeda selecionada." title="A faixa salarial considera somente vagas com salário informado na moeda selecionada.">i</span>
+                  <button class="button-icon match-filter-drawer-close" type="button" data-match-filter-drawer-close aria-label="Fechar filtros">×</button>
+                </header>
+                <div class="match-filter-sheet-controls" data-match-filter-sheet-controls>
+                  <div class="match-filter-sheet-group" data-filter-sheet-primary></div>
+                  <div class="match-filter-sheet-group" data-filter-sheet-score></div>
+                  <div class="match-filter-sheet-group" data-filter-sheet-results></div>
+                </div>
+                <div class="match-advanced-filters" role="group" aria-label="Filtros adicionais de oportunidades">
+                  <label for="match-city-filter">Cidade ou região
+                    <input id="match-city-filter" type="search" data-match-city-filter placeholder="Ex.: Brasília, DF" title="Filtrar pela localidade informada na vaga">
+                  </label>
+                  <label for="match-currency-filter">Moeda do salário
+                    <select id="match-currency-filter" data-match-currency-filter title="Comparar salários na moeda original informada">
+                      <option value="BRL">BRL · Real</option>
+                      <option value="USD">USD · Dólar</option>
+                      <option value="EUR">EUR · Euro</option>
+                      <option value="GBP">GBP · Libra</option>
+                      <option value="CAD">CAD · Dólar canadense</option>
+                      <option value="AUD">AUD · Dólar australiano</option>
+                    </select>
+                  </label>
+                  <div class="match-salary-range" role="group" aria-label="Faixa salarial">
+                    <label for="match-salary-min-filter">Salário mínimo
+                      <span class="match-currency-input"><span data-salary-currency-prefix>R$</span>
+                        <input id="match-salary-min-filter" type="number" min="0" step="100" data-match-salary-min-filter placeholder="Mínimo" title="Valor mínimo na moeda selecionada">
+                      </span>
+                    </label>
+                    <label for="match-salary-max-filter">Salário máximo
+                      <span class="match-currency-input"><span data-salary-currency-prefix>R$</span>
+                        <input id="match-salary-max-filter" type="number" min="0" step="100" data-match-salary-max-filter placeholder="Máximo" title="Valor máximo na moeda selecionada">
+                      </span>
+                    </label>
+                  </div>
+                </div>
+                <p class="match-filter-hint" data-match-salary-feedback aria-live="polite">A faixa salarial considera apenas vagas com salário informado na moeda selecionada.</p>
+                <footer class="match-filter-drawer-footer">
+                  <button class="button-quiet" type="button" data-reset-all-match-filters>Limpar</button>
+                  <button class="button-primary" type="button" data-match-filter-apply>Aplicar filtros ({{ match_rows|length }})</button>
+                </footer>
+              </section>
+            </details>
+          </div>
+
+          <div class="match-results-toolbar" data-match-results-toolbar>
+            <div class="match-view-switch" role="group" aria-label="Visualização das oportunidades">
+              <button type="button" class="is-active" data-match-view="grid" aria-pressed="true" aria-label="Visualização em grade" title="Grade">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="2.5" width="6" height="6" rx="1"></rect><rect x="11.5" y="2.5" width="6" height="6" rx="1"></rect><rect x="2.5" y="11.5" width="6" height="6" rx="1"></rect><rect x="11.5" y="11.5" width="6" height="6" rx="1"></rect></svg>
+              </button>
+              <button type="button" data-match-view="list" aria-pressed="false" aria-label="Visualização em lista" title="Lista">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5h10M7.5 10h10M7.5 15.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path><circle cx="3.5" cy="4.5" r="1" fill="currentColor"></circle><circle cx="3.5" cy="10" r="1" fill="currentColor"></circle><circle cx="3.5" cy="15.5" r="1" fill="currentColor"></circle></svg>
+              </button>
+            </div>
+            <div class="match-sort-control">
+              <span class="match-sort-caption">ORDENAR POR</span>
+              <nav class="match-sort-options" aria-label="Ordenar oportunidades">
+                <a class="match-sort-option{% if dashboard_sort == 'recent' %} is-active{% endif %}" data-sort="recent" data-preserve-scroll {% if dashboard_sort == 'recent' %}aria-current="page"{% endif %} href="/dashboard?sort=recent&page=1{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}" title="Mostrar primeiro as oportunidades descobertas mais recentemente">Recentes</a>
+                <a class="match-sort-option{% if dashboard_sort == 'score' %} is-active{% endif %}" data-sort="score" data-preserve-scroll {% if dashboard_sort == 'score' %}aria-current="page"{% endif %} href="/dashboard?sort=score&page=1{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}" title="Ordenar pela maior compatibilidade com seu perfil">Maior match</a>
+                <a class="match-sort-option{% if dashboard_sort == 'published' %} is-active{% endif %}" data-sort="published" data-preserve-scroll {% if dashboard_sort == 'published' %}aria-current="page"{% endif %} href="/dashboard?sort=published&page=1{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}" title="Ordenar pela data de publicação informada pela fonte">Publicação</a>
+              </nav>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="match-toolbar" data-match-toolbar>
+        <span class="match-toolbar-label">Compatibilidade</span>
+        <div class="match-filters segmented-control" role="group" aria-label="Filtrar por compatibilidade">
+          <button type="button" class="filter-pill is-active" data-match-filter="all" aria-pressed="true">Todas <span>{{ match_rows|length }}</span></button>
+          <button type="button" class="filter-pill" data-match-filter="excellent" aria-pressed="false">85%+ <span>{{ score_summary.excellent }}</span></button>
+          <button type="button" class="filter-pill" data-match-filter="good" aria-pressed="false">65–84% <span>{{ score_summary.good }}</span></button>
+          <button type="button" class="filter-pill" data-match-filter="regular" aria-pressed="false" title="Abaixo de 65%">Abaixo de 65% <span>{{ score_summary.regular }}</span></button>
+        </div>
+        <div class="match-results-summary" aria-label="{{ match_rows|length|number }} vagas nesta página, de {{ dashboard_total|number }} no total">
+          <strong>{{ match_rows|length|number }}</strong>
+          <span>de {{ dashboard_total|number }}</span>
+        </div>
+      </div>
+
+      <div class="match-active-filters" data-active-match-filters hidden aria-live="polite">
+        <span class="match-active-label">Filtros ativos</span>
+        <div class="match-active-chips" data-active-match-chips></div>
+      </div>
+      <p class="match-filter-results visually-hidden" data-match-filter-result-count aria-live="polite">{{ match_rows|length|number }} resultados nesta página</p>
+      <p class="match-filter-hint visually-hidden" data-match-filter-feedback aria-live="polite" title="A faixa salarial compara apenas anúncios com salário informado na moeda selecionada."></p>
+    </section>
+
+    <div class="match-list-skeleton" data-match-list-skeleton hidden aria-hidden="true">
+      {% for skeleton_index in range(3) %}
+        <article class="match-card-skeleton">
+          <div class="skeleton-card-heading"><span class="skeleton skeleton-circle"></span><span class="skeleton skeleton-line-lg"></span><span class="skeleton skeleton-circle"></span></div>
+          <span class="skeleton skeleton-line-md"></span>
+          <span class="skeleton skeleton-line"></span>
+          <span class="skeleton skeleton-line-lg"></span>
+          <div class="skeleton-card-footer"><span class="skeleton skeleton-line-sm"></span><span class="skeleton skeleton-block"></span></div>
+        </article>
+      {% endfor %}
+    </div>
+    <div class="match-list" data-match-list>
+      {% for item in match_rows %}
+        {% set score_value = item.result.score %}
+        {% set score_level = 'excellent' if score_value >= 85 else 'good' if score_value >= 65 else 'regular' %}
+        {% set score_band = 'high' if score_value >= 80 else 'good' if score_value >= 70 else 'medium' if score_value >= 60 else 'low' %}
+        <article class="match-card" id="match-{{ item.posting.id }}" data-match-card data-match-score="{{ score_value }}" data-match-level="{{ score_level }}" data-match-job-level="{{ (item.posting.level or '')|lower }}" data-match-work-mode="{{ (item.posting.work_mode or '')|lower }}" data-match-location="{{ ((item.posting.location_label or '') ~ ' ' ~ (item.posting.locations|join(' ')))|lower }}" data-match-salary-min="{{ item.posting.salary_min if item.posting.salary_min is not none else '' }}" data-match-salary-max="{{ item.posting.salary_max if item.posting.salary_max is not none else '' }}" data-match-currency="{{ (item.posting.salary_currency or '')|upper }}"
+          data-match-search="{{ (item.posting.title ~ ' ' ~ item.posting.company_name ~ ' ' ~ item.posting.description ~ ' ' ~ item.posting.location_label ~ ' ' ~ (item.posting.technologies|join(' ')) ~ ' ' ~ (item.posting.activities|join(' ')) ~ ' ' ~ (item.result.requirements_met|join(' ')) ~ ' ' ~ (item.result.requirements_missing|join(' ')) ~ ' ' ~ item.source.name)|html_text|lower }}">
+          <a class="match-card-hitarea" href="{{ item.posting.application_url or item.posting.job_url }}" target="_blank" rel="noopener noreferrer" aria-label="Ver vaga: {{ item.posting.title|html_text }} — {{ item.posting.company_name|html_text }}"></a>
+          <div class="match-card-main">
+            <div class="match-card-topline">
+              <div class="company-avatar" data-company-name="{{ item.posting.company_name|html_text }}" aria-hidden="true">{{ item.posting.company_name|html_text|first|upper }}</div>
+              <div class="match-title-block">
+                <div class="match-role-line">
+                  <h3>{{ item.posting.title|html_text }}</h3>
+                  <span class="match-recency-pill" data-posting-freshness="{{ (item.posting.published_at or item.posting.first_seen_at).isoformat() }}" data-freshness-new-only hidden>Nova</span>
+                  {% if item.not_seen_in_selected_run %}<span class="muted-signal">Não reencontrada nesta busca completa com os mesmos filtros. Isso não confirma encerramento.</span>{% endif %}
+                  {% if score_value >= 90 %}<span class="hot-match"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 2 2.1 5.2L17.5 9l-5.4 1.8L10 16l-2.1-5.2L2.5 9l5.4-1.8L10 2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Match em destaque</span>{% endif %}
+                </div>
+                <p class="match-company">{{ item.posting.company_name|html_text }}</p>
+                {% if score_value >= 60 and not item.result.requirements_met %}
+                  <span class="match-evidence-badge" data-tooltip="Nenhuma competência técnica do anúncio foi identificada como atendida no seu perfil. A pontuação pode refletir os critérios estruturados disponíveis, como nível, localidade/modalidade, formação e alinhamento de objetivo. Idioma não é critério pontuado pelo modelo atual." title="Sem competências técnicas identificadas como atendidas; consulte a decomposição do match.">Pouca evidência</span>
+                {% endif %}
+              </div>
+              <div class="match-score-badge match-{{ score_level }} score-band-{{ score_band }}" data-tooltip="{{ item.result.criterion_scores|match_criteria }}" title="{{ item.result.criterion_scores|match_criteria }}">
+                <svg class="score-ring" viewBox="0 0 72 72" role="img" aria-label="Compatibilidade de {{ '%.1f'|format(score_value) }} por cento">
+                  <circle class="score-ring-track" cx="36" cy="36" r="29" pathLength="100"></circle>
+                  <circle class="score-ring-value" cx="36" cy="36" r="29" pathLength="100" stroke-dasharray="{{ score_value }} 100"></circle>
+                </svg>
+                <span class="score-ring-number"><strong>{{ "%.0f"|format(score_value) }}</strong><small>%</small></span>
+                <span class="score-ring-caption">MATCH</span>
+              </div>
+            </div>
+
+            <div class="match-meta">
+              {% set card_location = item.posting.location_label|location_label(item.posting.locations, item.posting.work_mode) %}
+              {% set card_level = item.posting.level|level_label %}
+              {% set card_salary = item.posting.salary_min|salary(item.posting.salary_max, item.posting.salary_currency) %}
+              {% if card_location %}
+                <span class="match-meta-item match-meta-location-mode">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 8.4c0 4-6 8.6-6 8.6S4 12.4 4 8.4a6 6 0 1 1 12 0Z"/><circle cx="10" cy="8" r="2"/></svg>
+                  {{ card_location }}
+                </span>
+              {% endif %}
+              {% if card_level %}
+                <span class="match-meta-item match-meta-level"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="6" width="14" height="11" rx="1.5"/><path d="M7 6V4.5A1.5 1.5 0 0 1 8.5 3h3A1.5 1.5 0 0 1 13 4.5V6M3 10h14M8 10v2h4v-2"/></svg>{{ card_level }}</span>
+              {% endif %}
+              {% if card_salary %}
+                <span class="match-meta-item match-meta-salary" title="{{ item.posting.salary_min|salary_tooltip(item.posting.salary_max, item.posting.salary_currency) }}">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="2"/><path d="M2.5 8h15M6 12h2"/></svg>
+                  {{ card_salary }}
+                </span>
+              {% endif %}
+            </div>
+
+            <div class="match-skills">
+              {% if item.result.requirements_met %}
+                <div class="skill-group">
+                  <span class="skill-group-label">No seu perfil</span>
+                  <div class="skill-tags">
+                    {% for skill in item.result.requirements_met[:4] %}
+                      <span class="skill-tag skill-present" title="{{ skill }}">✓ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
+                    {% endfor %}
+                    {% if item.result.requirements_met|length > 4 %}
+                      <details class="skill-more">
+                        <summary>+{{ item.result.requirements_met|length - 4 }}</summary>
+                        <div class="skill-more-content">
+                          {% for skill in item.result.requirements_met[4:] %}
+                            <span class="skill-tag skill-present" title="{{ skill }}">✓ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
+                          {% endfor %}
+                        </div>
+                      </details>
+                    {% endif %}
+                  </div>
+                </div>
+              {% endif %}
+              {% if item.result.requirements_missing %}
+                <div class="skill-group">
+                  <span class="skill-group-label">A desenvolver</span>
+                  <div class="skill-tags">
+                    {% for skill in item.result.requirements_missing[:4] %}
+                      <span class="skill-tag skill-missing" title="{{ skill }}">＋ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
+                    {% endfor %}
+                    {% if item.result.requirements_missing|length > 4 %}
+                      <details class="skill-more">
+                        <summary>+{{ item.result.requirements_missing|length - 4 }}</summary>
+                        <div class="skill-more-content">
+                          {% for skill in item.result.requirements_missing[4:] %}
+                            <span class="skill-tag skill-missing" title="{{ skill }}">＋ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
+                          {% endfor %}
+                        </div>
+                      </details>
+                    {% endif %}
+                  </div>
+                </div>
+              {% endif %}
+            </div>
+            <div class="match-footer">
+              <div class="match-context">
+                <span class="source-chip">
+                  {% if item.source.name == 'We Work Remotely' %}
+                    <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">We Work Remotely · anúncio original</a>
+                  {% else %}
+                    {{ item.source.name }}
+                  {% endif %}
+                </span>
+                {% if item.posting.last_verified_at %}
+                  {% if item.posting.availability_status == 'active' %}
+                    <span class="availability-dot availability-active" aria-hidden="true"></span>
+                  {% elif item.posting.availability_status == 'closed' %}
+                    <span class="availability-dot availability-closed" aria-hidden="true"></span>
+                  {% else %}
+                    <span class="availability-dot availability-unknown" aria-hidden="true"></span>
+                  {% endif %}
+                  <span class="availability-freshness" data-availability-verified="{{ item.posting.last_verified_at.isoformat() }}" title="Verificada em {{ item.posting.last_verified_at|local_datetime }} (Brasília)">Verificada</span>
+                {% else %}
+                  <span class="availability-dot availability-unverified" aria-hidden="true"></span>
+                  <span class="availability-freshness is-unverified" title="A fonte ainda não confirmou a disponibilidade desta vaga.">Não verificada</span>
+                {% endif %}
+              </div>
+              <div class="match-actions">
+                {% if item.posting.application_url %}
+                  <a class="button-primary button-apply match-primary-action" href="{{ item.posting.application_url }}" target="_blank" rel="noopener noreferrer">Ver vaga <span aria-hidden="true">↗</span></a>
+                  {% if item.posting.job_url != item.posting.application_url %}<a class="button-quiet match-secondary-action" href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Anúncio original</a>{% endif %}
+                {% else %}
+                  <a class="button-primary button-apply match-primary-action" href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Ver vaga <span aria-hidden="true">↗</span></a>
+                {% endif %}
+                {% if item.application %}
+                  <span class="match-save-button is-saved" role="img" aria-label="Vaga salva na sua jornada" title="Vaga salva na sua jornada">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h11v15l-5.5-3.7-5.5 3.7v-15Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                  </span>
+                  <a class="button-quiet match-secondary-action" href="/applications">Acompanhar · {{ application_statuses[item.application.status] }}</a>
+                {% else %}
+                  <form class="match-save-form" action="/applications/{{ item.posting.id }}/save" method="post" data-loading-form data-ajax-form>
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button class="button-icon match-save-button" type="submit" aria-label="Salvar na minha jornada" title="Salvar na minha jornada" data-loading-label="Salvando…">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h11v15l-5.5-3.7-5.5 3.7v-15Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+                    </button>
+                  </form>
+                {% endif %}
+              </div>
+            </div>
+
+            <details class="match-explanation">
+              <summary>
+                <span>Entenda esta compatibilidade</span>
+                <svg class="match-explanation-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </summary>
+              <div class="match-explanation-body">
+                <p>{{ item.result.explanation|html_text }}</p>
+                <div class="match-timing-details">
+                  {% if item.posting.published_at %}<span>Publicada em {{ item.posting.published_at.strftime('%d/%m/%Y') }}</span>{% endif %}
+                  <span>Identificada no JobMatch em {{ item.posting.first_seen_at.strftime('%d/%m/%Y') }}</span>
+                  <span>Última aparição na fonte em {{ item.posting.last_seen_at.strftime('%d/%m/%Y') }}</span>
+                  {% set job_types = item.posting.raw_payload.get('jobType', []) if item.posting.raw_payload else [] %}
+                  {% if job_types %}
+                    <span>Contratação:
+                      {% if job_types is string %}{{ job_types|replace('-', ' ')|title }}
+                      {% else %}{{ job_types|join(', ')|replace('-', ' ')|title }}{% endif %}
+                    </span>
+                  {% endif %}
+                </div>
+                <div class="match-criteria-grid" aria-label="Compatibilidade por critério">
+                  {% for criterion_key, criterion_label in [
+                    ('role_alignment', 'Objetivo profissional'),
+                    ('technologies', 'Tecnologias'),
+                    ('activities', 'Atividades'),
+                    ('experience_level', 'Nível'),
+                    ('location_and_work_mode', 'Localidade e modalidade'),
+                    ('education', 'Formação')
+                  ] %}
+                    {% set criterion = item.result.criterion_scores.get(criterion_key, {}) %}
+                    {% if criterion.get('available') %}
+                      <div class="match-criterion">
+                        <span>{{ criterion_label }}</span>
+                        <strong>{{ '%.0f'|format(criterion.get('score') or 0) }}%</strong>
+                        <span class="match-criterion-meter" role="img" aria-label="{{ criterion_label }}: {{ '%.0f'|format(criterion.get('score') or 0) }} por cento">
+                          <span style="width: {{ criterion.get('score') or 0 }}%"></span>
+                        </span>
+                        {% if criterion_key == 'role_alignment' %}
+                          {% if criterion.get('matched') %}<small>Alinhado: {{ criterion.get('matched')|join(', ') }}</small>{% endif %}
+                          {% if criterion.get('missing') %}<small class="criterion-missing">Não identificado: {{ criterion.get('missing')|join(', ') }}</small>{% endif %}
+                        {% endif %}
+                      </div>
+                    {% endif %}
+                  {% endfor %}
+                </div>
+                <p class="match-role-alignment-note">O alinhamento com seu objetivo profissional é avaliado separadamente das competências e experiências comprovadas.</p>
+                {% set data_coverage = item.result.criterion_scores.get('metadata', {}).get('data_coverage', 0) %}
+                <p class="match-data-coverage">Cobertura dos dados da vaga: <strong>{{ data_coverage|int }}%</strong>{% if data_coverage < 40 %} · análise limitada pelas informações disponíveis{% endif %}</p>
+                {% if item.posting.recruiter_signal_status == 'recent_public_signal' %}
+                  <p class="recruiter-signal">Há um sinal público recente de recrutamento documentado. Isso não confirma que a candidatura será analisada ou respondida.</p>
+                {% elif item.posting.recruiter_signal_status == 'identified' %}
+                  <p class="muted-signal">A fonte identifica um recrutador, mas não há confirmação de atividade recente.</p>
+                {% else %}
+                  <p class="muted-signal">Não há evidência pública recente de atividade de recrutamento.</p>
+                {% endif %}
+                {% if item.source.attribution_text %}<small class="source-credit">Crédito: {{ item.source.attribution_text }}</small>{% endif %}
+              </div>
+            </details>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+    {% if dashboard_pages > 1 %}
+      {% set page_start = [1, dashboard_page - 2]|max %}
+      {% set page_end = [dashboard_pages, dashboard_page + 2]|min %}
+      <nav class="pagination pagination-numbered" aria-label="Paginação de oportunidades">
+        {% if dashboard_page > 1 %}
+          <a class="button-secondary pagination-previous" href="/dashboard?page={{ dashboard_page - 1 }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}#matches">← Anterior</a>
+        {% else %}
+          <span class="button-secondary pagination-disabled" aria-disabled="true">← Anterior</span>
+        {% endif %}
+
+        <span class="pagination-mobile-current" aria-hidden="true">{{ dashboard_page }} de {{ dashboard_pages }}</span>
+        <div class="pagination-pages" aria-label="Escolher página">
+          {% if page_start > 1 %}
+            <a href="/dashboard?page=1&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}#matches" aria-label="Página 1">1</a>
+            {% if page_start > 2 %}<span class="pagination-ellipsis" aria-hidden="true">…</span>{% endif %}
+          {% endif %}
+          {% for page_number in range(page_start, page_end + 1) %}
+            {% if page_number == dashboard_page %}
+              <span class="is-current" aria-current="page" aria-label="Página {{ page_number }}, atual">{{ page_number }}</span>
+            {% else %}
+              <a href="/dashboard?page={{ page_number }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}#matches" aria-label="Página {{ page_number }}">{{ page_number }}</a>
+            {% endif %}
+          {% endfor %}
+          {% if page_end < dashboard_pages %}
+            {% if page_end < dashboard_pages - 1 %}<span class="pagination-ellipsis" aria-hidden="true">…</span>{% endif %}
+            <a href="/dashboard?page={{ dashboard_pages }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}#matches" aria-label="Página {{ dashboard_pages }}">{{ dashboard_pages }}</a>
+          {% endif %}
+        </div>
+
+        {% if dashboard_page < dashboard_pages %}
+          <a class="button-secondary pagination-next" href="/dashboard?page={{ dashboard_page + 1 }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}#matches">Próxima →</a>
+        {% else %}
+          <span class="button-secondary pagination-disabled" aria-disabled="true">Próxima →</span>
+        {% endif %}
+      </nav>
+    {% endif %}
+    <div class="filter-empty" data-match-empty hidden>
+      <span aria-hidden="true">⌕</span><strong>Nenhuma vaga encontrada nesta página.</strong><p>Remova um filtro ou avance para outra página para consultar mais oportunidades.</p>
+      <button type="button" class="button-secondary" data-reset-match-filters>Limpar filtros</button>
+    </div>
+  {% else %}
+    <div class="empty-match-state" role="status">
+      <div class="empty-match-icon" aria-hidden="true"><span>⌕</span></div>
+      <div class="empty-match-copy">
+        {% if search_batch %}
+          {% if search_batch.status == 'completed' %}
+            <span class="section-kicker">BUSCA UNIFICADA CONCLUÍDA</span>
+            <h3>Nenhuma compatibilidade nesta busca.</h3>
+            <p>A consulta “{{ search_batch.query_parameters.get('tag', 'selecionada') }}” recebeu {{ search_batch.records_received|plural('anúncio', 'anúncios') }}, mas nenhum foi associado a uma compatibilidade nesta execução.</p>
+          {% elif search_batch.status == 'partial' %}
+            <span class="section-kicker">BUSCA UNIFICADA PARCIAL</span>
+            <h3>Esta busca teve resultados parciais.</h3>
+            <p>{{ search_batch.successful_source_names|length }} de {{ search_batch.source_names|length }} fontes responderam. Não houve compatibilidades para exibir nesta consulta; confira o histórico ou tente outra busca.</p>
+          {% else %}
+                <h3>Esta busca não gerou compatibilidades.</h3>
+            <p>Nenhuma fonte concluiu a consulta “{{ search_batch.query_parameters.get('tag', 'selecionada') }}”. Os detalhes das falhas estão no aviso acima.</p>
+          {% endif %}
+        {% elif search_run %}
+          {% if search_run.status == 'completed' %}
+            <span class="section-kicker">BUSCA CONCLUÍDA</span>
+            <h3>Nenhuma compatibilidade nesta busca.</h3>
+            <p>A consulta “{{ search_run.query_parameters.get('tag', 'selecionada') }}” recebeu {{ search_run.records_received|plural('anúncio', 'anúncios') }}, mas não há compatibilidades associadas a esta execução.</p>
+          {% elif search_run.status == 'partial' %}
+            <span class="section-kicker">BUSCA PARCIAL</span>
+            <h3>Esta execução terminou parcialmente.</h3>
+            <p>A consulta “{{ search_run.query_parameters.get('tag', 'selecionada') }}” não gerou compatibilidades para exibir. Confira o status da fonte ou tente novamente.</p>
+          {% else %}
+            <span class="section-kicker">EXECUÇÃO {{ search_run.status|upper }}</span>
+            <h3>Não foi possível concluir esta busca.</h3>
+            <p>{{ search_run.error_message or 'A execução não retornou oportunidades compatíveis. Você pode consultar o painel geral ou iniciar uma nova busca.' }}</p>
+          {% endif %}
+        {% else %}
+          <span class="section-kicker">COMPATIBILIDADE</span>
+          <h3>Ainda não há oportunidades para comparar.</h3>
+          {% if not profile_approved %}
+            <p>Aprove seu perfil profissional para que o JobMatch possa comparar os requisitos das vagas com suas experiências e tecnologias.</p>
+          {% elif not searchable_sources %}
+            <p>Seu perfil está aprovado. Revise e habilite uma fonte com adaptador para iniciar uma busca real e gerar compatibilidades.</p>
+          {% else %}
+            <p>Seu perfil está pronto. Inicie uma busca nas fontes habilitadas para comparar requisitos, evidências e pontos a desenvolver.</p>
+          {% endif %}
+        {% endif %}
+        <div class="empty-match-meta">
+          <span><strong>{{ total_postings }}</strong> vagas armazenadas</span>
+          <span><strong>{{ searchable_sources|length|plural('fonte disponível para busca', 'fontes disponíveis para busca') }}</strong></span>
+        </div>
+      </div>
+      <div class="empty-match-actions">
+        {% if search_run or search_batch %}
+          <a class="button-primary" href="/dashboard#matches">Ver todas as compatibilidades <span aria-hidden="true">↗</span></a>
+        {% endif %}
+        {% if not profile_approved %}
+          <a class="button-secondary" href="{% if profile_saved %}/profile/review{% else %}/{% endif %}">Revisar meu perfil <span aria-hidden="true">↗</span></a>
+        {% elif not searchable_sources %}
+          <a class="button-secondary" href="/sources">Revisar fontes <span aria-hidden="true">↗</span></a>
+        {% else %}
+          <button class="button-secondary" type="button" data-manual-search-open>Fazer nova busca <span aria-hidden="true">↗</span></button>
+        {% endif %}
+        <a class="button-quiet" href="/sources">Gerenciar fontes</a>
+      </div>
+    </div>
+  {% endif %}
+</section>
+
+<section class="search-activity-section" aria-labelledby="search-activity-title">
+  <header class="search-activity-header">
+    <div class="search-activity-heading">
+      <h2 id="search-activity-title">Atividade de busca</h2>
+      <p>Pesquisas, automação e configuração em um só lugar.</p>
+    </div>
+    <div class="search-activity-header-actions">
+      <button class="button-primary" type="button" data-manual-search-open>Nova busca <span aria-hidden="true">↗</span></button>
+      <button class="button-secondary search-activity-toggle" type="button" data-activity-toggle aria-expanded="false" aria-controls="search-activity-content">
+        <span data-activity-toggle-label>Ver atividade</span>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </header>
+  <div class="search-activity-content" id="search-activity-content" data-activity-content hidden>
+    <div class="search-activity-tabs" role="tablist" aria-label="Atividade de busca">
+      <button class="search-activity-tab is-active" type="button" role="tab" id="activity-tab-recent" aria-controls="activity-panel-recent" aria-selected="true" tabindex="0" data-activity-tab="recent">Recentes</button>
+      <button class="search-activity-tab" type="button" role="tab" id="activity-tab-manual" aria-controls="activity-panel-manual" aria-selected="false" tabindex="-1" data-activity-tab="manual">Busca manual</button>
+      <button class="search-activity-tab" type="button" role="tab" id="activity-tab-automation" aria-controls="activity-panel-automation" aria-selected="false" tabindex="-1" data-activity-tab="automation">Automação e histórico</button>
+      <button class="search-activity-tab" type="button" role="tab" id="activity-tab-checklist" aria-controls="activity-panel-checklist" aria-selected="false" tabindex="-1" data-activity-tab="checklist">Checklist</button>
+    </div>
+    <div class="search-activity-panel" id="activity-panel-recent" role="tabpanel" aria-labelledby="activity-tab-recent" data-activity-panel="recent">
+  <section class="recent-searches-section" aria-labelledby="recent-searches-title">
+  <article class="recent-searches-card">
     <header class="recent-searches-header">
       <div>
         <span class="section-kicker">BUSCA UNIFICADA</span>
         <h2 id="recent-searches-title">Pesquisas recentes</h2>
         <p>Retome uma consulta para revisar os anúncios encontrados nas fontes.</p>
       </div>
-      <div class="recent-searches-counter" aria-label="{{ recent_search_batches|length }} de 6 pesquisas recentes">
-        <strong>{{ "%02d"|format(recent_search_batches|length) }}</strong>
-        <span><b>/ 06</b><small>consultas</small></span>
+      <div class="recent-searches-counter" aria-label="{{ recent_search_batches|length|plural('consulta recente', 'consultas recentes') }}">
+        <strong>{{ recent_search_batches|length|plural('consulta', 'consultas') }}</strong>
       </div>
     </header>
 
@@ -109,11 +648,11 @@
               </span>
             </div>
             <div class="recent-search-item-meta">
-              <span>{% if batch.created_at %}{{ batch.created_at.strftime('%d/%m/%Y · %H:%M') }} UTC{% else %}Data indisponível{% endif %}</span>
+              <span>{% if batch.created_at %}{{ batch.created_at|local_datetime }} (Brasília){% else %}Data indisponível{% endif %}</span>
               <span title="{{ batch.source_names|join(', ') }}">{{ batch.successful_source_names|length }}/{{ batch.source_names|length }} fontes</span>
             </div>
             <div class="recent-search-item-foot">
-              <span>{{ batch.records_received }} anúncios encontrados</span>
+              <span>{{ batch.records_received|plural('anúncio encontrado', 'anúncios encontrados') }}</span>
               <span class="recent-search-open">Ver resultados <span aria-hidden="true">↗</span></span>
             </div>
           </a>
@@ -126,131 +665,28 @@
           <strong>Suas pesquisas aparecerão aqui</strong>
           <p>Faça uma busca unificada para acompanhar consultas recentes em todas as fontes.</p>
         </div>
-        <a href="#manual-search">Pesquisar oportunidades <span aria-hidden="true">↗</span></a>
+        <button class="button-secondary" type="button" data-manual-search-open>Pesquisar oportunidades <span aria-hidden="true">↗</span></button>
       </div>
     {% endif %}
   </article>
 </section>
+  </div>
 
-{% include "partials/dashboard_overview_live.html" %}
+  <div class="search-activity-panel activity-manual-panel" id="activity-panel-manual" role="tabpanel" aria-labelledby="activity-tab-manual" data-activity-panel="manual" hidden>
+    <div class="activity-manual-panel-content">
+      <h3>Pesquisar em uma fonte de vagas</h3>
+      <p>Defina o termo, a plataforma e os filtros para executar uma nova consulta sem alterar suas buscas anteriores.</p>
+      <button class="button-primary" type="button" data-manual-search-open>Abrir busca manual <span aria-hidden="true">↗</span></button>
+    </div>
+  </div>
 
-<section class="manual-search-section" id="manual-search" aria-labelledby="manual-search-title">
-  <article class="journey-card manual-search-card">
-    <header class="manual-search-header">
-      <div class="manual-search-heading-copy">
-        <span class="section-kicker">BUSCA MANUAL · FONTES APROVADAS</span>
-        <h2 id="manual-search-title">Pesquisar oportunidades</h2>
-        <p>Encontre vagas por cargo ou tecnologia e compare cada resultado com o seu perfil.</p>
-      </div>
-      <span class="manual-search-status"><span class="status-dot {% if searchable_sources %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span>{% if searchable_sources %}{{ searchable_sources|length }} fonte(s) disponível(is){% else %}Fonte não habilitada{% endif %}</span>
-    </header>
+  <div class="search-activity-panel" id="activity-panel-checklist" role="tabpanel" aria-labelledby="activity-tab-checklist" data-activity-panel="checklist" hidden>
+    {% include "partials/dashboard_overview_live.html" %}
+  </div>
 
-    {% if not profile_approved %}
-      <div class="manual-search-gate">
-        <div><strong>Seu perfil precisa estar aprovado</strong><p>Configure o currículo e o GitHub para comparar as oportunidades com suas competências.</p></div>
-        <a class="button-primary" href="{% if profile_saved %}/profile/review{% else %}/{% endif %}">{% if profile_saved %}Revisar meu perfil{% else %}Configurar meu perfil{% endif %} ↗</a>
-      </div>
-    {% elif not searchable_sources %}
-      <div class="manual-search-gate">
-        <div><strong>Nenhuma fonte está pronta para consulta</strong><p>Revise as permissões de robots.txt, a documentação e os Termos de Uso das plataformas.</p></div>
-        <a class="button-secondary" href="/sources">Revisar fontes ↗</a>
-      </div>
-    {% else %}
-      <form class="manual-search-form manual-search-form-v2" action="/dashboard/search" method="post" data-loading-form data-ajax-form data-manual-search-form>
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  
 
-        <div class="manual-search-primary">
-          <label class="search-query-field" for="manual-search-query">
-            <span>O que você procura?</span>
-            <input id="manual-search-query" type="search" name="tag" minlength="2" maxlength="140" required placeholder="Ex.: estágio em infraestrutura, Python, DevOps" aria-describedby="search-query-help" value="{{ selected_search_filters.get('tag', '') }}" data-search-primary>
-            <small id="search-query-help">Espaço exige todos os termos. Vírgula, ponto e vírgula ou “OU” buscam alternativas.</small>
-          </label>
-          <label class="search-source-field" for="manual-search-source">
-            <span>Onde pesquisar?</span>
-            <select id="manual-search-source" name="source_name" required>
-              <option value="__all__" {% if selected_search_filters.get('source_name') == '__all__' %}selected{% endif %}>Todas as fontes aprovadas</option>
-              {% for source in searchable_sources %}
-                <option value="{{ source.name }}" {% if selected_search_filters.get('source_name', 'Jobicy') == source.name %}selected{% endif %}>{{ source.name }}</option>
-              {% endfor %}
-            </select>
-            <small>{{ searchable_sources|length }} plataforma(s) disponível(is) para busca.</small>
-          </label>
-        </div>
-
-        <div class="manual-search-filter-heading">
-          <div><strong>Refinar resultados</strong><span>Filtros opcionais para aproximar a busca do que você procura.</span></div>
-          <span>OPCIONAL</span>
-        </div>
-        <div class="manual-search-filters">
-          <label class="search-location-field" for="manual-search-location">
-            <span>Cidade ou região</span>
-            <input id="manual-search-location" type="text" name="location" maxlength="100" placeholder="Ex.: Brasília - DF" value="{{ default_search_location }}">
-          </label>
-          <label for="manual-search-mode">
-            <span>Modalidade</span>
-            <select id="manual-search-mode" name="work_mode">
-              <option value="" {% if not default_search_work_mode %}selected{% endif %}>Todas</option>
-              <option value="remoto" {% if default_search_work_mode == 'remoto' %}selected{% endif %}>Remoto</option>
-              <option value="hibrido" {% if default_search_work_mode == 'hibrido' %}selected{% endif %}>Híbrido</option>
-              <option value="presencial" {% if default_search_work_mode == 'presencial' %}selected{% endif %}>Presencial</option>
-            </select>
-          </label>
-          <label for="manual-search-level">
-            <span>Nível</span>
-            <select id="manual-search-level" name="level">
-              <option value="">Todos</option>
-              <option value="entry-level" {% if selected_search_filters.get('level') == 'entry-level' %}selected{% endif %}>Entrada</option>
-              <option value="junior" {% if selected_search_filters.get('level') == 'junior' %}selected{% endif %}>Júnior</option>
-              <option value="midweight" {% if selected_search_filters.get('level') == 'midweight' %}selected{% endif %}>Pleno</option>
-              <option value="senior" {% if selected_search_filters.get('level') == 'senior' %}selected{% endif %}>Sênior</option>
-              <option value="director" {% if selected_search_filters.get('level') == 'director' %}selected{% endif %}>Direção</option>
-            </select>
-          </label>
-          <label for="manual-search-contract">
-            <span>Contratação</span>
-            <select id="manual-search-contract" name="job_type">
-              <option value="">Todos os tipos</option>
-              <option value="internship" {% if selected_search_filters.get('type') == 'internship' %}selected{% endif %}>Estágio</option>
-              <option value="full-time" {% if selected_search_filters.get('type') == 'full-time' %}selected{% endif %}>Tempo integral</option>
-              <option value="part-time" {% if selected_search_filters.get('type') == 'part-time' %}selected{% endif %}>Meio período</option>
-              <option value="contract" {% if selected_search_filters.get('type') == 'contract' %}selected{% endif %}>Contrato</option>
-            </select>
-          </label>
-        </div>
-
-        <div class="manual-search-submit-row">
-          <p><strong>A busca compara os anúncios com seu perfil aprovado.</strong><span>Os filtros de localidade e modalidade são aplicados aos resultados normalizados.</span></p>
-          <button class="button-primary" type="submit" data-loading-label="Pesquisando oportunidades…">Pesquisar oportunidades <span aria-hidden="true">↗</span></button>
-        </div>
-      </form>
-
-      <details class="manual-search-guidance">
-        <summary>Como a busca funciona e de onde vêm os resultados</summary>
-        <div>
-          <p>Espaço exige todos os termos. Vírgula, ponto e vírgula ou “OU” indicam alternativas. Exemplo: <strong>python devops</strong> procura resultados com os dois termos; <strong>python, devops</strong> aceita um ou outro.</p>
-          <p>Localidade e modalidade são filtros aplicados após a normalização dos anúncios. Em buscas por cidade, vagas remotas liberadas para todo o Brasil ou sem restrição geográfica também podem aparecer; vagas restritas a outros países são excluídas.</p>
-          <p>Jobicy, Huork, Himalayas e Arbeitnow permitem até 3 páginas por busca; Remote OK, We Work Remotely e Empregando Brasil consultam um único feed. Cada anúncio mantém o crédito e o link da fonte original. A presença em um feed não confirma, por si só, que a vaga continua aberta.</p>
-          <a href="/sources">Consultar fontes, permissões e condições de uso ↗</a>
-        </div>
-      </details>
-    {% endif %}
-
-    {% if total_postings > 0 %}
-      {% if status_check_ready %}
-        <form class="availability-check-action" action="/dashboard/verify-statuses" method="post" data-loading-form data-ajax-form>
-          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-          <span>As vagas salvas podem ter mudado de status desde a última busca.</span>
-          <button class="button-secondary" type="submit" data-loading-label="Verificando vagas…">Verificar disponibilidade das vagas ↻</button>
-        </form>
-      {% else %}
-        <p class="manual-search-footnote">Para verificar se as vagas continuam abertas, confira também o robots.txt do endpoint de status em <a href="/sources">Fontes</a>.</p>
-      {% endif %}
-    {% endif %}
-
-    <div class="automatic-search-note"><span class="status-dot {% if automation_settings.enabled %}status-dot-green{% else %}status-dot-blue{% endif %}" aria-hidden="true"></span><strong>Pesquisa automática</strong><span data-automation-note>{% if automation_settings.enabled %}Configurada no painel abaixo.{% else %}Configure os termos e ative no painel abaixo.{% endif %}</span></div>
-  </article>
-</section>
-
+  <div class="search-activity-panel" id="activity-panel-automation" role="tabpanel" aria-labelledby="activity-tab-automation" data-activity-panel="automation" hidden>
 <section class="automation-section" id="automation" aria-labelledby="automation-title">
   <article class="journey-card automation-card">
     <div class="journey-heading automation-heading">
@@ -275,7 +711,7 @@
       </div>
       <div class="automation-config">
         <span class="automation-label">ÚLTIMO CICLO</span>
-        <strong data-automation-last-run>{% if automation_settings.last_run_at %}{{ automation_settings.last_run_at.strftime('%d/%m/%Y às %H:%M') }} UTC{% else %}Ainda não executado{% endif %}</strong>
+        <strong data-automation-last-run>{% if automation_settings.last_run_at %}{{ automation_settings.last_run_at|local_datetime }} (Brasília){% else %}Ainda não executado{% endif %}</strong>
         <small>{% if not automation_profile_ready %}Perfil aprovado indisponível{% elif not automation_sources_ready %}Aguardando fonte liberada{% elif automation_settings.last_run_status == 'running' %}Em execução{% elif automation_settings.last_run_status == 'completed' %}Concluído{% elif automation_settings.last_run_status == 'partial' %}Concluído com falhas{% elif automation_settings.last_run_status == 'failed' %}Falhou{% elif automation_settings.last_run_status == 'blocked' %}Bloqueado por pré-requisito{% elif automation_operational %}Aguardando próximo ciclo{% else %}Aguardando ativação{% endif %}</small>
       </div>
     </div>
@@ -375,547 +811,143 @@
   </article>
 
   {% include "partials/dashboard_availability_live.html" %}
-  {% include "partials/automation_history.html" %}</section>
-
-<section class="matches-section" id="matches">
-  <p class="matches-freshness-note">
-    A data de publicação e a última aparição na fonte são informações distintas.
-    Um anúncio sem nova aparição pode continuar válido; o JobMatch não o encerra automaticamente.
-  </p>
-  <div class="matches-heading">
-    <div>
-      <span class="section-kicker">🎯 MATCHING</span>
-      <h2>Oportunidades compatíveis</h2>
-      {% if dashboard_search_query %}
-        <p>Busca global por “{{ dashboard_search_query }}”: {{ dashboard_total }} oportunidade(s) encontrada(s) em todas as páginas.</p>
-        <a class="match-global-search-clear" href="/dashboard">Limpar busca global ×</a>
-      {% else %}
-        <p>Compare requisitos, evidências e pontos a desenvolver em uma leitura rápida.</p>
-      {% endif %}
-    </div>
-    <span class="matches-total">{{ dashboard_total }} <small>{% if dashboard_total == 1 %}resultado{% else %}resultados{% endif %}</small></span>
+  {% include "partials/automation_history.html" %}
+</section>
   </div>
+  </div>
+  <dialog class="search-manual-dialog" id="manual-search-dialog" data-manual-search-dialog aria-labelledby="manual-search-title">
 
-  {% if matching_recalculated_count %}
-    <div class="notice success matching-refresh-notice" role="status">
-      Atualizamos automaticamente a compatibilidade de {{ matching_recalculated_count }} vaga(s) com o novo modelo de análise.
-    </div>
-  {% endif %}
+<section class="manual-search-section" id="manual-search" aria-labelledby="manual-search-title">
+  <article class="journey-card manual-search-card">
+    <header class="manual-search-header">
+      <div class="manual-search-heading-copy">
+        <span class="section-kicker">BUSCA MANUAL · FONTES APROVADAS</span>
+        <h2 id="manual-search-title">Pesquisar oportunidades</h2>
+        <p>Encontre vagas por cargo ou tecnologia e compare cada resultado com o seu perfil.</p>
+      </div>
+      <span class="manual-search-status"><span class="status-dot {% if searchable_sources %}status-dot-green{% else %}status-dot-amber{% endif %}" aria-hidden="true"></span>{% if searchable_sources %}{{ searchable_sources|length|plural('fonte disponível', 'fontes disponíveis') }}{% else %}Fonte não habilitada{% endif %}</span>
+      <button class="button-icon manual-search-close" type="button" data-manual-search-close aria-label="Fechar nova busca" title="Fechar">×</button>
+    </header>
 
-  {% if match_rows %}
-    {% if featured_matches %}
-      <section class="featured-matches" aria-labelledby="featured-matches-title">
-        <div class="featured-matches-heading">
-          <div>
-            <span class="section-kicker">SELEÇÃO PARA VOCÊ</span>
-            <h3 id="featured-matches-title">Melhores matches</h3>
-            <p>As oportunidades disponíveis com maior compatibilidade com seu perfil.</p>
-          </div>
-          <span class="featured-matches-count">{{ featured_matches|length }} destaque(s)</span>
+    {% if not profile_approved %}
+      <div class="manual-search-gate">
+        <div><strong>Seu perfil precisa estar aprovado</strong><p>Configure o currículo e o GitHub para comparar as oportunidades com suas competências.</p></div>
+        <a class="button-primary" href="{% if profile_saved %}/profile/review{% else %}/{% endif %}">{% if profile_saved %}Revisar meu perfil{% else %}Configurar meu perfil{% endif %} ↗</a>
+      </div>
+    {% elif not searchable_sources %}
+      <div class="manual-search-gate">
+        <div><strong>Nenhuma fonte está pronta para consulta</strong><p>Revise as permissões de robots.txt, a documentação e os Termos de Uso das plataformas.</p></div>
+        <a class="button-secondary" href="/sources">Revisar fontes ↗</a>
+      </div>
+    {% else %}
+      <form class="manual-search-form manual-search-form-v2" action="/dashboard/search" method="post" data-loading-form data-ajax-form data-manual-search-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="manual-search-primary">
+          <label class="search-query-field" for="manual-search-query">
+            <span>O que você procura?</span>
+            <input id="manual-search-query" type="search" name="tag" minlength="2" maxlength="140" required placeholder="Ex.: estágio em infraestrutura, Python, DevOps" aria-describedby="search-query-help" value="{{ selected_search_filters.get('tag', '') }}" data-search-primary>
+            <small id="search-query-help">Espaço exige todos os termos. Vírgula, ponto e vírgula ou “OU” buscam alternativas.</small>
+          </label>
+          <label class="search-source-field" for="manual-search-source">
+            <span>Onde pesquisar?</span>
+            <select id="manual-search-source" name="source_name" required>
+              <option value="__all__" {% if selected_search_filters.get('source_name') == '__all__' %}selected{% endif %}>Todas as fontes aprovadas</option>
+              {% for source in searchable_sources %}
+                <option value="{{ source.name }}" {% if selected_search_filters.get('source_name', 'Jobicy') == source.name %}selected{% endif %}>{{ source.name }}</option>
+              {% endfor %}
+            </select>
+            <small>{{ searchable_sources|length|plural('plataforma disponível para busca', 'plataformas disponíveis para busca') }}.</small>
+          </label>
         </div>
-        {% if featured_matches[0].result.score < 85 %}
-          <p class="featured-matches-guidance">Nenhuma vaga disponível atingiu 85% de compatibilidade. Estas são as melhores opções encontradas até agora.</p>
-        {% endif %}
-        <div class="featured-match-grid">
-          {% for item in featured_matches %}
-            {% set featured_score = item.result.score %}
-            {% set featured_band = 'high' if featured_score >= 80 else 'medium' if featured_score >= 60 else 'low' %}
-            <article class="featured-match-card score-band-{{ featured_band }}">
-              <div class="featured-match-top">
-                <div class="featured-match-company">
-                  <span class="company-avatar" aria-hidden="true">{{ item.posting.company_name[:1]|upper }}</span>
-                  <div>
-                    <h4 title="{{ item.posting.title }}">{{ item.posting.title }}</h4>
-                    <p>{{ item.posting.company_name }}</p>
-                  </div>
-                </div>
-                <div class="featured-match-score" role="img" aria-label="Compatibilidade de {{ '%.1f'|format(featured_score) }} por cento">
-                  <svg viewBox="0 0 64 64" aria-hidden="true">
-                    <circle class="featured-score-track" cx="32" cy="32" r="26" pathLength="100"></circle>
-                    <circle class="featured-score-value" cx="32" cy="32" r="26" pathLength="100" stroke-dasharray="{{ featured_score }} 100"></circle>
-                  </svg>
-                  <strong>{{ "%.0f"|format(featured_score) }}<small>%</small></strong>
-                </div>
-              </div>
-              <div class="featured-match-meta">
-                {% if item.posting.location_label %}
-                  <span>📍 {{ item.posting.location_label }}{% if item.posting.work_mode %} · {{ {'remoto': 'Remoto', 'hibrido': 'Híbrido', 'presencial': 'Presencial'}.get(item.posting.work_mode, item.posting.work_mode|title) }}{% endif %}</span>
-                {% elif item.posting.work_mode %}
-                  <span>🌐 {{ {'remoto': 'Remoto', 'hibrido': 'Híbrido', 'presencial': 'Presencial'}.get(item.posting.work_mode, item.posting.work_mode|title) }}</span>
-                {% endif %}
-                {% if item.posting.level %}<span>💼 {{ item.posting.level|title }}</span>{% endif %}
-                {% if item.posting.salary_min is not none or item.posting.salary_max is not none %}
-                  <span>💰 {{ item.posting.salary_currency or 'BRL' }}
-                    {% if item.posting.salary_min is not none %}{{ "%.0f"|format(item.posting.salary_min) }}{% endif %}
-                    {% if item.posting.salary_min is not none and item.posting.salary_max is not none %}–{% endif %}
-                    {% if item.posting.salary_max is not none %}{{ "%.0f"|format(item.posting.salary_max) }}{% endif %}
-                  </span>
-                {% endif %}
-              </div>
-              <div class="featured-match-bottom">
-                <span class="featured-match-freshness">
-                  {% if item.discovery_label == 'Recém-descoberta' %}● Nova no JobMatch
-                  {% elif item.unseen_days == 0 %}● Vista hoje
-                  {% else %}● Última aparição há {{ item.unseen_days }} dia(s){% endif %}
-                </span>
-                <a href="{{ item.posting.application_url or item.posting.job_url }}" target="_blank" rel="noopener noreferrer" aria-label="Abrir oportunidade {{ item.posting.title }} na fonte original">
-                  Abrir vaga <span aria-hidden="true">↗</span>
-                </a>
-              </div>
-            </article>
-          {% endfor %}
+
+        <div class="manual-search-filter-heading">
+          <div><strong>Refinar resultados</strong><span>Filtros opcionais para aproximar a busca do que você procura.</span></div>
+          <span>OPCIONAL</span>
         </div>
-      </section>
+        <div class="manual-search-filters">
+          <label class="search-location-field" for="manual-search-location">
+            <span>Cidade ou região</span>
+            <input id="manual-search-location" type="text" name="location" maxlength="100" placeholder="Ex.: Brasília - DF" value="{{ default_search_location }}">
+          </label>
+          <label for="manual-search-mode">
+            <span>Modalidade</span>
+            <select id="manual-search-mode" name="work_mode">
+              <option value="" {% if not default_search_work_mode %}selected{% endif %}>Todas</option>
+              <option value="remoto" {% if default_search_work_mode == 'remoto' %}selected{% endif %}>Remoto</option>
+              <option value="hibrido" {% if default_search_work_mode == 'hibrido' %}selected{% endif %}>Híbrido</option>
+              <option value="presencial" {% if default_search_work_mode == 'presencial' %}selected{% endif %}>Presencial</option>
+            </select>
+          </label>
+          <label for="manual-search-level">
+            <span>Nível</span>
+            <select id="manual-search-level" name="level">
+              <option value="">Todos</option>
+              <option value="entry-level" {% if selected_search_filters.get('level') == 'entry-level' %}selected{% endif %}>Júnior</option>
+              <option value="junior" {% if selected_search_filters.get('level') == 'junior' %}selected{% endif %}>Júnior</option>
+              <option value="midweight" {% if selected_search_filters.get('level') == 'midweight' %}selected{% endif %}>Pleno</option>
+              <option value="senior" {% if selected_search_filters.get('level') == 'senior' %}selected{% endif %}>Sênior</option>
+              <option value="director" {% if selected_search_filters.get('level') == 'director' %}selected{% endif %}>Direção</option>
+            </select>
+          </label>
+          <label for="manual-search-contract">
+            <span>Contratação</span>
+            <select id="manual-search-contract" name="job_type">
+              <option value="">Todos os tipos</option>
+              <option value="internship" {% if selected_search_filters.get('type') == 'internship' %}selected{% endif %}>Estágio</option>
+              <option value="full-time" {% if selected_search_filters.get('type') == 'full-time' %}selected{% endif %}>Tempo integral</option>
+              <option value="part-time" {% if selected_search_filters.get('type') == 'part-time' %}selected{% endif %}>Meio período</option>
+              <option value="contract" {% if selected_search_filters.get('type') == 'contract' %}selected{% endif %}>Contrato</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="manual-search-submit-row">
+          <p><strong>A busca compara os anúncios com seu perfil aprovado.</strong><span>Os filtros de localidade e modalidade são aplicados aos resultados normalizados.</span></p>
+          <button class="button-primary" type="submit" data-loading-label="Pesquisando oportunidades…">Pesquisar oportunidades <span aria-hidden="true">↗</span></button>
+        </div>
+      </form>
+
+      <details class="manual-search-guidance">
+        <summary>Como a busca funciona e de onde vêm os resultados</summary>
+        <div>
+          <p>Espaço exige todos os termos. Vírgula, ponto e vírgula ou “OU” indicam alternativas. Exemplo: <strong>python devops</strong> procura resultados com os dois termos; <strong>python, devops</strong> aceita um ou outro.</p>
+          <p>Localidade e modalidade são filtros aplicados após a normalização dos anúncios. Em buscas por cidade, vagas remotas liberadas para todo o Brasil ou sem restrição geográfica também podem aparecer; vagas restritas a outros países são excluídas.</p>
+          <p>Jobicy, Huork, Himalayas e Arbeitnow permitem até 3 páginas por busca; Remote OK, We Work Remotely e Empregando Brasil consultam um único feed. Cada anúncio mantém o crédito e o link da fonte original. A presença em um feed não confirma, por si só, que a vaga continua aberta.</p>
+          <a href="/sources">Consultar fontes, permissões e condições de uso ↗</a>
+        </div>
+      </details>
     {% endif %}
-    <section class="match-filter-panel" aria-label="Filtros das oportunidades">
-      <div class="match-toolbar">
-        <div class="match-filters" role="group" aria-label="Filtrar por compatibilidade">
-          <button type="button" class="filter-pill is-active" data-match-filter="all" aria-pressed="true">Todas <span>{{ match_rows|length }}</span></button>
-          <button type="button" class="filter-pill" data-match-filter="excellent" aria-pressed="false">85%+ <span>{{ score_summary.excellent }}</span></button>
-          <button type="button" class="filter-pill" data-match-filter="good" aria-pressed="false">65–84% <span>{{ score_summary.good }}</span></button>
-          <button type="button" class="filter-pill" data-match-filter="regular" aria-pressed="false">Abaixo de 65% <span>{{ score_summary.regular }}</span></button>
-        </div>
-      </div>
 
-      <div class="match-primary-filters">
-        <label class="match-search-field" for="match-search-filter">
-          <span>Buscar nesta página</span>
-          <input
-            id="match-search-filter"
-            type="search"
-            data-match-search-filter
-            placeholder="Cargo, empresa ou tecnologia"
-            aria-describedby="match-search-help"
-            autocomplete="off"
-          >
-          <small id="match-search-help">Pesquisa entre as {{ match_rows|length }} oportunidades desta página.</small>
-        </label>
-
-        <label class="match-primary-select" for="match-mode-filter">
-          <span>Modalidade</span>
-          <select id="match-mode-filter" data-match-mode-filter>
-            <option value="">Todas</option>
-            <option value="remote">Remoto</option>
-            <option value="hybrid">Híbrido</option>
-            <option value="onsite">Presencial</option>
-          </select>
-        </label>
-
-        <label class="match-primary-select" for="match-level-filter">
-          <span>Nível</span>
-          <select id="match-level-filter" data-match-job-level-filter>
-            <option value="">Todos os níveis</option>
-            <option value="internship">Estágio / trainee</option>
-            <option value="junior">Júnior / entry-level</option>
-            <option value="midweight">Pleno</option>
-            <option value="senior">Sênior</option>
-            <option value="director">Direção</option>
-          </select>
-        </label>
-
-        <details class="match-more-filters" data-more-match-filters>
-          <summary>
-            <span class="match-more-icon" aria-hidden="true">⌄</span>
-            <span>Mais filtros</span>
-            <span class="match-more-count" data-more-filter-count hidden>0</span>
-          </summary>
-          <div class="match-advanced-filters" role="group" aria-label="Filtros adicionais de oportunidades">
-            <label for="match-city-filter">Cidade ou região
-              <input id="match-city-filter" type="search" data-match-city-filter placeholder="Ex.: Brasília, DF">
-            </label>
-            <label for="match-currency-filter">Moeda do salário
-              <select id="match-currency-filter" data-match-currency-filter>
-                <option value="BRL">BRL · Real</option>
-                <option value="USD">USD · Dólar</option>
-                <option value="EUR">EUR · Euro</option>
-                <option value="GBP">GBP · Libra</option>
-                <option value="CAD">CAD · Dólar canadense</option>
-                <option value="AUD">AUD · Dólar australiano</option>
-              </select>
-            </label>
-            <label for="match-salary-min-filter">Salário mínimo
-              <input id="match-salary-min-filter" type="number" min="0" step="100" data-match-salary-min-filter placeholder="Ex.: 3000">
-            </label>
-            <label for="match-salary-max-filter">Salário máximo
-              <input id="match-salary-max-filter" type="number" min="0" step="100" data-match-salary-max-filter placeholder="Ex.: 6000">
-            </label>
-          </div>
-        </details>
-
-        <button class="match-filter-clear" type="button" data-reset-all-match-filters disabled>
-          Limpar tudo
-        </button>
-      </div>
-
-      <div class="match-active-filters" data-active-match-filters hidden aria-live="polite">
-        <span class="match-active-label">Filtros ativos</span>
-        <div class="match-active-chips" data-active-match-chips></div>
-      </div>
-      <p class="match-filter-results" data-match-filter-result-count aria-live="polite">{{ match_rows|length }} resultados nesta página</p>
-      <p class="match-filter-hint" data-match-filter-feedback aria-live="polite">
-        A faixa salarial compara apenas anúncios com salário informado na moeda selecionada.
-      </p>
-    </section>
-
-    <div class="match-results-toolbar">
-      <div class="match-results-summary">
-        <strong>{{ dashboard_total }}</strong>
-        <span>oportunidades encontradas</span>
-        <span class="match-results-page">Página {{ dashboard_page }} de {{ dashboard_pages }}</span>
-      </div>
-      <div class="match-view-switch" role="group" aria-label="Visualização das oportunidades">
-        <span>Visualizar</span>
-        <button type="button" class="is-active" data-match-view="grid" aria-pressed="true" aria-label="Visualização em grade" title="Grade de duas colunas">
-          <svg viewBox="0 0 20 20" aria-hidden="true">
-            <rect x="2.5" y="2.5" width="6" height="6" rx="1"></rect>
-            <rect x="11.5" y="2.5" width="6" height="6" rx="1"></rect>
-            <rect x="2.5" y="11.5" width="6" height="6" rx="1"></rect>
-            <rect x="11.5" y="11.5" width="6" height="6" rx="1"></rect>
-          </svg>
-        </button>
-        <button type="button" data-match-view="list" aria-pressed="false" aria-label="Visualização em lista compacta" title="Lista compacta">
-          <svg viewBox="0 0 20 20" aria-hidden="true">
-            <path d="M7.5 4.5h10M7.5 10h10M7.5 15.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
-            <circle cx="3.5" cy="4.5" r="1" fill="currentColor"></circle>
-            <circle cx="3.5" cy="10" r="1" fill="currentColor"></circle>
-            <circle cx="3.5" cy="15.5" r="1" fill="currentColor"></circle>
-          </svg>
-        </button>
-      </div>
-      <div class="match-sort-control">
-        <span class="match-sort-caption">ORDENAR POR</span>
-        <nav class="match-sort-options" aria-label="Ordenar oportunidades">
-          <a class="match-sort-option{% if dashboard_sort == 'recent' %} is-active{% endif %}" data-sort="recent" data-preserve-scroll {% if dashboard_sort == 'recent' %}aria-current="page"{% endif %} href="/dashboard?sort=recent&page=1{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}{% if dashboard_search_query %}&q={{ dashboard_search_query|urlencode }}{% endif %}" title="Mostrar primeiro as oportunidades descobertas mais recentemente"><span class="match-sort-icon" aria-hidden="true">◷</span><span>Mais recentes</span></a>
-          <a class="match-sort-option{% if dashboard_sort == 'score' %} is-active{% endif %}" data-sort="score" data-preserve-scroll {% if dashboard_sort == 'score' %}aria-current="page"{% endif %} href="/dashboard?sort=score&page=1{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}{% if dashboard_search_query %}&q={{ dashboard_search_query|urlencode }}{% endif %}" title="Ordenar pela maior compatibilidade com seu perfil"><span class="match-sort-icon" aria-hidden="true">✦</span><span>Maior compatibilidade</span></a>
-          <a class="match-sort-option{% if dashboard_sort == 'published' %} is-active{% endif %}" data-sort="published" data-preserve-scroll {% if dashboard_sort == 'published' %}aria-current="page"{% endif %} href="/dashboard?sort=published&page=1{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}{% if dashboard_search_query %}&q={{ dashboard_search_query|urlencode }}{% endif %}" title="Ordenar pela data de publicação informada pela fonte"><span class="match-sort-icon" aria-hidden="true">▤</span><span>Publicação recente</span></a>
-        </nav>
-      </div>
-    </div>
-    <div class="match-list" data-match-list>
-      {% for item in match_rows %}
-        {% set score_value = item.result.score %}
-        {% set score_level = 'excellent' if score_value >= 85 else 'good' if score_value >= 65 else 'regular' %}
-        {% set score_band = 'high' if score_value >= 80 else 'medium' if score_value >= 60 else 'low' %}
-        <article class="match-card" id="match-{{ item.posting.id }}" data-match-card data-match-score="{{ score_value }}" data-match-level="{{ score_level }}" data-match-job-level="{{ (item.posting.level or '')|lower }}" data-match-work-mode="{{ (item.posting.work_mode or '')|lower }}" data-match-location="{{ ((item.posting.location_label or '') ~ ' ' ~ (item.posting.locations|join(' ')))|lower }}" data-match-salary-min="{{ item.posting.salary_min if item.posting.salary_min is not none else '' }}" data-match-salary-max="{{ item.posting.salary_max if item.posting.salary_max is not none else '' }}" data-match-currency="{{ (item.posting.salary_currency or '')|upper }}"
-          data-match-search="{{ (item.posting.title ~ ' ' ~ item.posting.company_name ~ ' ' ~ item.posting.location_label ~ ' ' ~ (item.posting.technologies|join(' ')) ~ ' ' ~ (item.posting.activities|join(' ')) ~ ' ' ~ (item.result.requirements_met|join(' ')) ~ ' ' ~ (item.result.requirements_missing|join(' ')) ~ ' ' ~ item.source.name)|lower }}">
-          <div class="match-card-main">
-            <div class="match-card-topline">
-              <div class="company-avatar" aria-hidden="true">{{ item.posting.company_name[:1]|upper }}</div>
-              <div class="match-title-block">
-                <div class="match-role-line">
-                  <h3>{{ item.posting.title }}</h3>
-                  {% if item.discovery_label == 'Recém-descoberta' %}
-                    <span class="match-recency-pill">Nova</span>
-                  {% elif item.unseen_days > 0 %}
-                    <span class="match-recency-pill">Vista há {{ item.unseen_days }} dia(s)</span>
-                  {% endif %}
-                  {% if item.not_seen_in_selected_run %}<span class="muted-signal">Não reencontrada nesta busca completa com os mesmos filtros. Isso não confirma encerramento.</span>{% endif %}
-                  {% if score_value >= 90 %}<span class="hot-match">🔥 Match em destaque</span>{% endif %}
-                </div>
-                <p class="match-company">{{ item.posting.company_name }}</p>
-              </div>
-              <div class="match-score-badge match-{{ score_level }} score-band-{{ score_band }}">
-                <svg class="score-ring" viewBox="0 0 72 72" role="img" aria-label="Compatibilidade de {{ '%.1f'|format(score_value) }} por cento">
-                  <circle class="score-ring-track" cx="36" cy="36" r="29" pathLength="100"></circle>
-                  <circle class="score-ring-value" cx="36" cy="36" r="29" pathLength="100" stroke-dasharray="{{ score_value }} 100"></circle>
-                </svg>
-                <span class="score-ring-number"><strong>{{ "%.0f"|format(score_value) }}</strong><small>%</small></span>
-                <span class="score-ring-caption">MATCH</span>
-              </div>
-            </div>
-
-            <div class="match-meta">
-              {% if item.posting.location_label or item.posting.work_mode %}
-                <span class="match-meta-item match-meta-location-mode">
-                  <i aria-hidden="true">📍</i>
-                  {% if item.posting.location_label %}{{ item.posting.location_label }}{% endif %}
-                  {% if item.posting.location_label and item.posting.work_mode %} · {% endif %}
-                  {% if item.posting.work_mode %}
-                    {{ {'remoto': 'Remoto', 'hibrido': 'Híbrido', 'presencial': 'Presencial'}.get(item.posting.work_mode, item.posting.work_mode|title) }}
-                  {% endif %}
-                </span>
-              {% endif %}
-              {% if item.posting.level %}
-                <span class="match-meta-item match-meta-level"><i aria-hidden="true">💼</i>{{ item.posting.level|title }}</span>
-              {% endif %}
-              {% if item.posting.salary_min is not none or item.posting.salary_max is not none %}
-                <span class="match-meta-item match-meta-salary"><i aria-hidden="true">💰</i>
-                  {{ item.posting.salary_currency or 'BRL' }}
-                  {% if item.posting.salary_min is not none %} {{ "%.0f"|format(item.posting.salary_min) }}{% endif %}
-                  {% if item.posting.salary_min is not none and item.posting.salary_max is not none %}–{% endif %}
-                  {% if item.posting.salary_max is not none %}{{ "%.0f"|format(item.posting.salary_max) }}{% endif %}
-                </span>
-              {% endif %}
-            </div>
-
-            {% if item.result.requirements_met or item.result.requirements_missing %}
-              <div class="match-skills">
-                {% if item.result.requirements_met %}
-                  <div class="skill-group">
-                    <span class="skill-group-label">NO SEU PERFIL</span>
-                    <div class="skill-tags">
-                      {% for skill in item.result.requirements_met[:4] %}
-                        <span class="skill-tag skill-present" title="{{ skill }}">✓ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
-                      {% endfor %}
-                      {% if item.result.requirements_met|length > 4 %}
-                        <details class="skill-more">
-                          <summary>+{{ item.result.requirements_met|length - 4 }}</summary>
-                          <div class="skill-more-content">
-                            {% for skill in item.result.requirements_met[4:] %}
-                              <span class="skill-tag skill-present" title="{{ skill }}">✓ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
-                            {% endfor %}
-                          </div>
-                        </details>
-                      {% endif %}
-                    </div>
-                  </div>
-                {% endif %}
-                {% if item.result.requirements_missing %}
-                  <div class="skill-group">
-                    <span class="skill-group-label">PONTOS A DESENVOLVER</span>
-                    <div class="skill-tags">
-                      {% for skill in item.result.requirements_missing[:4] %}
-                        <span class="skill-tag skill-missing" title="{{ skill }}">＋ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
-                      {% endfor %}
-                      {% if item.result.requirements_missing|length > 4 %}
-                        <details class="skill-more">
-                          <summary>+{{ item.result.requirements_missing|length - 4 }}</summary>
-                          <div class="skill-more-content">
-                            {% for skill in item.result.requirements_missing[4:] %}
-                              <span class="skill-tag skill-missing" title="{{ skill }}">＋ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
-                            {% endfor %}
-                          </div>
-                        </details>
-                      {% endif %}
-                    </div>
-                  </div>
-                {% endif %}
-              </div>
-            {% endif %}
-            <div class="match-footer">
-              <div class="match-context">
-                {% if item.source.name == 'Remote OK' %}
-                  <span class="source-chip">Fonte: <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Remote OK · anúncio original</a></span>
-                {% elif item.source.name == 'We Work Remotely' %}
-                  <span class="source-chip">Fonte: <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">We Work Remotely · anúncio original</a></span>
-                {% elif item.source.name == 'Empregando Brasil' %}
-                  <span class="source-chip">Fonte: <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Empregando Brasil · anúncio original</a></span>
-                {% elif item.source.name == 'Huork' %}
-                  <span class="source-chip">Fonte: <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Huork · anúncio original</a></span>
-                {% elif item.source.name == 'Himalayas' %}
-                  <span class="source-chip">Fonte: <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Himalayas · anúncio original</a></span>
-                {% elif item.source.name == 'Arbeitnow' %}
-                  <span class="source-chip">Fonte: <a href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Arbeitnow · anúncio original</a></span>
-                {% else %}
-                  <span class="source-chip">Fonte: {{ item.source.name }}</span>
-                {% endif %}
-                {% if item.posting.availability_status == 'active' %}
-                  <span class="availability availability-active">{% if item.posting.last_verified_at %}● Status confirmado: ativa{% else %}● Anunciada como ativa{% endif %}</span>
-                {% elif item.posting.availability_status == 'closed' %}
-                  <span class="availability availability-closed">{% if item.posting.last_verified_at %}● Status confirmado: encerrada{% else %}● Encerrada{% endif %}</span>
-                {% else %}
-                  <span class="availability availability-unknown">{% if item.posting.last_verified_at %}● Status consultado: desconhecido{% else %}● Não verificada{% endif %}</span>
-                {% endif %}
-                {% if item.posting.last_verified_at %}<small class="availability-check-date">Verificada em {{ item.posting.last_verified_at.strftime('%d/%m/%Y às %H:%M') }} UTC</small>{% endif %}
-              </div>
-              <div class="match-actions">
-                {% if item.posting.application_url %}
-                  <a class="button-primary button-apply match-primary-action" href="{{ item.posting.application_url }}" target="_blank" rel="noopener noreferrer">Ver candidatura <span aria-hidden="true">↗</span></a>
-                  {% if item.posting.job_url != item.posting.application_url %}<a class="button-quiet match-secondary-action" href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Anúncio original</a>{% endif %}
-                {% else %}
-                  <a class="button-primary button-apply match-primary-action" href="{{ item.posting.job_url }}" target="_blank" rel="noopener noreferrer">Ver oportunidade <span aria-hidden="true">↗</span></a>
-                {% endif %}
-                {% if item.application %}
-                  <a class="button-quiet match-secondary-action" href="/applications">Acompanhar · {{ application_statuses[item.application.status] }}</a>
-                {% else %}
-                  <form class="match-save-form" action="/applications/{{ item.posting.id }}/save" method="post" data-loading-form data-ajax-form>
-<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                    <button class="button-quiet match-save-button" type="submit" aria-label="Salvar na minha jornada" title="Salvar na minha jornada" data-loading-label="Salvando…">
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h11v15l-5.5-3.7-5.5 3.7v-15Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-                    </button>
-                  </form>
-                {% endif %}
-              </div>
-            </div>
-
-            <details class="match-explanation">
-              <summary>✨ Entenda esta compatibilidade <span aria-hidden="true">⌄</span></summary>
-              <div class="match-explanation-body">
-                <p>{{ item.result.explanation }}</p>
-                <div class="match-timing-details">
-                  {% if item.posting.published_at %}<span>Publicada em {{ item.posting.published_at.strftime('%d/%m/%Y') }}</span>{% endif %}
-                  <span>Identificada no JobMatch em {{ item.posting.first_seen_at.strftime('%d/%m/%Y') }}</span>
-                  <span>Última aparição na fonte em {{ item.posting.last_seen_at.strftime('%d/%m/%Y') }}</span>
-                  {% set job_types = item.posting.raw_payload.get('jobType', []) if item.posting.raw_payload else [] %}
-                  {% if job_types %}
-                    <span>Contratação:
-                      {% if job_types is string %}{{ job_types|replace('-', ' ')|title }}
-                      {% else %}{{ job_types|join(', ')|replace('-', ' ')|title }}{% endif %}
-                    </span>
-                  {% endif %}
-                </div>
-                <div class="match-criteria-grid" aria-label="Compatibilidade por critério">
-                  {% for criterion_key, criterion_label in [
-                    ('role_alignment', 'Objetivo profissional'),
-                    ('technologies', 'Tecnologias'),
-                    ('activities', 'Atividades'),
-                    ('experience_level', 'Nível'),
-                    ('location_and_work_mode', 'Localidade e modalidade'),
-                    ('education', 'Formação')
-                  ] %}
-                    {% set criterion = item.result.criterion_scores.get(criterion_key, {}) %}
-                    {% if criterion.get('available') %}
-                      <div class="match-criterion">
-                        <span>{{ criterion_label }}</span>
-                        <strong>{{ '%.0f'|format(criterion.get('score') or 0) }}%</strong>
-                        <span class="match-criterion-meter" role="img" aria-label="{{ criterion_label }}: {{ '%.0f'|format(criterion.get('score') or 0) }} por cento">
-                          <span style="width: {{ criterion.get('score') or 0 }}%"></span>
-                        </span>
-                        {% if criterion_key == 'role_alignment' %}
-                          {% if criterion.get('matched') %}<small>Alinhado: {{ criterion.get('matched')|join(', ') }}</small>{% endif %}
-                          {% if criterion.get('missing') %}<small class="criterion-missing">Não identificado: {{ criterion.get('missing')|join(', ') }}</small>{% endif %}
-                        {% endif %}
-                      </div>
-                    {% endif %}
-                  {% endfor %}
-                </div>
-                <p class="match-role-alignment-note">O alinhamento com seu objetivo profissional é avaliado separadamente das competências e experiências comprovadas.</p>
-                {% set data_coverage = item.result.criterion_scores.get('metadata', {}).get('data_coverage', 0) %}
-                <p class="match-data-coverage">Cobertura dos dados da vaga: <strong>{{ data_coverage|int }}%</strong>{% if data_coverage < 40 %} · análise limitada pelas informações disponíveis{% endif %}</p>
-                {% if item.posting.recruiter_signal_status == 'recent_public_signal' %}
-                  <p class="recruiter-signal">Há um sinal público recente de recrutamento documentado. Isso não confirma que a candidatura será analisada ou respondida.</p>
-                {% elif item.posting.recruiter_signal_status == 'identified' %}
-                  <p class="muted-signal">A fonte identifica um recrutador, mas não há confirmação de atividade recente.</p>
-                {% else %}
-                  <p class="muted-signal">Não há evidência pública recente de atividade de recrutamento.</p>
-                {% endif %}
-                {% if item.source.attribution_text %}<small class="source-credit">Crédito: {{ item.source.attribution_text }}</small>{% endif %}
-              </div>
-            </details>
-          </div>
-        </article>
-      {% endfor %}
-    </div>
-    {% if dashboard_pages > 1 %}
-      {% set page_start = [1, dashboard_page - 2]|max %}
-      {% set page_end = [dashboard_pages, dashboard_page + 2]|min %}
-      <nav class="pagination pagination-numbered" aria-label="Paginação de oportunidades">
-        {% if dashboard_page > 1 %}
-          <a class="button-secondary pagination-previous" href="/dashboard?page={{ dashboard_page - 1 }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}{% if dashboard_search_query %}&q={{ dashboard_search_query|urlencode }}{% endif %}#matches">← Anterior</a>
-        {% else %}
-          <span class="button-secondary pagination-disabled" aria-disabled="true">← Anterior</span>
-        {% endif %}
-
-        <div class="pagination-pages" aria-label="Escolher página">
-          {% if page_start > 1 %}
-            <a href="/dashboard?page=1&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}{% if dashboard_search_query %}&q={{ dashboard_search_query|urlencode }}{% endif %}#matches" aria-label="Página 1">1</a>
-            {% if page_start > 2 %}<span class="pagination-ellipsis" aria-hidden="true">…</span>{% endif %}
-          {% endif %}
-          {% for page_number in range(page_start, page_end + 1) %}
-            {% if page_number == dashboard_page %}
-              <span class="is-current" aria-current="page" aria-label="Página {{ page_number }}, atual">{{ page_number }}</span>
-            {% else %}
-              <a href="/dashboard?page={{ page_number }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}{% if dashboard_search_query %}&q={{ dashboard_search_query|urlencode }}{% endif %}#matches" aria-label="Página {{ page_number }}">{{ page_number }}</a>
-            {% endif %}
-          {% endfor %}
-          {% if page_end < dashboard_pages %}
-            {% if page_end < dashboard_pages - 1 %}<span class="pagination-ellipsis" aria-hidden="true">…</span>{% endif %}
-            <a href="/dashboard?page={{ dashboard_pages }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}{% if dashboard_search_query %}&q={{ dashboard_search_query|urlencode }}{% endif %}#matches" aria-label="Página {{ dashboard_pages }}">{{ dashboard_pages }}</a>
-          {% endif %}
-        </div>
-
-        {% if dashboard_page < dashboard_pages %}
-          <a class="button-secondary pagination-next" href="/dashboard?page={{ dashboard_page + 1 }}&sort={{ dashboard_sort }}{% if search_run %}&search_run_id={{ search_run.id }}{% endif %}{% if search_batch %}&search_batch_id={{ search_batch.id }}{% endif %}{% if dashboard_search_query %}&q={{ dashboard_search_query|urlencode }}{% endif %}#matches">Próxima →</a>
-        {% else %}
-          <span class="button-secondary pagination-disabled" aria-disabled="true">Próxima →</span>
-        {% endif %}
-      </nav>
+    {% if total_postings > 0 %}
+      {% if status_check_ready %}
+        <form class="availability-check-action" action="/dashboard/verify-statuses" method="post" data-loading-form data-ajax-form>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <span>As vagas salvas podem ter mudado de status desde a última busca.</span>
+          <button class="button-secondary" type="submit" data-loading-label="Verificando vagas…">Verificar disponibilidade das vagas ↻</button>
+        </form>
+      {% else %}
+        <p class="manual-search-footnote">Para verificar se as vagas continuam abertas, confira também o robots.txt do endpoint de status em <a href="/sources">Fontes</a>.</p>
+      {% endif %}
     {% endif %}
-    <div class="filter-empty" data-match-empty hidden>
-      <span aria-hidden="true">⌕</span><strong>Nenhuma vaga encontrada nesta página.</strong><p>Remova um filtro ou avance para outra página para consultar mais oportunidades.</p>
-      <button type="button" class="button-secondary" data-reset-match-filters>Limpar filtros</button>
-    </div>
-  {% else %}
-    <div class="empty-match-state" role="status">
-      <div class="empty-match-icon" aria-hidden="true"><span>⌕</span></div>
-      <div class="empty-match-copy">
-        {% if search_batch %}
-          {% if search_batch.status == 'completed' %}
-            <span class="section-kicker">BUSCA UNIFICADA CONCLUÍDA</span>
-            <h3>Nenhuma compatibilidade nesta busca.</h3>
-            <p>A consulta “{{ search_batch.query_parameters.get('tag', 'selecionada') }}” recebeu {{ search_batch.records_received }} anúncio(s), mas nenhum foi associado a uma compatibilidade nesta execução.</p>
-          {% elif search_batch.status == 'partial' %}
-            <span class="section-kicker">BUSCA UNIFICADA PARCIAL</span>
-            <h3>Esta busca teve resultados parciais.</h3>
-            <p>{{ search_batch.successful_source_names|length }} de {{ search_batch.source_names|length }} fontes responderam. Não houve compatibilidades para exibir nesta consulta; confira o histórico ou tente outra busca.</p>
-          {% else %}
-            <span class="section-kicker">BUSCA UNIFICADA</span>
-            <h3>Esta busca não gerou compatibilidades.</h3>
-            <p>Nenhuma fonte concluiu a consulta “{{ search_batch.query_parameters.get('tag', 'selecionada') }}”. Os detalhes das falhas estão no aviso acima.</p>
-          {% endif %}
-        {% elif search_run %}
-          {% if search_run.status == 'completed' %}
-            <span class="section-kicker">BUSCA CONCLUÍDA</span>
-            <h3>Nenhuma compatibilidade nesta busca.</h3>
-            <p>A consulta “{{ search_run.query_parameters.get('tag', 'selecionada') }}” recebeu {{ search_run.records_received }} anúncio(s), mas não há compatibilidades associadas a esta execução.</p>
-          {% elif search_run.status == 'partial' %}
-            <span class="section-kicker">BUSCA PARCIAL</span>
-            <h3>Esta execução terminou parcialmente.</h3>
-            <p>A consulta “{{ search_run.query_parameters.get('tag', 'selecionada') }}” não gerou compatibilidades para exibir. Confira o status da fonte ou tente novamente.</p>
-          {% else %}
-            <span class="section-kicker">EXECUÇÃO {{ search_run.status|upper }}</span>
-            <h3>Não foi possível concluir esta busca.</h3>
-            <p>{{ search_run.error_message or 'A execução não retornou oportunidades compatíveis. Você pode consultar o painel geral ou iniciar uma nova busca.' }}</p>
-          {% endif %}
-        {% elif dashboard_search_query %}
-          <span class="section-kicker">BUSCA GLOBAL</span>
-          <h3>Nenhuma oportunidade corresponde a “{{ dashboard_search_query }}”.</h3>
-          <p>A pesquisa considerou as oportunidades armazenadas, incluindo cargos, empresas, descrições, tecnologias e competências. Experimente outros termos ou limpe a busca.</p>
-          <a class="button-secondary" href="/dashboard">Limpar busca global</a>
-        {% else %}
-          <span class="section-kicker">MATCHING · SEU PAINEL</span>
-          <h3>Ainda não há oportunidades para comparar.</h3>
-          {% if not profile_approved %}
-            <p>Aprove seu perfil profissional para que o JobMatch possa comparar os requisitos das vagas com suas experiências e tecnologias.</p>
-          {% elif not searchable_sources %}
-            <p>Seu perfil está aprovado. Revise e habilite uma fonte com adaptador para iniciar uma busca real e gerar compatibilidades.</p>
-          {% else %}
-            <p>Seu perfil está pronto. Inicie uma busca nas fontes habilitadas para comparar requisitos, evidências e pontos a desenvolver.</p>
-          {% endif %}
-        {% endif %}
-        <div class="empty-match-meta">
-          <span><strong>{{ total_postings }}</strong> vagas armazenadas</span>
-          <span><strong>{{ searchable_sources|length }}</strong> fontes disponíveis para busca</span>
-        </div>
-      </div>
-      <div class="empty-match-actions">
-        {% if search_run or search_batch %}
-          <a class="button-primary" href="/dashboard#matches">Ver todas as compatibilidades <span aria-hidden="true">↗</span></a>
-        {% endif %}
-        {% if not profile_approved %}
-          <a class="button-secondary" href="{% if profile_saved %}/profile/review{% else %}/{% endif %}">Revisar meu perfil <span aria-hidden="true">↗</span></a>
-        {% elif not searchable_sources %}
-          <a class="button-secondary" href="/sources">Revisar fontes <span aria-hidden="true">↗</span></a>
-        {% else %}
-          <a class="button-secondary" href="#manual-search">Fazer nova busca <span aria-hidden="true">↗</span></a>
-        {% endif %}
-        <a class="button-quiet" href="/sources">Gerenciar fontes</a>
-      </div>
-    </div>
-  {% endif %}
+
+    <div class="automatic-search-note"><span class="status-dot {% if automation_settings.enabled %}status-dot-green{% else %}status-dot-blue{% endif %}" aria-hidden="true"></span><strong>Pesquisa automática</strong><span data-automation-note>{% if automation_settings.enabled %}Configurada na aba Automação e histórico.{% else %}Configure os termos na aba Automação e histórico.{% endif %}</span></div>
+  </article>
+</section>
+</dialog>
 </section>
 
 <section class="sources-summary-panel">
   <div class="sources-summary-heading">
-    <div><span class="section-kicker">INTEGRAÇÕES</span><h2>De onde vêm as oportunidades</h2><p>Fontes revisadas antes de qualquer coleta.</p></div>
+    <div><h2>De onde vêm as oportunidades</h2><p>Fontes revisadas antes de qualquer coleta.</p></div>
     <a class="button-quiet" href="/sources">Gerenciar fontes ↗</a>
   </div>
   <div class="source-overview-list">
     {% if sources %}
       {% for source in sources %}
         <div class="source-overview-row">
-          <span class="source-mini-mark">{{ "%02d"|format(loop.index) }}</span>
-          <div class="source-overview-main"><strong>{{ source.name }}</strong><small>{{ source.access_method|upper }} · {% if source.risk_level == 'low' %}Risco baixo{% elif source.risk_level == 'high' %}Risco alto{% else %}Risco moderado{% endif %}</small></div>
+          <span class="source-mini-mark source-mini-avatar" aria-hidden="true">{% set source_words = source.name.split() %}{% if source_words|length > 1 %}{{ (source_words[0][:1] ~ source_words[1][:1])|upper }}{% else %}{{ source.name[:2]|upper }}{% endif %}</span>
+          <div class="source-overview-main"><strong>{{ source.name }}</strong><small><span class="source-kind-chip">{{ source.access_method|upper }}</span></small></div>
           {% if source.enabled and source.compliance_status == 'approved' %}<span class="source-state source-state-ok">✓ Habilitada</span>
           {% elif source.compliance_status == 'blocked_by_robots' %}<span class="source-state source-state-stop">⊘ Bloqueada</span>
           {% elif source.compliance_status == 'robots_check_error' %}<span class="source-state source-state-stop">! Falha na verificação</span>

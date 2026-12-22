@@ -545,3 +545,29 @@ def test_manual_search_applies_locality_filters_after_adapter_fetch(
 
 def test_new_public_api_sources_are_registered_for_manual_search() -> None:
     assert {"Huork", "Himalayas", "Arbeitnow"} <= set(SOURCE_FETCHERS)
+
+
+def test_scheduled_search_rejects_manual_only_source(
+    search_session: Session, tmp_path: Path
+) -> None:
+    make_approved_profile(search_session)
+    source = make_approved_source(search_session)
+    source.name = "Remote OK"
+    search_session.commit()
+    profile_path = tmp_path / "profile.yaml"
+    write_profile(profile_path)
+
+    def unexpected_fetcher(*_args, **_kwargs):
+        pytest.fail("Uma fonte manual não deve ser consultada automaticamente.")
+
+    with pytest.raises(CollectionBlockedError, match="agendamento automático"):
+        run_manual_search(
+            search_session,
+            profile_path=profile_path,
+            filters={"tag": "python"},
+            source_name="Remote OK",
+            triggered_by="scheduled",
+            now=NOW,
+            fetcher=unexpected_fetcher,
+        )
+    assert search_session.scalars(select(SearchRun)).all() == []

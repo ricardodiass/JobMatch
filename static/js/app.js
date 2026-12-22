@@ -7,6 +7,12 @@
   const toast = $("[data-toast-region]");
   let toastTimer;
 
+  function syncTopbarScrollState() {
+    document.documentElement.dataset.scrolled = String(window.scrollY > 0);
+  }
+  syncTopbarScrollState();
+  window.addEventListener("scroll", syncTopbarScrollState, { passive: true });
+
   function announce(message) {
     if (!toast) return;
     toast.textContent = message;
@@ -31,7 +37,7 @@
         : '<svg viewBox="0 0 24 24" aria-hidden="true" data-theme-icon><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.6 8.6 0 1 0 20.2 15.2Z"/></svg>';
     }
     const meta = $('meta[name="theme-color"]');
-    if (meta) meta.content = theme === "light" ? "#f8fafc" : "#0b0e14";
+    if (meta) meta.content = theme === "light" ? "#f1f3f8" : "#0d1422";
     if (notify) announce(theme === "light" ? "Tema claro ativado." : "Tema escuro ativado.");
   }
 
@@ -48,44 +54,326 @@
     setTheme(nextTheme, true);
   });
 
-  // Responsive sidebar.
+  // Responsive mobile drawer and collapsible desktop sidebar.
   const menuButton = $("[data-menu-toggle]");
   const sidebar = $("#app-sidebar");
   const sidebarOverlay = $("[data-sidebar-overlay]");
+  const collapseButton = $("[data-sidebar-collapse-toggle]");
+  let lastSidebarFocus = null;
+  let desktopSidebarCollapsed = false;
+  const isMobileSidebar = () => window.matchMedia("(max-width: 820px)").matches;
 
-  function closeSidebar() {
+  try {
+    desktopSidebarCollapsed = localStorage.getItem("jobmatch.sidebar") === "collapsed";
+  } catch {
+    desktopSidebarCollapsed = false;
+  }
+
+  function applySidebarLayout() {
+    const activeState = desktopSidebarCollapsed && !isMobileSidebar() ? "collapsed" : "expanded";
+    document.documentElement.dataset.sidebar = activeState;
+    collapseButton?.setAttribute("aria-pressed", String(activeState === "collapsed"));
+    collapseButton?.setAttribute("aria-label", activeState === "collapsed" ? "Expandir menu" : "Recolher menu");
+    collapseButton?.setAttribute("title", activeState === "collapsed" ? "Expandir menu" : "Recolher menu");
+    if (collapseButton) collapseButton.hidden = isMobileSidebar();
+  }
+
+  function setSidebarCollapsed(collapsed, persist = true) {
+    desktopSidebarCollapsed = Boolean(collapsed);
+    applySidebarLayout();
+    if (!persist) return;
+    try {
+      localStorage.setItem("jobmatch.sidebar", desktopSidebarCollapsed ? "collapsed" : "expanded");
+    } catch {
+      // A preferência de largura é opcional quando o armazenamento não está disponível.
+    }
+  }
+
+  applySidebarLayout();
+  collapseButton?.addEventListener("click", () => setSidebarCollapsed(!desktopSidebarCollapsed));
+
+  function closeSidebar(restoreFocus = false) {
     sidebar?.classList.remove("is-open");
     sidebarOverlay?.classList.remove("is-visible");
     menuButton?.setAttribute("aria-expanded", "false");
     menuButton?.setAttribute("aria-label", "Abrir menu");
+    document.body.classList.remove("sidebar-drawer-open");
+    if (restoreFocus && lastSidebarFocus instanceof HTMLElement) {
+      lastSidebarFocus.focus({ preventScroll: true });
+    }
   }
 
   menuButton?.addEventListener("click", () => {
     const isOpen = sidebar?.classList.contains("is-open") || false;
+    if (!isOpen) lastSidebarFocus = menuButton;
     sidebar?.classList.toggle("is-open", !isOpen);
     sidebarOverlay?.classList.toggle("is-visible", !isOpen);
+    document.body.classList.toggle("sidebar-drawer-open", !isOpen);
     menuButton.setAttribute("aria-expanded", String(!isOpen));
     menuButton.setAttribute("aria-label", isOpen ? "Abrir menu" : "Fechar menu");
+    if (!isOpen) sidebar?.querySelector("a[href]")?.focus({ preventScroll: true });
+    else menuButton.focus({ preventScroll: true });
   });
-  sidebarOverlay?.addEventListener("click", closeSidebar);
-  $$("#main-nav a").forEach(link => link.addEventListener("click", closeSidebar));
-  document.addEventListener("keydown", event => {
-    if (event.key === "Escape") closeSidebar();
+  sidebarOverlay?.addEventListener("click", () => closeSidebar(true));
+  $$("#main-nav a").forEach(link => link.addEventListener("click", () => closeSidebar(false)));
+  sidebar?.addEventListener("keydown", event => {
+    if (event.key !== "Tab" || !isMobileSidebar() || !sidebar.classList.contains("is-open")) return;
+    const focusables = Array.from(sidebar.querySelectorAll('a[href], button:not([disabled]), [tabindex="0"]'))
+      .filter(element => !element.hidden);
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  });
+  window.addEventListener("resize", () => {
+    applySidebarLayout();
+    if (!isMobileSidebar()) closeSidebar(false);
   });
 
-  // Command/Ctrl + K focuses the global search, with the page filter as fallback.
+  // Command palette: navigation and the existing local vacancy filter.
   const matchSearch = $("[data-match-search-filter]");
-  const topbarMatchSearch = $("[data-match-search]");
+  const topbarMatchSearch = $('input[data-match-search]');
+  const commandRoot = $("[data-command-palette]");
+  const commandInput = $("[data-command-input]");
+  const commandOpenButtons = $$("[data-command-open]");
+  const commandCloseButton = $("[data-command-close]");
+  const commandItems = commandRoot ? $$("#command-palette-options [data-command-item]", commandRoot) : [];
+  const commandSearchAction = $("[data-command-search-action]");
+  const commandSearchLabel = $("[data-command-search-label]");
+  const commandEmpty = $("[data-command-empty]");
+  let commandReturnFocus = null;
+
+  function normalizeCommandText(value) {
+    return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+  }
+
+  function visibleCommandActions() {
+    return [
+      ...commandItems.filter(item => !item.hidden),
+      ...(commandSearchAction && !commandSearchAction.hidden ? [commandSearchAction] : [])
+    ];
+  }
+
+  function filterCommandActions() {
+    const query = normalizeCommandText(commandInput?.value);
+    let visibleCount = 0;
+    commandItems.forEach(item => {
+      const searchable = normalizeCommandText(item.dataset.commandKeywords + " " + item.textContent);
+      const visible = !query || searchable.includes(query);
+      item.hidden = !visible;
+      if (visible) visibleCount += 1;
+    });
+    if (commandSearchAction) commandSearchAction.hidden = !query;
+    if (commandSearchLabel) commandSearchLabel.textContent = query ? "“" + commandInput.value.trim() + "”" : "";
+    if (commandEmpty) commandEmpty.hidden = visibleCount > 0 || !query;
+  }
+
+  function openCommandPalette() {
+    if (!commandRoot || !commandInput) return;
+    commandReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    commandRoot.hidden = false;
+    document.body.classList.add("command-palette-open");
+    commandInput.value = "";
+    filterCommandActions();
+    window.requestAnimationFrame(() => commandInput.focus({ preventScroll: true }));
+  }
+
+  function closeCommandPalette(restoreFocus = true) {
+    if (!commandRoot || commandRoot.hidden) return;
+    commandRoot.hidden = true;
+    document.body.classList.remove("command-palette-open");
+    if (restoreFocus && commandReturnFocus instanceof HTMLElement) commandReturnFocus.focus({ preventScroll: true });
+  }
+
+  commandOpenButtons.forEach(button => button.addEventListener("click", openCommandPalette));
+  commandCloseButton?.addEventListener("click", () => closeCommandPalette(true));
+  commandInput?.addEventListener("input", filterCommandActions);
+  commandRoot?.addEventListener("click", event => {
+    if (event.target === commandRoot) closeCommandPalette(true);
+  });
+  commandItems.forEach(item => item.addEventListener("click", () => closeCommandPalette(false)));
+
+  function executeCommandSearch() {
+    const query = commandInput?.value.trim();
+    if (!query) return;
+    closeCommandPalette(false);
+    if (matchSearch) {
+      matchSearch.value = query;
+      matchSearch.dispatchEvent(new Event("input", { bubbles: true }));
+      document.querySelector("#matches")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      matchSearch.focus({ preventScroll: true });
+      return;
+    }
+    try {
+      sessionStorage.setItem("jobmatch.command.search", query);
+    } catch {
+      // A busca poderá ser digitada manualmente caso o armazenamento de sessão esteja indisponível.
+    }
+    window.location.assign("/dashboard#matches");
+  }
+
+  commandSearchAction?.addEventListener("click", executeCommandSearch);
+  commandRoot?.addEventListener("keydown", event => {
+    const actions = visibleCommandActions();
+    if (event.key === "ArrowDown" && actions.length) {
+      event.preventDefault();
+      const currentIndex = actions.indexOf(document.activeElement);
+      actions[(currentIndex + 1 + actions.length) % actions.length].focus();
+      return;
+    }
+    if (event.key === "ArrowUp" && actions.length) {
+      event.preventDefault();
+      const currentIndex = actions.indexOf(document.activeElement);
+      actions[(currentIndex <= 0 ? actions.length : currentIndex) - 1].focus();
+      return;
+    }
+    if (event.key === "Enter" && document.activeElement === commandInput && actions.length) {
+      event.preventDefault();
+      actions[0].click();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const focusables = [commandInput, ...actions, commandCloseButton].filter(Boolean);
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  });
+
   document.addEventListener("keydown", event => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-      const target = topbarMatchSearch || matchSearch;
-      if (target) {
+      event.preventDefault();
+      if (commandRoot?.hidden !== false) openCommandPalette();
+      else closeCommandPalette(true);
+      return;
+    }
+    if (event.key === "Escape") {
+      if (moreMatchFilters?.open) {
         event.preventDefault();
-        target.focus({ preventScroll: true });
-        target.select();
+        closeMatchFilterDrawer(true);
+      } else if (commandRoot && !commandRoot.hidden) {
+        event.preventDefault();
+        closeCommandPalette(true);
+      } else {
+        closeSidebar(true);
       }
     }
   });
+
+  // Manual search lives in a native modal dialog so focus and Escape are handled consistently.
+  let manualSearchReturnFocus = null;
+
+  function openManualSearchDrawer() {
+    const dialog = $("[data-manual-search-dialog]");
+    if (!dialog || dialog.open) return;
+    manualSearchReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialog.showModal();
+    document.body.classList.add("manual-search-drawer-open");
+    window.requestAnimationFrame(() => {
+      const primaryField = $("[data-search-primary]", dialog);
+      if (primaryField) primaryField.focus({ preventScroll: true });
+      else dialog.querySelector("[data-manual-search-close]")?.focus({ preventScroll: true });
+    });
+  }
+
+  function closeManualSearchDrawer() {
+    const dialog = $("[data-manual-search-dialog]");
+    if (dialog?.open) dialog.close();
+    document.body.classList.remove("manual-search-drawer-open");
+    if (manualSearchReturnFocus instanceof HTMLElement && manualSearchReturnFocus.isConnected) {
+      manualSearchReturnFocus.focus({ preventScroll: true });
+    }
+    manualSearchReturnFocus = null;
+  }
+
+  $$("[data-manual-search-open]").forEach(button => button.addEventListener("click", openManualSearchDrawer));
+  $$("[data-manual-search-close]").forEach(button => button.addEventListener("click", closeManualSearchDrawer));
+  const manualSearchDialog = $("[data-manual-search-dialog]");
+  manualSearchDialog?.addEventListener("click", event => {
+    if (event.target === manualSearchDialog) closeManualSearchDrawer();
+  });
+  manualSearchDialog?.addEventListener("close", () => {
+    document.body.classList.remove("manual-search-drawer-open");
+    if (manualSearchReturnFocus instanceof HTMLElement && manualSearchReturnFocus.isConnected) {
+      manualSearchReturnFocus.focus({ preventScroll: true });
+    }
+    manualSearchReturnFocus = null;
+  });
+
+  // Activity content is collapsed by default; the modal search remains outside it.
+  function setActivityExpanded(expanded) {
+    const content = $("[data-activity-content]");
+    const toggle = $("[data-activity-toggle]");
+    if (!content || !toggle) return;
+    content.hidden = !expanded;
+    toggle.setAttribute("aria-expanded", String(expanded));
+    const label = $("[data-activity-toggle-label]", toggle);
+    if (label) label.textContent = expanded ? "Ocultar atividade" : "Ver atividade";
+  }
+
+  $("[data-activity-toggle]")?.addEventListener("click", () => {
+    const content = $("[data-activity-content]");
+    if (content) setActivityExpanded(content.hidden);
+  });
+
+  // Activity tabs only switch visible panels; no backend state changes.
+  const activityTabs = $$("[data-activity-tab]");
+  const activityPanels = $$("[data-activity-panel]");
+
+  function activateActivityTab(name, moveFocus = false) {
+    const target = activityTabs.find(tab => tab.dataset.activityTab === name);
+    if (!target) return;
+    activityTabs.forEach(tab => {
+      const selected = tab === target;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      tab.classList.toggle("is-active", selected);
+    });
+    activityPanels.forEach(panel => {
+      panel.hidden = panel.dataset.activityPanel !== name;
+    });
+    if (moveFocus) target.focus({ preventScroll: true });
+  }
+
+  activityTabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => activateActivityTab(tab.dataset.activityTab));
+    tab.addEventListener("keydown", event => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      let nextIndex = index;
+      if (event.key === "ArrowRight") nextIndex = (index + 1) % activityTabs.length;
+      if (event.key === "ArrowLeft") nextIndex = (index - 1 + activityTabs.length) % activityTabs.length;
+      if (event.key === "Home") nextIndex = 0;
+      if (event.key === "End") nextIndex = activityTabs.length - 1;
+      activateActivityTab(activityTabs[nextIndex].dataset.activityTab, true);
+    });
+  });
+
+  $$("[data-activity-open]").forEach(link => {
+    link.addEventListener("click", () => {
+      setActivityExpanded(true);
+      activateActivityTab(link.dataset.activityOpen, false);
+    });
+  });
+
+  function revealActivityFromHash() {
+    if (["#automation", "#activity-panel-automation"].includes(window.location.hash)) {
+      setActivityExpanded(true);
+      activateActivityTab("automation");
+    }
+  }
+  revealActivityFromHash();
+  window.addEventListener("hashchange", revealActivityFromHash);
 
   // Opportunity filters apply to the 25 server-paginated cards on this page.
     let matchCards = Array.from(document.querySelectorAll(".match-card[data-match-card]"));
@@ -104,9 +392,207 @@
   const activeFilterChips = $("[data-active-match-chips]");
   const resetAllMatchFilters = $("[data-reset-all-match-filters]");
   const moreMatchFilters = $("[data-more-match-filters]");
+  const matchFilterDrawerCloseButtons = $$("[data-match-filter-drawer-close]");
   const moreFilterCount = $("[data-more-filter-count]");
   const filterResultCount = $("[data-match-filter-result-count]");
+  const moreFilterLabel = $("[data-more-filter-label]");
+  const matchResultsToolbar = $("[data-match-results-toolbar]");
+  const matchToolbar = $("[data-match-toolbar]");
+  const filterSheetPrimarySlot = $("[data-filter-sheet-primary]");
+  const filterSheetScoreSlot = $("[data-filter-sheet-score]");
+  const filterSheetResultsSlot = $("[data-filter-sheet-results]");
+  const filterSheetApplyButton = $("[data-match-filter-apply]");
+  const filterSheetMedia = window.matchMedia("(max-width: 1023px)");
   let activeMatchFilter = "all";
+  let filterDrawerReturnFocus = null;
+
+  const responsiveFilterNodes = [
+    ...$$(".match-primary-select"),
+    matchResultsToolbar,
+    matchToolbar
+  ].filter(Boolean);
+  const responsiveFilterPlaceholders = new Map();
+
+  function syncResponsiveMatchFilterLayout() {
+    const useSheet = filterSheetMedia.matches;
+    responsiveFilterNodes.forEach(node => {
+      let placeholder = responsiveFilterPlaceholders.get(node);
+      if (!placeholder) {
+        placeholder = document.createComment("match-filter-origin");
+        node.parentNode?.insertBefore(placeholder, node);
+        responsiveFilterPlaceholders.set(node, placeholder);
+      }
+      if (useSheet) {
+        if (node.classList.contains("match-primary-select")) {
+          filterSheetPrimarySlot?.append(node);
+        } else if (node === matchToolbar) {
+          filterSheetScoreSlot?.append(node);
+        } else if (node === matchResultsToolbar) {
+          filterSheetResultsSlot?.append(node);
+        }
+      } else if (placeholder.parentNode) {
+        placeholder.parentNode.insertBefore(node, placeholder);
+      }
+    });
+    document.body.classList.toggle("match-filter-sheet-layout", useSheet);
+    if (moreFilterLabel) {
+      moreFilterLabel.textContent = useSheet ? "Filtros" : "Mais filtros";
+    }
+    if (!useSheet && moreMatchFilters?.open) moreMatchFilters.open = false;
+  }
+
+  syncResponsiveMatchFilterLayout();
+  if (typeof filterSheetMedia.addEventListener === "function") {
+    filterSheetMedia.addEventListener("change", syncResponsiveMatchFilterLayout);
+  } else {
+    filterSheetMedia.addListener(syncResponsiveMatchFilterLayout);
+  }
+
+  function hydrateCompanyAvatars(container = document) {
+    container.querySelectorAll("[data-company-name]").forEach(avatar => {
+      const name = String(avatar.dataset.companyName || "").trim();
+      if (!name) return;
+      const words = name.split(/\s+/).filter(Boolean);
+      const initials = words.length > 1
+        ? (words[0][0] + words[1][0]).toUpperCase()
+        : name.slice(0, 2).toUpperCase();
+      let hash = 0;
+      for (let index = 0; index < name.length; index += 1) {
+        hash = (hash * 31 + name.charCodeAt(index)) >>> 0;
+      }
+      avatar.textContent = initials;
+      avatar.setAttribute("data-avatar-tone", String((hash % 8) + 1));
+    });
+  }
+
+  function hydrateSourceAvatars(container = document) {
+    container.querySelectorAll(".source-avatar[data-source-name]").forEach(avatar => {
+      const name = String(avatar.dataset.sourceName || "").trim().toLocaleLowerCase("pt-BR");
+      let hash = 0;
+      for (let index = 0; index < name.length; index += 1) {
+        hash = (hash * 31 + name.charCodeAt(index)) >>> 0;
+      }
+      avatar.setAttribute("data-avatar-tone", String((hash % 8) + 1));
+    });
+  }
+
+  function hydratePostingFreshness(container = document) {
+    const now = Date.now();
+    const freshWindow = 48 * 60 * 60 * 1000;
+    container.querySelectorAll("[data-posting-freshness]").forEach(badge => {
+      const publishedAt = Date.parse(badge.dataset.postingFreshness || "");
+      const isFresh = Number.isFinite(publishedAt) &&
+        publishedAt <= now &&
+        (now - publishedAt) < freshWindow;
+      if (badge.hasAttribute("data-freshness-new-only")) {
+        badge.hidden = !isFresh;
+        if (isFresh) badge.textContent = "Nova";
+      } else if (isFresh) {
+        badge.textContent = "Nova";
+        badge.dataset.freshnessState = "new";
+      } else {
+        badge.textContent = badge.dataset.freshnessFallback || "";
+        badge.dataset.freshnessState = "known";
+      }
+    });
+  }
+
+  function hydrateAvailabilityFreshness(container = document) {
+    const now = Date.now();
+    container.querySelectorAll("[data-availability-verified]").forEach(label => {
+      const verifiedAt = Date.parse(label.dataset.availabilityVerified || "");
+      if (!Number.isFinite(verifiedAt)) return;
+      const elapsedMinutes = Math.max(0, Math.floor((now - verifiedAt) / 60000));
+      let relative;
+      if (elapsedMinutes < 1) relative = "agora";
+      else if (elapsedMinutes < 60) relative = `há ${elapsedMinutes} min`;
+      else if (elapsedMinutes < 1440) relative = `há ${Math.floor(elapsedMinutes / 60)} h`;
+      else {
+        const days = Math.floor(elapsedMinutes / 1440);
+        relative = days === 1 ? "há 1 dia" : `há ${days} dias`;
+      }
+      label.textContent = `verificada ${relative}`;
+    });
+  }
+
+  function hydrateSourceCollectionTimes(container = document) {
+    const now = Date.now();
+    container.querySelectorAll("[data-source-collected-at]").forEach(label => {
+      const collectedAt = Date.parse(label.dataset.sourceCollectedAt || "");
+      if (!Number.isFinite(collectedAt)) return;
+      const elapsedMinutes = Math.max(0, Math.floor((now - collectedAt) / 60000));
+      let relative;
+      if (elapsedMinutes < 1) relative = "agora";
+      else if (elapsedMinutes < 60) relative = `há ${elapsedMinutes} min`;
+      else if (elapsedMinutes < 1440) relative = `há ${Math.floor(elapsedMinutes / 60)} h`;
+      else {
+        const days = Math.floor(elapsedMinutes / 1440);
+        relative = days === 1 ? "há 1 dia" : `há ${days} dias`;
+      }
+      label.textContent = relative;
+    });
+  }
+
+  function setMatchListLoading(loading) {
+    const skeleton = $("[data-match-list-skeleton]");
+    const list = $("[data-match-list]");
+    if (skeleton) skeleton.hidden = !loading;
+    if (list) {
+      if (loading) list.setAttribute("aria-busy", "true");
+      else list.removeAttribute("aria-busy");
+    }
+  }
+
+  function closeMatchFilterDrawer(restoreFocus = true) {
+    if (!moreMatchFilters?.open) return;
+    moreMatchFilters.open = false;
+    document.body.classList.remove("match-filter-drawer-open");
+    if (restoreFocus && filterDrawerReturnFocus instanceof HTMLElement) {
+      filterDrawerReturnFocus.focus({ preventScroll: true });
+    }
+  }
+
+  moreMatchFilters?.addEventListener("toggle", () => {
+    if (moreMatchFilters.open) {
+      filterDrawerReturnFocus = moreMatchFilters.querySelector("summary");
+      document.body.classList.add("match-filter-drawer-open");
+      window.requestAnimationFrame(() => matchFilterDrawerCloseButtons[0]?.focus({ preventScroll: true }));
+    } else {
+      document.body.classList.remove("match-filter-drawer-open");
+    }
+  });
+  matchFilterDrawerCloseButtons.forEach(button => {
+    button.addEventListener("click", () => closeMatchFilterDrawer(true));
+  });
+  moreMatchFilters?.addEventListener("click", event => {
+    if (event.target === moreMatchFilters) closeMatchFilterDrawer(true);
+  });
+  moreMatchFilters?.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeMatchFilterDrawer(true);
+      return;
+    }
+    if (event.key !== "Tab" || !moreMatchFilters.open) return;
+    const focusables = Array.from(moreMatchFilters.querySelectorAll(
+      '.match-filter-drawer-panel button:not([disabled]), .match-filter-drawer-panel input:not([disabled]), .match-filter-drawer-panel a[href], .match-filter-drawer-panel .ds-select-trigger'
+    )).filter(element => !element.hidden);
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  });
+
+  hydrateCompanyAvatars();
+  hydrateSourceAvatars();
+  hydratePostingFreshness();
+  hydrateAvailabilityFreshness();
+  hydrateSourceCollectionTimes();
 
   function setMatchView(view) {
     if (!matchList || !["grid", "list"].includes(view)) return;
@@ -180,7 +666,10 @@
     });
 
     activeFiltersPanel.hidden = activeFilters.length === 0;
-    if (resetAllMatchFilters) resetAllMatchFilters.disabled = activeFilters.length === 0;
+    if (resetAllMatchFilters) {
+      resetAllMatchFilters.disabled = activeFilters.length === 0;
+      resetAllMatchFilters.hidden = activeFilters.length === 0;
+    }
   }
 
   function buildActiveMatchFilters({
@@ -219,14 +708,13 @@
     return active;
   }
 
-  function updateMoreFiltersState(cityQuery, salaryFilterActive) {
-    const advancedCount = Number(Boolean(cityQuery)) + Number(Boolean(salaryFilterActive));
+  function updateMoreFiltersState(activeCount) {
     if (moreFilterCount) {
-      moreFilterCount.textContent = String(advancedCount);
-      moreFilterCount.hidden = advancedCount === 0;
+      moreFilterCount.textContent = String(activeCount);
+      moreFilterCount.hidden = activeCount === 0 && !filterSheetMedia.matches;
     }
     if (moreMatchFilters) {
-      moreMatchFilters.classList.toggle("has-active-filters", advancedCount > 0);
+      moreMatchFilters.classList.toggle("has-active-filters", activeCount > 0);
     }
   }
 
@@ -238,6 +726,17 @@
     const selectedMode = matchModeFilter?.value || "";
     const cityQuery = normalizeMatchText(matchCityFilter?.value);
     const selectedCurrency = (matchCurrencyFilter?.value || "BRL").toUpperCase();
+    const currencyPrefixes = {
+      BRL: "R$",
+      USD: "US$",
+      EUR: "€",
+      GBP: "£",
+      CAD: "CA$",
+      AUD: "AU$"
+    };
+    document.querySelectorAll("[data-salary-currency-prefix]").forEach(prefix => {
+      prefix.textContent = currencyPrefixes[selectedCurrency] || selectedCurrency;
+    });
     const rawRequestedMin = matchSalaryMinFilter?.value?.trim() || "";
     const rawRequestedMax = matchSalaryMaxFilter?.value?.trim() || "";
     const requestedMin = parseOptionalNumber(rawRequestedMin);
@@ -253,6 +752,11 @@
     const salaryRangeInvalid = salaryInputInvalid ||
       (requestedMin !== null && requestedMax !== null && requestedMin > requestedMax);
 
+    const salaryFeedback = $("[data-match-salary-feedback]");
+    if (filterSheetApplyButton) filterSheetApplyButton.disabled = salaryRangeInvalid;
+    [matchSalaryMinFilter, matchSalaryMaxFilter].filter(Boolean).forEach(control => {
+      control.setAttribute("aria-invalid", String(salaryRangeInvalid));
+    });
     if (matchFilterFeedback) {
       matchFilterFeedback.textContent = salaryInputInvalid
         ? "Informe valores salariais válidos e não negativos."
@@ -260,6 +764,10 @@
           ? "O salário mínimo não pode ser maior que o salário máximo."
           : "A faixa salarial compara apenas anúncios com salário informado na moeda selecionada.";
       matchFilterFeedback.dataset.state = salaryRangeInvalid ? "error" : "hint";
+      if (salaryFeedback) {
+        salaryFeedback.textContent = matchFilterFeedback.textContent;
+        salaryFeedback.dataset.state = matchFilterFeedback.dataset.state;
+      }
     }
 
     const matchingCards = matchCards.filter(card => {
@@ -290,9 +798,14 @@
     matchCards.forEach(card => { card.hidden = !matchingCards.includes(card); });
     if (matchEmpty) matchEmpty.hidden = matchingCards.length > 0;
     if (filterResultCount) {
-      filterResultCount.textContent = matchingCards.length + (
+      const formattedCount = new Intl.NumberFormat("pt-BR").format(matchingCards.length);
+      filterResultCount.textContent = formattedCount + (
         matchingCards.length === 1 ? " resultado nesta página" : " resultados nesta página"
       );
+    }
+    if (filterSheetApplyButton) {
+      const formattedCount = new Intl.NumberFormat("pt-BR").format(matchingCards.length);
+      filterSheetApplyButton.textContent = `Aplicar filtros (${formattedCount})`;
     }
 
     const activeFilters = buildActiveMatchFilters({
@@ -306,7 +819,7 @@
       rawRequestedMax
     });
     renderActiveMatchFilters(activeFilters);
-    updateMoreFiltersState(cityQuery, salaryFilterActive);
+    updateMoreFiltersState(activeFilters.length);
   }
 
   function resetMatchFilters() {
@@ -317,6 +830,7 @@
     if (matchCurrencyFilter) { matchCurrencyFilter.value = "BRL"; syncSelectUI(matchCurrencyFilter); }
     if (matchSalaryMinFilter) matchSalaryMinFilter.value = "";
     if (matchSalaryMaxFilter) matchSalaryMaxFilter.value = "";
+    if (topbarMatchSearch) topbarMatchSearch.value = "";
     activeMatchFilter = "all";
     matchFilters.forEach(filter => {
       const selected = filter.dataset.matchFilter === "all";
@@ -327,7 +841,14 @@
     applyMatchFilters();
   }
 
-  matchSearch?.addEventListener("input", applyMatchFilters);
+  matchSearch?.addEventListener("input", () => {
+    if (topbarMatchSearch) topbarMatchSearch.value = matchSearch.value;
+    applyMatchFilters();
+  });
+  topbarMatchSearch?.addEventListener("input", () => {
+    if (matchSearch) matchSearch.value = topbarMatchSearch.value;
+    applyMatchFilters();
+  });
   matchFilters.forEach(button => button.addEventListener("click", () => {
     activeMatchFilter = button.dataset.matchFilter || "all";
     matchFilters.forEach(filter => {
@@ -351,6 +872,7 @@
     switch (chip.dataset.removeMatchFilter) {
       case "search":
         if (matchSearch) matchSearch.value = "";
+        if (topbarMatchSearch) topbarMatchSearch.value = "";
         break;
       case "level":
         if (matchLevelFilter) { matchLevelFilter.value = ""; syncSelectUI(matchLevelFilter); }
@@ -388,7 +910,18 @@
 
   $("[data-reset-match-filters]")?.addEventListener("click", resetMatchFilters);
   resetAllMatchFilters?.addEventListener("click", resetMatchFilters);
+  filterSheetApplyButton?.addEventListener("click", () => closeMatchFilterDrawer(true));
   applyMatchFilters();
+  try {
+    const pendingCommandSearch = sessionStorage.getItem("jobmatch.command.search");
+    if (pendingCommandSearch && matchSearch) {
+      matchSearch.value = pendingCommandSearch;
+      sessionStorage.removeItem("jobmatch.command.search");
+      applyMatchFilters();
+    }
+  } catch {
+    // O usuário pode digitar a consulta manualmente se o armazenamento de sessão estiver indisponível.
+  }
 
   // Resume upload: validate before submit; never copy the file into localStorage.
   const resumeInput = $("[data-resume-input]");
@@ -784,7 +1317,10 @@
       if (show) visible += 1;
     });
     if (sourceCount) {
-      sourceCount.textContent = visible + (visible === 1 ? " fonte exibida" : " fontes exibidas");
+      const formattedCount = new Intl.NumberFormat("pt-BR").format(visible);
+      sourceCount.textContent = formattedCount + (
+        visible === 1 ? " fonte exibida" : " fontes exibidas"
+      );
     }
     if (sourceEmpty) sourceEmpty.hidden = visible !== 0;
   }
@@ -1000,6 +1536,7 @@
 
     const previousScrollY = window.scrollY;
     const uiState = {
+      activityExpanded: !($("[data-activity-content]")?.hidden ?? true),
       matchSearch: matchSearch?.value ?? null,
       topbarSearch: topbarMatchSearch?.value ?? null,
       matchFilter: activeMatchFilter,
@@ -1015,6 +1552,11 @@
     };
     patchElementInPlace(currentMain, freshMain);
     window.JobMatchUI?.enhanceSelects(currentMain);
+    setActivityExpanded(uiState.activityExpanded);
+    hydrateCompanyAvatars(currentMain);
+    hydratePostingFreshness(currentMain);
+    hydrateAvailabilityFreshness(currentMain);
+    hydrateSourceCollectionTimes(currentMain);
     if (parsed.title) document.title = parsed.title;
 
     if (options.historyMode === "push") {
@@ -1083,6 +1625,7 @@
     if (target.origin !== window.location.origin || target.pathname !== window.location.pathname) return;
     event.preventDefault();
     link.setAttribute("aria-busy", "true");
+    setMatchListLoading(true);
     try {
       const result = await fetchAndPatchPage(target.href, {
         historyMode: "push",
@@ -1093,15 +1636,19 @@
       announce(error instanceof Error ? error.message : "Não foi possível atualizar a ordenação.");
     } finally {
       link.removeAttribute("aria-busy");
+      setMatchListLoading(false);
     }
   });
 
   window.addEventListener("popstate", async () => {
+    setMatchListLoading(true);
     try {
       const result = await fetchAndPatchPage(window.location.href, { historyMode: "none" });
       if (result.navigate) window.location.assign(result.navigate);
     } catch {
       window.location.reload();
+    } finally {
+      setMatchListLoading(false);
     }
   });
 
@@ -1148,6 +1695,7 @@
         window.location.assign(result.navigate);
         return;
       }
+      if (form.matches("[data-manual-search-form]")) closeManualSearchDrawer();
     } catch (error) {
       announce(error instanceof Error ? error.message : "Não foi possível concluir esta ação.");
       buttons.forEach(button => {

@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -94,7 +95,7 @@ def test_sources_page_renders_review_links_and_collection_metrics(source_client)
     assert 'data-source-risk-filter' in response.text
     assert 'data-source-status-filter' not in response.text
     assert (
-        'aria-label="2 vagas no catálogo. Última coleta em 21/12/2026 às 14:30 UTC."'
+        'aria-label="2 vagas no catálogo. Última coleta em 21/12/2026 às 11:30 (Brasília)."'
         in response.text
     )
     assert 'href="/sources" aria-current="page"' in response.text
@@ -409,3 +410,23 @@ def test_sources_page_renders_accessible_confirmation_dialog(source_client) -> N
     assert 'data-confirm-cancel' in response.text
     assert 'data-confirm-accept' in response.text
 
+
+
+def test_source_directory_uses_compact_identity_and_relative_collection_time() -> None:
+    root = Path(__file__).resolve().parents[1]
+    template = (root / "templates/sources.html").read_text(encoding="utf-8")
+    styles = (root / "static/css/redesign.css").read_text(encoding="utf-8")
+
+    assert "source.name|html_text" in template
+    assert "stats.get('posting_count', 0)|number" in template
+    assert "stats.get('last_collection_at')|relative_date" in template
+    absolute_title = (
+        'title="Última coleta em {{ stats.get(\'last_collection_at\')|local_datetime }} (Brasília)"'
+    )
+    assert absolute_title in template
+    assert "grid-template-columns: 32px minmax(170px, 1.25fr)" in styles
+    assert "width: 32px;" in styles
+    assert "margin-left: auto;" in styles
+    assert "grid-template-columns: repeat(2, minmax(6.5rem, 1fr));" in styles
+    assert ".source-summary-metrics { display: none !important; }" in styles
+    assert ".hero-sources .eyebrow" in styles

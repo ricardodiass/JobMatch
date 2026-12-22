@@ -111,7 +111,9 @@ def run_manual_search(
             f"A fonte {source.name} ainda não foi aprovada e habilitada em Fontes. "
             "Nenhuma consulta foi feita."
         )
-    ensure_source_collection_allowed(_source_policy_data(source), now=current_time)
+    ensure_source_collection_allowed(
+        _source_policy_data(source), now=current_time, collection_scope=triggered_by
+    )
 
     if source_name in {
         "Remote OK",

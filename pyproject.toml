@@ -30,6 +30,9 @@ dev = [
     "pytest-cov>=5.0,<8.0",
     "ruff>=0.6,<1.0",
 ]
+ui-qa = [
+    "playwright>=1.49,<2.0",
+]
 
 [tool.setuptools]
 package-dir = {"" = "src"}

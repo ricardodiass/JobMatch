@@ -60,7 +60,7 @@
         <span class="availability-countdown-symbol" aria-hidden="true">◷</span>
         <div class="availability-countdown-copy">
           <span data-availability-countdown-label>Próxima janela automática em</span>
-          <strong data-availability-countdown-value>--h --min --s</strong>
+          <strong data-availability-countdown-value>Aguardando próxima verificação</strong>
           <small data-availability-countdown-hint>Calculando o tempo restante até completar 24 horas.</small>
         </div>
         <span class="availability-countdown-state" data-availability-countdown-state>CONTAGEM</span>
@@ -84,7 +84,7 @@
     </div>
     <p class="availability-status-note">
       {% if availability_status_counts.total %}
-        Situação atual de {{ availability_status_counts.total }} vaga(s) da Jobicy armazenadas.
+        Situação atual de {{ availability_status_counts.total|plural('vaga armazenada', 'vagas armazenadas') }} da Jobicy.
       {% else %}
         Ainda não há vagas da Jobicy armazenadas para verificar.
       {% endif %}
