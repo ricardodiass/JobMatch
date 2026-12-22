@@ -3827,3 +3827,29 @@ html[data-scrolled="true"] .topbar {
   .source-summary .source-risk { grid-column: 5; }
   .source-summary .source-expand { grid-column: 6; }
 }
+
+
+/* Round 4 · single-line workspace identity and split result toolbar. */
+.workspace-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.workspace-copy strong,
+.workspace-copy small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workspace-copy strong { flex: 0 1 auto; }
+.workspace-copy small { flex: 1 1 auto; }
+.match-toolbar {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-start;
+}
+.match-toolbar .match-results-summary { margin-left: auto; }

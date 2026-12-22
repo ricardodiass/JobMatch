@@ -291,3 +291,12 @@ def test_redesign_score_accents_use_named_design_tokens() -> None:
     assert "--match-score-good: #9dbd62;" in design
     assert "stroke: var(--match-score-good);" in redesign
     assert "#9dbd62" not in redesign
+
+
+def test_sidebar_workspace_identity_uses_one_line_and_full_tooltip() -> None:
+    base = read_project_file("templates/base.html")
+    styles = read_project_file("static/css/redesign.css")
+
+    assert 'data-tooltip="{{ workspace_handle }} · Perfil do GitHub conectado"' in base
+    assert ".workspace-copy {\n  display: flex;" in styles
+    assert "text-overflow: ellipsis;" in styles

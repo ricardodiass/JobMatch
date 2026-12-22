@@ -277,7 +277,8 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
     assert "match-save-button" in response.text
     assert "match-recency-pill" in response.text
     assert "Melhores matches" in response.text
-    assert "SELEÇÃO PARA VOCÊ" in response.text
+    assert "Melhores matches" in response.text
+    assert "SELEÇÃO PARA VOCÊ" not in response.text
     assert "+2" in response.text
     assert "match-criterion-meter" in response.text
     assert score_response.status_code == 200

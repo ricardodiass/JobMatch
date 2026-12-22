@@ -220,27 +220,28 @@
                       <option value="AUD">AUD · Dólar australiano</option>
                     </select>
                   </label>
-                  <label for="match-salary-min-filter">Salário mínimo
-                    <input id="match-salary-min-filter" type="number" min="0" step="100" data-match-salary-min-filter placeholder="Ex.: 3000" title="Valor mínimo na moeda selecionada">
-                  </label>
-                  <label for="match-salary-max-filter">Salário máximo
-                    <input id="match-salary-max-filter" type="number" min="0" step="100" data-match-salary-max-filter placeholder="Ex.: 6000" title="Valor máximo na moeda selecionada">
-                  </label>
+                  <div class="match-salary-range" role="group" aria-label="Faixa salarial">
+                    <label for="match-salary-min-filter">Salário mínimo
+                      <span class="match-currency-input"><span data-salary-currency-prefix>R$</span>
+                        <input id="match-salary-min-filter" type="number" min="0" step="100" data-match-salary-min-filter placeholder="Mínimo" title="Valor mínimo na moeda selecionada">
+                      </span>
+                    </label>
+                    <label for="match-salary-max-filter">Salário máximo
+                      <span class="match-currency-input"><span data-salary-currency-prefix>R$</span>
+                        <input id="match-salary-max-filter" type="number" min="0" step="100" data-match-salary-max-filter placeholder="Máximo" title="Valor máximo na moeda selecionada">
+                      </span>
+                    </label>
+                  </div>
                 </div>
                 <footer class="match-filter-drawer-footer">
-                  <button class="button-quiet" type="button" data-match-filter-drawer-close>Fechar</button>
-                  <button class="button-secondary" type="button" data-reset-all-match-filters>Limpar</button>
-                  <button class="button-primary" type="button" data-match-filter-apply>Ver {{ match_rows|length }} resultados</button>
+                  <button class="button-quiet" type="button" data-reset-all-match-filters>Limpar</button>
+                  <button class="button-primary" type="button" data-match-filter-apply>Aplicar filtros ({{ match_rows|length }})</button>
                 </footer>
               </section>
             </details>
           </div>
 
           <div class="match-results-toolbar" data-match-results-toolbar>
-            <div class="match-results-summary" aria-label="{{ match_rows|length|number }} vagas nesta página, de {{ dashboard_total|number }} no total">
-              <strong>{{ match_rows|length }}</strong>
-              <span>de {{ dashboard_total|number }}</span>
-            </div>
             <div class="match-view-switch" role="group" aria-label="Visualização das oportunidades">
               <button type="button" class="is-active" data-match-view="grid" aria-pressed="true" aria-label="Visualização em grade" title="Grade">
                 <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="2.5" width="6" height="6" rx="1"></rect><rect x="11.5" y="2.5" width="6" height="6" rx="1"></rect><rect x="2.5" y="11.5" width="6" height="6" rx="1"></rect><rect x="11.5" y="11.5" width="6" height="6" rx="1"></rect></svg>
@@ -267,6 +268,10 @@
           <button type="button" class="filter-pill" data-match-filter="excellent" aria-pressed="false">85%+ <span>{{ score_summary.excellent }}</span></button>
           <button type="button" class="filter-pill" data-match-filter="good" aria-pressed="false">65–84% <span>{{ score_summary.good }}</span></button>
           <button type="button" class="filter-pill" data-match-filter="regular" aria-pressed="false" title="Abaixo de 65%">Abaixo de 65% <span>{{ score_summary.regular }}</span></button>
+        </div>
+        <div class="match-results-summary" aria-label="{{ match_rows|length|number }} vagas nesta página, de {{ dashboard_total|number }} no total">
+          <strong>{{ match_rows|length|number }}</strong>
+          <span>de {{ dashboard_total|number }}</span>
         </div>
       </div>
 
