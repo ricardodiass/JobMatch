@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -170,4 +171,4 @@ def test_repeated_drawer_and_dropzone_controls_use_collections() -> None:
         "[data-application-dropzone].is-drop-target",
     ):
         assert f'$$("{selector}").forEach' in script
-        assert f'$("{selector}").forEach' not in script
+        assert not re.search(rf'(?<!\$)\$\("{re.escape(selector)}"\)\.forEach', script)
