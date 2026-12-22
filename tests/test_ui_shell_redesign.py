@@ -126,3 +126,28 @@ def test_touch_controls_have_minimum_target_height() -> None:
     assert ".match-filters .filter-pill { min-height: 40px; }" in shell
     assert ".match-more-filters > summary" in shell
     assert ".application-drag-handle" in shell
+
+
+def test_inter_is_self_hosted_with_latin_subsets_and_preload() -> None:
+    from pathlib import Path
+
+    css = read_project_file("static/css/design-system.css")
+    base = read_project_file("templates/base.html")
+    font_dir = Path(__file__).resolve().parents[1] / "static" / "fonts"
+
+    for subset in ("latin", "latin-ext"):
+        for weight in (400, 500, 600, 700):
+            filename = f"inter-{subset}-{weight}.woff2"
+            font_path = font_dir / filename
+            assert font_path.is_file()
+            assert font_path.read_bytes().startswith(b"wOF2")
+            assert f"font-weight: {weight};" in css
+            assert f"/static/fonts/{filename}" in css
+
+    assert css.count("@font-face") >= 8
+    assert css.count("font-display: swap;") >= 8
+    assert "unicode-range: U+0100-02BA" in css
+    assert "unicode-range: U+0000-00FF" in css
+    assert "inter-latin-400.woff2" in base
+    assert 'as="font" type="font/woff2" crossorigin' in base
+    assert (font_dir / "OFL-Inter.txt").is_file()
