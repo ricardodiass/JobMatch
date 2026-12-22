@@ -293,13 +293,22 @@ def test_redesign_score_accents_use_named_design_tokens() -> None:
     assert "#9dbd62" not in redesign
 
 
-def test_sidebar_workspace_identity_uses_one_line_and_full_tooltip() -> None:
+def test_sidebar_workspace_identity_wraps_and_keeps_full_tooltip() -> None:
     base = read_project_file("templates/base.html")
     styles = read_project_file("static/css/redesign.css")
 
     assert 'data-tooltip="{{ workspace_handle }} · Perfil do GitHub conectado"' in base
     assert ".workspace-copy {\n  display: flex;" in styles
-    assert "text-overflow: ellipsis;" in styles
+    assert ".workspace-copy {\n  flex-direction: column;" in styles
+    assert "white-space: normal;\n  overflow-wrap: anywhere;" in styles
+
+
+def test_source_names_wrap_and_tooltips_have_fixed_contrast() -> None:
+    styles = read_project_file("static/css/redesign.css")
+    design = read_project_file("static/css/design-system.css")
+
+    assert ".source-identity strong {\n  min-width: 0;\n  overflow-wrap: anywhere;" in styles
+    assert "color: #f8fafc;\n  background: #172033;" in design
 
 
 def test_workspace_pages_share_one_heading_scale_and_hide_inner_kickers() -> None:
