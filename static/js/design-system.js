@@ -183,6 +183,7 @@
     const selected = select.options[select.selectedIndex];
     label.textContent = selected ? selected.textContent.trim() : "Selecione uma opção";
     trigger.disabled = select.disabled;
+    trigger.disabled = select.disabled;
     trigger.setAttribute("aria-disabled", String(select.disabled));
     trigger.tabIndex = select.disabled ? -1 : 0;
     trigger.setAttribute("aria-required", String(select.required));

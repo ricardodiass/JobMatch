@@ -148,3 +148,12 @@ def test_search_activity_starts_collapsed_with_manual_search_outside_content() -
     assert 'setActivityExpanded(uiState.activityExpanded)' in script
     assert 'window.addEventListener("hashchange", revealActivityFromHash)' in script
     assert ".search-activity-content[hidden] { display: none !important; }" in styles
+
+
+def test_custom_select_button_tracks_native_select_disabled_state() -> None:
+    script = read_project_file("static/js/design-system.js")
+
+    assert 'trigger.disabled = select.disabled' in script
+    assert 'trigger.setAttribute("aria-disabled", String(select.disabled))' in script
+    assert 'select.addEventListener("change", () => syncSelect(select))' in script
+    assert 'function syncSelect(select)' in script
