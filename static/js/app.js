@@ -796,9 +796,7 @@
     }
     if (filterSheetApplyButton) {
       const formattedCount = new Intl.NumberFormat("pt-BR").format(matchingCards.length);
-      filterSheetApplyButton.textContent = matchingCards.length === 1
-        ? `Ver ${formattedCount} resultado`
-        : `Ver ${formattedCount} resultados`;
+      filterSheetApplyButton.textContent = `Aplicar filtros (${formattedCount})`;
     }
 
     const activeFilters = buildActiveMatchFilters({
