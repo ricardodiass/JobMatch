@@ -171,7 +171,7 @@ def test_dashboard_result_totals_use_pt_br_grouping() -> None:
     assert '{{ match_rows|length|number }} resultados nesta página' in dashboard
 
 
-def test_advanced_filter_drawer_has_currency_prefixes_side_by_side_and_sticky_actions() -> None:
+def test_advanced_filter_drawer_has_currency_prefixes_and_sticky_actions() -> None:
     dashboard = read_project_file("templates/dashboard.html")
     styles = read_project_file("static/css/redesign.css")
     script = read_project_file("static/js/app.js")
@@ -179,12 +179,14 @@ def test_advanced_filter_drawer_has_currency_prefixes_side_by_side_and_sticky_ac
     assert 'class="match-salary-range"' in dashboard
     assert 'data-salary-currency-prefix' in dashboard
     assert 'data-reset-all-match-filters>Limpar' in dashboard
-    assert 'Aplicar filtros (' in dashboard
+    assert 'data-match-filter-apply>Aplicar filtros' in dashboard
     assert "width: min(420px, calc(100vw - 32px));" in styles
     assert "grid-template-columns: repeat(2, minmax(0, 1fr));" in styles
     assert "position: sticky;" in styles
     assert 'currencyPrefixes[selectedCurrency]' in script
-    assert 'Aplicar filtros (' in script
+    assert 'navigateOverviewFilters' in script
+    assert '.match-filter-drawer-panel .match-salary-range' in styles
+    assert 'grid-template-columns: minmax(0, 1fr);' in styles
 
 
 def test_profile_metrics_use_localized_singular_and_plural_labels() -> None:
