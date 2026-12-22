@@ -5,7 +5,7 @@
 <div
   id="dashboard-overview-live"
   data-dashboard-live-fragment
-  data-live-signature="{{ profile.id if profile else 'none' }}:{{ profile.review_status if profile else 'none' }}:{{ collectable_source_count }}:{{ searchable_sources|length }}:{{ jobicy_source_ready }}:{{ status_check_ready }}:{{ automation_settings.enabled }}:{{ automation_settings.last_run_at.isoformat() if automation_settings.last_run_at else 'never' }}:{{ automation_settings.last_run_status }}"
+  data-live-signature="{{ profile.id if profile else 'none' }}:{{ profile.review_status if profile else 'none' }}:{{ collectable_source_count }}:{{ searchable_sources|length }}:{{ automation_profile_ready }}:{{ automation_sources_ready }}:{{ status_check_ready }}:{{ automation_settings.enabled }}:{{ automation_settings.last_run_at.isoformat() if automation_settings.last_run_at else 'never' }}:{{ automation_settings.last_run_status }}"
 >
   <section class="overview-bento" aria-label="Estado do JobMatch">
     {% if profile_approved and sources_ready %}
@@ -88,11 +88,11 @@
       </div>
     </div>
     <div class="search-status-card">
-      <span class="status-dot {% if automation_settings.enabled and profile_approved and jobicy_source_ready %}status-dot-green{% elif automation_settings.enabled %}status-dot-amber{% else %}status-dot-blue{% endif %}" aria-hidden="true"></span>
+      <span class="status-dot {% if automation_operational %}status-dot-green{% elif automation_settings.enabled %}status-dot-amber{% else %}status-dot-blue{% endif %}" aria-hidden="true"></span>
       <div class="search-status-card-copy">
         <span>PESQUISA AUTOMÁTICA</span>
-        <strong>{% if automation_settings.enabled and profile_approved and jobicy_source_ready %}Ativa{% elif automation_settings.enabled %}Aguardando pré-requisitos{% else %}Pausada{% endif %}</strong>
-        <small data-automation-status>{% if automation_settings.enabled and profile_approved and jobicy_source_ready %}Ciclos automáticos habilitados{% elif automation_settings.enabled %}Perfil e fonte precisam estar aprovados{% else %}Ative no painel de monitoramento{% endif %}</small>
+        <strong>{% if automation_operational %}Ativa{% elif automation_settings.enabled %}Aguardando pré-requisitos{% else %}Pausada{% endif %}</strong>
+        <small data-automation-status>{% if automation_operational %}Ciclos automáticos habilitados{% elif automation_settings.enabled %}Perfil e fonte precisam estar aprovados{% else %}Ative no painel de monitoramento{% endif %}</small>
       </div>
     </div>
     <p class="search-status-note">As consultas usam apenas fontes com adaptadores, revisão válida e habilitação explícita.</p>
