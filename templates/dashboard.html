@@ -626,9 +626,8 @@
         <h2 id="recent-searches-title">Pesquisas recentes</h2>
         <p>Retome uma consulta para revisar os anúncios encontrados nas fontes.</p>
       </div>
-      <div class="recent-searches-counter" aria-label="{{ recent_search_batches|length }} de 6 pesquisas recentes">
-        <strong>{{ "%02d"|format(recent_search_batches|length) }}</strong>
-        <span><b>/ 06</b><small>consultas</small></span>
+      <div class="recent-searches-counter" aria-label="{{ recent_search_batches|length|plural('consulta recente', 'consultas recentes') }}">
+        <strong>{{ recent_search_batches|length|plural('consulta', 'consultas') }}</strong>
       </div>
     </header>
 

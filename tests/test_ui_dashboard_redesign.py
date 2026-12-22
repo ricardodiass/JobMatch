@@ -185,3 +185,28 @@ def test_advanced_filter_drawer_has_currency_prefixes_side_by_side_and_sticky_ac
     assert "position: sticky;" in styles
     assert 'currencyPrefixes[selectedCurrency]' in script
     assert 'Aplicar filtros (' in script
+
+
+def test_profile_metrics_use_localized_singular_and_plural_labels() -> None:
+    profile = read_project_file("templates/profile_status.html")
+
+    for singular in (
+        "experiência",
+        "formação",
+        "competência",
+        "certificação",
+        "repositório público",
+        "repositório analisado",
+        "linguagem",
+        "tópico",
+    ):
+        assert f"|plural('{singular}'" in profile
+    assert "|number" in profile
+
+
+def test_recent_search_count_is_natural_portuguese_text() -> None:
+    dashboard = read_project_file("templates/dashboard.html")
+
+    assert "|plural('consulta', 'consultas')" in dashboard
+    assert '"/06"' not in dashboard
+    assert '"%02d"' not in dashboard

@@ -43,10 +43,10 @@
       <span class="status-pill {% if feedback.resume.status == 'good' %}status-success{% elif feedback.resume.status == 'partial' %}status-warning{% else %}status-danger{% endif %}">{% if feedback.resume.status == 'good' %}Boa leitura{% elif feedback.resume.status == 'partial' %}Parcial{% else %}Atenção{% endif %}</span>
     </div>
     <div class="profile-feedback-metrics">
-      <div><strong class="profile-metric-number">{{ feedback.resume.experience_count }}</strong><small>Experiências</small></div>
-      <div><strong class="profile-metric-number">{{ feedback.resume.education_count }}</strong><small>Formações</small></div>
-      <div><strong class="profile-metric-number">{{ feedback.resume.skill_count }}</strong><small>Competências</small></div>
-      <div><strong class="profile-metric-number">{{ feedback.resume.certification_count }}</strong><small>Cursos e certificados</small></div>
+      <div><strong class="profile-metric-number">{{ feedback.resume.experience_count|number }}</strong><small>{{ feedback.resume.experience_count|plural('experiência', 'experiências') }}</small></div>
+      <div><strong class="profile-metric-number">{{ feedback.resume.education_count|number }}</strong><small>{{ feedback.resume.education_count|plural('formação', 'formações') }}</small></div>
+      <div><strong class="profile-metric-number">{{ feedback.resume.skill_count|number }}</strong><small>{{ feedback.resume.skill_count|plural('competência', 'competências') }}</small></div>
+      <div><strong class="profile-metric-number">{{ feedback.resume.certification_count|number }}</strong><small>{{ feedback.resume.certification_count|plural('certificação', 'certificações') }}</small></div>
     </div>
     <div class="profile-feedback-subline">
       <span>{{ feedback.resume.text_characters|int }} caracteres extraídos</span>
@@ -79,10 +79,10 @@
       <span class="status-pill {% if feedback.github.status == 'good' %}status-success{% elif feedback.github.status == 'partial' %}status-warning{% else %}status-danger{% endif %}">{% if feedback.github.status == 'good' %}Analisado{% elif feedback.github.status == 'partial' %}Parcial{% else %}Atenção{% endif %}</span>
     </div>
     <div class="profile-feedback-metrics profile-github-metrics">
-      <div><strong class="profile-metric-number">{{ feedback.github.public_repositories_count }}</strong><small>Repositórios públicos</small></div>
-      <div><strong class="profile-metric-number">{{ feedback.github.repositories_imported }}</strong><small>Analisados</small></div>
-      <div><strong class="profile-metric-number">{{ feedback.github.languages|length }}</strong><small>Linguagens</small></div>
-      <div><strong class="profile-metric-number">{{ feedback.github.topics|length }}</strong><small>Tópicos</small></div>
+      <div><strong class="profile-metric-number">{{ feedback.github.public_repositories_count|number }}</strong><small>{{ feedback.github.public_repositories_count|plural('repositório público', 'repositórios públicos') }}</small></div>
+      <div><strong class="profile-metric-number">{{ feedback.github.repositories_imported|number }}</strong><small>{{ feedback.github.repositories_imported|plural('repositório analisado', 'repositórios analisados') }}</small></div>
+      <div><strong class="profile-metric-number">{{ feedback.github.languages|length|number }}</strong><small>{{ feedback.github.languages|length|plural('linguagem', 'linguagens') }}</small></div>
+      <div><strong class="profile-metric-number">{{ feedback.github.topics|length|number }}</strong><small>{{ feedback.github.topics|length|plural('tópico', 'tópicos') }}</small></div>
     </div>
     <h3>O que o JobMatch identificou</h3>
     <ul class="profile-feedback-list">

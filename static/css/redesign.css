@@ -3773,3 +3773,25 @@ html[data-scrolled="true"] .topbar {
   border-color: transparent;
   background: transparent;
 }
+
+
+/* Round 4 · pluralized profile metrics and readable helper text. */
+.page-content .eyebrow,
+.page-content .mode-state,
+.page-content .section-kicker,
+.page-content .section-index,
+.page-content .kpi-overline {
+  font-size: var(--type-12);
+}
+.recent-searches-counter {
+  display: inline-flex;
+  min-width: max-content;
+  align-items: center;
+  justify-content: flex-end;
+}
+.recent-searches-counter strong {
+  color: var(--text-secondary);
+  font-size: var(--type-13);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
