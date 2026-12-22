@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import re
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from html import unescape
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 _CURRENCY_PREFIXES = {
     "BRL": "R$", "USD": "USD", "EUR": "EUR", "GBP": "GBP", "CAD": "CAD", "AUD": "AUD",
@@ -199,3 +200,16 @@ def format_match_criteria(criteria: Any) -> str:
         if criterion.get("available") and score is not None:
             rendered.append(f"{label}: {format_number(score)}%")
     return " · ".join(rendered) if rendered else "Nenhum critério estruturado disponível."
+
+
+def format_local_datetime(value: datetime | None) -> str:
+    """Display UTC timestamps in Brasília time."""
+    if value is None:
+        return ""
+    aware = value if value.tzinfo else value.replace(tzinfo=UTC)
+    try:
+        local_zone = ZoneInfo("America/Sao_Paulo")
+    except ZoneInfoNotFoundError:
+        # Minimal containers may lack the IANA database; Brasília currently uses UTC-3.
+        local_zone = timezone(timedelta(hours=-3))
+    return aware.astimezone(local_zone).strftime("%d/%m/%Y às %H:%M")

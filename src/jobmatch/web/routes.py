@@ -62,6 +62,7 @@ from jobmatch.services.source_policy import (
 from jobmatch.web.formatters import (
     decode_entities,
     format_level,
+    format_local_datetime,
     format_location,
     format_match_criteria,
     format_number,
@@ -93,6 +94,7 @@ templates.env.filters.update({
     "plural": format_plural,
     "relative_days": format_relative_days,
     "relative_date": format_relative_date,
+    "local_datetime": format_local_datetime,
     "match_criteria": format_match_criteria,
 })
 

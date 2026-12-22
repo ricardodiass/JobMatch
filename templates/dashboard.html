@@ -407,7 +407,7 @@
                   {% else %}
                     <span class="availability-dot availability-unknown" aria-hidden="true"></span>
                   {% endif %}
-                  <span class="availability-freshness" data-availability-verified="{{ item.posting.last_verified_at.isoformat() }}" title="Verificada em {{ item.posting.last_verified_at.strftime('%d/%m/%Y às %H:%M') }} UTC">Verificada</span>
+                  <span class="availability-freshness" data-availability-verified="{{ item.posting.last_verified_at.isoformat() }}" title="Verificada em {{ item.posting.last_verified_at|local_datetime }} (Brasília)">Verificada</span>
                 {% else %}
                   <span class="availability-dot availability-unverified" aria-hidden="true"></span>
                   <span class="availability-freshness is-unverified" title="A fonte ainda não confirmou a disponibilidade desta vaga.">Não verificada</span>
@@ -647,7 +647,7 @@
               </span>
             </div>
             <div class="recent-search-item-meta">
-              <span>{% if batch.created_at %}{{ batch.created_at.strftime('%d/%m/%Y · %H:%M') }} UTC{% else %}Data indisponível{% endif %}</span>
+              <span>{% if batch.created_at %}{{ batch.created_at|local_datetime }} (Brasília){% else %}Data indisponível{% endif %}</span>
               <span title="{{ batch.source_names|join(', ') }}">{{ batch.successful_source_names|length }}/{{ batch.source_names|length }} fontes</span>
             </div>
             <div class="recent-search-item-foot">
@@ -710,7 +710,7 @@
       </div>
       <div class="automation-config">
         <span class="automation-label">ÚLTIMO CICLO</span>
-        <strong data-automation-last-run>{% if automation_settings.last_run_at %}{{ automation_settings.last_run_at.strftime('%d/%m/%Y às %H:%M') }} UTC{% else %}Ainda não executado{% endif %}</strong>
+        <strong data-automation-last-run>{% if automation_settings.last_run_at %}{{ automation_settings.last_run_at|local_datetime }} (Brasília){% else %}Ainda não executado{% endif %}</strong>
         <small>{% if not automation_profile_ready %}Perfil aprovado indisponível{% elif not automation_sources_ready %}Aguardando fonte liberada{% elif automation_settings.last_run_status == 'running' %}Em execução{% elif automation_settings.last_run_status == 'completed' %}Concluído{% elif automation_settings.last_run_status == 'partial' %}Concluído com falhas{% elif automation_settings.last_run_status == 'failed' %}Falhou{% elif automation_settings.last_run_status == 'blocked' %}Bloqueado por pré-requisito{% elif automation_operational %}Aguardando próximo ciclo{% else %}Aguardando ativação{% endif %}</small>
       </div>
     </div>

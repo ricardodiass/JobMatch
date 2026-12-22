@@ -106,11 +106,11 @@
               <span class="source-kind-chip">{% if source.name == 'CIEE' and not source.robots_target_url %}Portal externo{% elif source.access_method in ['rss', 'xml'] %}{{ source.access_method|upper }}{% else %}{{ source.access_method|upper }}{% endif %}</span>
               {% if source.name == 'CIEE' and not source.robots_target_url %}<small>Vitrine pública · integração institucional não configurada</small>{% endif %}
             </span>
-            <span class="source-summary-metrics" aria-label="{{ stats.get('posting_count', 0)|number }} vagas no catálogo. {% if stats.get('last_collection_at') %}Última coleta em {{ stats.get('last_collection_at').strftime('%d/%m/%Y às %H:%M') }} UTC.{% else %}Nenhuma coleta registrada.{% endif %}">
+            <span class="source-summary-metrics" aria-label="{{ stats.get('posting_count', 0)|number }} vagas no catálogo. {% if stats.get('last_collection_at') %}Última coleta em {{ stats.get('last_collection_at')|local_datetime }} (Brasília).{% else %}Nenhuma coleta registrada.{% endif %}">
               <span><strong>{{ stats.get('posting_count', 0)|number }}</strong><small>vagas no catálogo</small></span>
               <span><small>Última coleta</small>
                 {% if stats.get('last_collection_at') %}
-                  <strong class="source-collection-time" data-source-collected-at="{{ stats.get('last_collection_at').isoformat() }}" title="Última coleta em {{ stats.get('last_collection_at').strftime('%d/%m/%Y às %H:%M') }} UTC">{{ stats.get('last_collection_at')|relative_date }}</strong>
+                  <strong class="source-collection-time" data-source-collected-at="{{ stats.get('last_collection_at').isoformat() }}" title="Última coleta em {{ stats.get('last_collection_at')|local_datetime }} (Brasília)">{{ stats.get('last_collection_at')|relative_date }}</strong>
                 {% else %}
                   <strong>Sem registro</strong>
                 {% endif %}
@@ -150,7 +150,7 @@
                 {% elif source.robots_check_status == 'blocked' %}<strong class="detail-negative">⊘ Bloqueado</strong>
                 {% elif source.robots_check_status == 'error' %}<strong class="detail-negative">! Não foi possível verificar</strong>
                 {% else %}<strong class="detail-pending">◷ Ainda não verificado</strong>{% endif %}
-                {% if source.robots_checked_at %}<small>Última consulta: {{ source.robots_checked_at.strftime('%d/%m/%Y às %H:%M') }} UTC</small>{% endif %}
+                {% if source.robots_checked_at %}<small>Última consulta: {{ source.robots_checked_at|local_datetime }} (Brasília)</small>{% endif %}
               </div>
             </div>
 
@@ -167,7 +167,7 @@
                   {% elif source.status_robots_check_status == 'blocked' %}<strong class="detail-negative">⊘ Bloqueado</strong>
                   {% elif source.status_robots_check_status == 'error' %}<strong class="detail-negative">! Não foi possível verificar</strong>
                   {% else %}<strong class="detail-pending">◷ Ainda não verificado</strong>{% endif %}
-                  {% if source.status_robots_checked_at %}<small>Última consulta: {{ source.status_robots_checked_at.strftime('%d/%m/%Y às %H:%M') }} UTC</small>{% endif %}
+                  {% if source.status_robots_checked_at %}<small>Última consulta: {{ source.status_robots_checked_at|local_datetime }} (Brasília)</small>{% endif %}
                   {% if source.status_robots_check_details %}<small>{{ source.status_robots_check_details }}</small>{% endif %}
                 </div>
               </div>
