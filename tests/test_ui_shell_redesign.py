@@ -92,6 +92,9 @@ def test_source_rows_show_identity_type_relative_collection_and_exception_risk()
     assert "source-mini-avatar" in dashboard
     assert "hydrateSourceCollectionTimes" in script
     assert ".source-summary {" in css
+    assert "Fontes de vagas" in sources
+    assert "source-warning-lead" in sources
+    assert "<path d=\"m5 7.5 5 5 5-5\"/>" in sources
 
 
 def test_responsive_breakpoints_and_accessibility_hooks_cover_workspace_surfaces() -> None:

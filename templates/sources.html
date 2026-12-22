@@ -49,17 +49,16 @@
 <section class="hero hero-sources">
   <div class="hero-copy-block">
     <div class="eyebrow"><span class="eyebrow-line"></span> REDE DE INTEGRAÇÕES</div>
-    <h1>Boas oportunidades começam com <em>boas fontes.</em></h1>
-    <p class="hero-copy">Cada integração passa por revisão técnica e de uso antes de qualquer consulta. Transparência também faz parte do match.</p>
+    <h1>Fontes de vagas</h1>
+    <p class="hero-copy">Consulte as integrações disponíveis, seus estados e condições de uso.</p>
   </div>
-  <div class="source-count-art" aria-hidden="true"><span>{{ sources|length }}</span><small>FONTES<br>NO CATÁLOGO</small></div>
 </section>
 
 {% if message %}<div class="notice success" role="status">{{ message }}</div>{% endif %}
 {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
 
 <details class="notice info source-warning">
-  <summary><strong>Sobre a revisão de conformidade</strong><span class="notice-toggle">Ver detalhes</span></summary>
+  <summary><span class="source-warning-lead"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2"/><path d="M10 9v4M10 6.2v.1"/></svg><strong>Antes de habilitar, confira documentação, termos e limites.</strong></span><span class="notice-toggle">Ver detalhes</span></summary>
   <p><strong>O robots.txt é apenas uma verificação técnica.</strong> Antes de habilitar, confira também a documentação, os Termos de Uso, a atribuição, os limites e as condições comerciais. Em caso de dúvida, mantenha a fonte desativada.</p>
 </details>
 
@@ -117,15 +116,15 @@
                 {% endif %}
               </span>
             </span>
-            {% if source.name == 'CIEE' and not source.robots_target_url %}<span class="source-state source-state-pending"><span aria-hidden="true">↗</span> VITRINE EXTERNA</span>
-            {% elif source.enabled and source.compliance_status == 'approved' %}<span class="source-state source-state-ok"><span aria-hidden="true">✓</span> HABILITADA</span>
-            {% elif source.compliance_status == 'blocked_by_robots' %}<span class="source-state source-state-stop"><span aria-hidden="true">⊘</span> BLOQUEADA</span>
-            {% elif source.compliance_status == 'robots_check_error' %}<span class="source-state source-state-stop"><span aria-hidden="true">!</span> FALHA NA VERIFICAÇÃO</span>
-            {% else %}<span class="source-state source-state-pending"><span aria-hidden="true">◷</span> PENDENTE</span>{% endif %}
+            {% if source.name == 'CIEE' and not source.robots_target_url %}<span class="source-state source-state-pending"><span aria-hidden="true">↗</span> Vitrine externa</span>
+            {% elif source.enabled and source.compliance_status == 'approved' %}<span class="source-state source-state-ok"><span aria-hidden="true">✓</span> Habilitada</span>
+            {% elif source.compliance_status == 'blocked_by_robots' %}<span class="source-state source-state-stop"><span aria-hidden="true">⊘</span> Bloqueada</span>
+            {% elif source.compliance_status == 'robots_check_error' %}<span class="source-state source-state-stop"><span aria-hidden="true">!</span> Falha na verificação</span>
+            {% else %}<span class="source-state source-state-pending"><span aria-hidden="true">◷</span> Pendente</span>{% endif %}
             {% if source.risk_level != 'medium' %}
               <span class="source-risk risk-{{ source.risk_level }}">{% if source.risk_level == 'low' %}Risco baixo{% else %}Risco alto{% endif %}</span>
             {% endif %}
-            <span class="source-expand" aria-hidden="true">+</span>
+            <span class="source-expand" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m5 7.5 5 5 5-5"/></svg></span>
           </summary>
           <div class="source-card-body">
             {% if source.name == 'CIEE' and not source.robots_target_url %}

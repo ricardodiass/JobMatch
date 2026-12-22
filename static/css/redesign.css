@@ -3681,3 +3681,41 @@ html[data-scrolled="true"] .topbar {
   .command-trigger { min-width: 0; }
   .command-trigger { width: min(35rem, 45vw); margin-inline: auto; }
 }
+
+
+/* Round 4 · compact content and consistent source disclosure controls. */
+.dashboard-intro h1 { max-width: none; }
+.profile-feedback-card > h3,
+.profile-feedback-skill-group > h3 {
+  font-size: var(--type-16);
+  font-weight: var(--weight-semibold);
+}
+.source-warning summary { min-height: 48px; }
+.source-warning-lead {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-3);
+}
+.source-warning-lead svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  fill: none;
+  stroke: var(--info-text);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.source-warning-lead strong { font-size: var(--type-13) !important; }
+.source-expand { transform: none !important; }
+.source-expand svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--motion-standard);
+}
+.source-card[open] .source-expand svg { transform: rotate(180deg); }

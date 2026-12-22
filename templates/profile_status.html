@@ -20,7 +20,7 @@
 
 <section class="profile-process-card">
   <div class="profile-report-section-heading">
-    <div><span class="mode-state">ACOMPANHAMENTO</span><h2>Etapas do perfil</h2></div>
+    <div><h2>Etapas do perfil</h2></div>
     <span class="profile-process-count">
       Etapas concluídas: {{ process_steps|selectattr("done")|list|length }} de {{ process_steps|length }}
     </span>
@@ -39,7 +39,7 @@
   <article class="profile-feedback-card">
     <div class="profile-feedback-heading">
       <span class="profile-feedback-icon">CV</span>
-      <div><span class="mode-state">ANÁLISE DO DOCUMENTO</span><h2>Feedback do currículo</h2><small>{{ feedback.resume.filename or profile.resume_original_name }}</small></div>
+      <div><h2>Feedback do currículo</h2><small>{{ feedback.resume.filename or profile.resume_original_name }}</small></div>
       <span class="status-pill {% if feedback.resume.status == 'good' %}status-success{% elif feedback.resume.status == 'partial' %}status-warning{% else %}status-danger{% endif %}">{% if feedback.resume.status == 'good' %}Boa leitura{% elif feedback.resume.status == 'partial' %}Parcial{% else %}Atenção{% endif %}</span>
     </div>
     <div class="profile-feedback-metrics">
@@ -75,7 +75,7 @@
   <article class="profile-feedback-card">
     <div class="profile-feedback-heading">
       <span class="profile-feedback-icon github-mark">GH</span>
-      <div><span class="mode-state">EVIDÊNCIAS PÚBLICAS</span><h2>Feedback do GitHub</h2><small>{% if feedback.github.username %}@{{ feedback.github.username }}{% else %}{{ feedback.github.profile_url or profile.github_url }}{% endif %}</small></div>
+      <div><h2>Feedback do GitHub</h2><small>{% if feedback.github.username %}@{{ feedback.github.username }}{% else %}{{ feedback.github.profile_url or profile.github_url }}{% endif %}</small></div>
       <span class="status-pill {% if feedback.github.status == 'good' %}status-success{% elif feedback.github.status == 'partial' %}status-warning{% else %}status-danger{% endif %}">{% if feedback.github.status == 'good' %}Analisado{% elif feedback.github.status == 'partial' %}Parcial{% else %}Atenção{% endif %}</span>
     </div>
     <div class="profile-feedback-metrics profile-github-metrics">
@@ -133,7 +133,7 @@
   <div class="profile-development-section">
   <div class="profile-development-heading">
     <div>
-      <span class="mode-state">COMPETÊNCIAS PARA DESENVOLVER</span>
+      
       <h2 id="profile-development-title">Como melhorar meu match</h2>
       <p>Competências que aparecem com frequência em oportunidades compatíveis e ainda não foram identificadas no seu perfil.</p>
     </div>

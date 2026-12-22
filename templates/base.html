@@ -106,7 +106,7 @@
             <span aria-hidden="true">/</span>
             <span>{% if current_path == '/dashboard' %}Workspace{% elif current_path == '/sources' %}Integrações{% elif current_path.startswith('/applications') %}Sua jornada{% elif current_path.startswith('/profile') %}Perfil{% else %}Início{% endif %}</span>
           </nav>
-          <strong>{% if current_path == '/dashboard' %}Visão geral{% elif current_path == '/sources' %}Fontes de oportunidades{% elif current_path == '/profile/review' %}Revisão do perfil{% elif current_path.startswith('/applications') %}Minhas candidaturas{% elif current_path == '/' %}Meu perfil{% else %}JobMatch{% endif %}</strong>
+          <strong>{% if current_path == '/dashboard' %}Visão geral{% elif current_path == '/sources' %}Fontes de vagas{% elif current_path == '/profile/review' %}Revisão do perfil{% elif current_path.startswith('/applications') %}Minhas candidaturas{% elif current_path == '/' %}Meu perfil{% else %}JobMatch{% endif %}</strong>
         </div>
 
         <button class="command-trigger" type="button" id="match-search" data-command-open data-match-search aria-haspopup="dialog" aria-controls="command-palette" aria-label="Buscar vagas ou navegar. Atalho Control ou Command K.">

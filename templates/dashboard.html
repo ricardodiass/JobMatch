@@ -45,7 +45,7 @@
 {% endif %}
 
 {% if request.query_params.get('recalculated') %}
-  <div class="notice success" role="status">{{ request.query_params.get('recalculated') }} compatibilidade(s) recalculada(s) com o perfil aprovado.</div>
+  <div class="notice success" role="status">{{ request.query_params.get('recalculated')|plural('compatibilidade recalculada', 'compatibilidades recalculadas') }} com o perfil aprovado.</div>
 {% endif %}
 {% if request.query_params.get('match_error') %}
   <div class="notice error" role="alert">{{ request.query_params.get('match_error') }}</div>
@@ -105,7 +105,6 @@
       <section class="featured-matches" aria-labelledby="featured-matches-title">
         <div class="featured-matches-heading">
           <div>
-            <span class="section-kicker">SELEÇÃO PARA VOCÊ</span>
             <h3 id="featured-matches-title">Melhores matches</h3>
             <p>As oportunidades disponíveis com maior compatibilidade com seu perfil.</p>
             {% if featured_matches[0].result.score < 85 %}
@@ -179,7 +178,7 @@
               <select id="match-level-filter" data-match-job-level-filter aria-label="Nível" title="Filtrar por nível da oportunidade">
                 <option value="">Nível</option>
                 <option value="internship">Estágio / trainee</option>
-                <option value="junior">Júnior / entry-level</option>
+                <option value="junior">Júnior</option>
                 <option value="midweight">Pleno</option>
                 <option value="senior">Sênior</option>
                 <option value="director">Direção</option>
@@ -345,10 +344,10 @@
             </div>
 
             <div class="match-skills">
-              <div class="skill-group">
-                <span class="skill-group-label">No seu perfil</span>
-                <div class="skill-tags">
-                  {% if item.result.requirements_met %}
+              {% if item.result.requirements_met %}
+                <div class="skill-group">
+                  <span class="skill-group-label">No seu perfil</span>
+                  <div class="skill-tags">
                     {% for skill in item.result.requirements_met[:4] %}
                       <span class="skill-tag skill-present" title="{{ skill }}">✓ {{ skill.split(' — ')[0] if ' — ' in skill else skill }}</span>
                     {% endfor %}
@@ -362,11 +361,9 @@
                         </div>
                       </details>
                     {% endif %}
-                  {% else %}
-                    <span class="skill-empty">Nenhuma competência identificada.</span>
-                  {% endif %}
+                  </div>
                 </div>
-              </div>
+              {% endif %}
               {% if item.result.requirements_missing %}
                 <div class="skill-group">
                   <span class="skill-group-label">A desenvolver</span>
@@ -549,8 +546,7 @@
             <h3>Esta busca teve resultados parciais.</h3>
             <p>{{ search_batch.successful_source_names|length }} de {{ search_batch.source_names|length }} fontes responderam. Não houve compatibilidades para exibir nesta consulta; confira o histórico ou tente outra busca.</p>
           {% else %}
-            <span class="section-kicker">BUSCA UNIFICADA</span>
-            <h3>Esta busca não gerou compatibilidades.</h3>
+                <h3>Esta busca não gerou compatibilidades.</h3>
             <p>Nenhuma fonte concluiu a consulta “{{ search_batch.query_parameters.get('tag', 'selecionada') }}”. Os detalhes das falhas estão no aviso acima.</p>
           {% endif %}
         {% elif search_run %}
@@ -603,7 +599,6 @@
 <section class="search-activity-section" aria-labelledby="search-activity-title">
   <header class="search-activity-header">
     <div class="search-activity-heading">
-      <span class="section-kicker">WORKSPACE</span>
       <h2 id="search-activity-title">Atividade de busca</h2>
       <p>Pesquisas, automação e configuração em um só lugar.</p>
     </div>
@@ -674,7 +669,6 @@
 
   <div class="search-activity-panel activity-manual-panel" id="activity-panel-manual" role="tabpanel" aria-labelledby="activity-tab-manual" data-activity-panel="manual" hidden>
     <div class="activity-manual-panel-content">
-      <span class="section-kicker">BUSCA MANUAL</span>
       <h3>Pesquisar em uma fonte de vagas</h3>
       <p>Defina o termo, a plataforma e os filtros para executar uma nova consulta sem alterar suas buscas anteriores.</p>
       <button class="button-primary" type="button" data-manual-search-open>Abrir busca manual <span aria-hidden="true">↗</span></button>
@@ -884,7 +878,7 @@
             <span>Nível</span>
             <select id="manual-search-level" name="level">
               <option value="">Todos</option>
-              <option value="entry-level" {% if selected_search_filters.get('level') == 'entry-level' %}selected{% endif %}>Entrada</option>
+              <option value="entry-level" {% if selected_search_filters.get('level') == 'entry-level' %}selected{% endif %}>Júnior</option>
               <option value="junior" {% if selected_search_filters.get('level') == 'junior' %}selected{% endif %}>Júnior</option>
               <option value="midweight" {% if selected_search_filters.get('level') == 'midweight' %}selected{% endif %}>Pleno</option>
               <option value="senior" {% if selected_search_filters.get('level') == 'senior' %}selected{% endif %}>Sênior</option>
@@ -940,7 +934,7 @@
 
 <section class="sources-summary-panel">
   <div class="sources-summary-heading">
-    <div><span class="section-kicker">INTEGRAÇÕES</span><h2>De onde vêm as oportunidades</h2><p>Fontes revisadas antes de qualquer coleta.</p></div>
+    <div><h2>De onde vêm as oportunidades</h2><p>Fontes revisadas antes de qualquer coleta.</p></div>
     <a class="button-quiet" href="/sources">Gerenciar fontes ↗</a>
   </div>
   <div class="source-overview-list">
