@@ -165,3 +165,25 @@ def test_workspace_typography_uses_readable_sizes_and_page_title_scale() -> None
     assert ".match-explanation > summary" in css
     assert "--type-12: 0.75rem;" in design
     assert "--type-14: 0.875rem;" in design
+
+
+def test_inter_preload_and_workspace_print_rules_are_present() -> None:
+    base = read_project_file("templates/base.html")
+    design = read_project_file("static/css/design-system.css")
+    shell = read_project_file("static/css/redesign.css")
+
+    assert 'rel="preload"' in base
+    assert 'as="font" type="font/woff2" crossorigin' in base
+    assert design.count("font-display: swap;") >= 8
+    assert "font-variant-numeric: tabular-nums;" in design
+    print_block = shell[shell.rfind("@media print"):]
+    for selector in (
+        ".topbar",
+        ".match-filter-panel",
+        ".match-filter-sticky",
+        ".skip-link",
+        ".search-activity-header-actions",
+    ):
+        assert selector in print_block
+    assert "break-inside: avoid;" in print_block
+    assert "page-break-inside: avoid;" in print_block

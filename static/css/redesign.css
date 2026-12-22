@@ -3571,3 +3571,54 @@ button.button-primary:disabled,
   .source-identity strong { flex-basis: 100%; }
   .source-identity .source-kind-chip { margin-left: 0; }
 }
+
+
+/* Round 3 · print layout: remove sticky chrome and keep cards intact. */
+@media print {
+  .topbar,
+  .sidebar,
+  .sidebar-backdrop,
+  .skip-link,
+  .match-filter-panel,
+  .match-filter-sticky,
+  .match-toolbar,
+  .search-activity-header-actions,
+  .toast-region,
+  .command-palette,
+  .manual-search-dialog {
+    display: none !important;
+  }
+  .app-main {
+    width: 100%;
+    margin: 0 !important;
+  }
+  .page-content {
+    width: 100%;
+    max-width: none;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .match-list {
+    display: block;
+  }
+  .match-card,
+  .featured-match-card,
+  .search-activity-section,
+  .development-plan,
+  .source-card,
+  .application-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .match-card,
+  .featured-match-card {
+    margin-bottom: 12pt;
+    box-shadow: none;
+  }
+  .featured-match-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+}
