@@ -407,7 +407,7 @@
   let filterDrawerReturnFocus = null;
 
   const responsiveFilterNodes = [
-    ...$(".match-primary-select"),
+    ...$$(".match-primary-select"),
     matchResultsToolbar,
     matchToolbar
   ].filter(Boolean);
