@@ -392,7 +392,7 @@
   const activeFilterChips = $("[data-active-match-chips]");
   const resetAllMatchFilters = $("[data-reset-all-match-filters]");
   const moreMatchFilters = $("[data-more-match-filters]");
-  const matchFilterDrawerCloseButtons = $("[data-match-filter-drawer-close]");
+  const matchFilterDrawerCloseButtons = $$("[data-match-filter-drawer-close]");
   const moreFilterCount = $("[data-more-filter-count]");
   const filterResultCount = $("[data-match-filter-result-count]");
   const moreFilterLabel = $("[data-more-filter-label]");
