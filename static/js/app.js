@@ -752,6 +752,11 @@
     const salaryRangeInvalid = salaryInputInvalid ||
       (requestedMin !== null && requestedMax !== null && requestedMin > requestedMax);
 
+    const salaryFeedback = $("[data-match-salary-feedback]");
+    if (filterSheetApplyButton) filterSheetApplyButton.disabled = salaryRangeInvalid;
+    [matchSalaryMinFilter, matchSalaryMaxFilter].filter(Boolean).forEach(control => {
+      control.setAttribute("aria-invalid", String(salaryRangeInvalid));
+    });
     if (matchFilterFeedback) {
       matchFilterFeedback.textContent = salaryInputInvalid
         ? "Informe valores salariais válidos e não negativos."
@@ -759,6 +764,10 @@
           ? "O salário mínimo não pode ser maior que o salário máximo."
           : "A faixa salarial compara apenas anúncios com salário informado na moeda selecionada.";
       matchFilterFeedback.dataset.state = salaryRangeInvalid ? "error" : "hint";
+      if (salaryFeedback) {
+        salaryFeedback.textContent = matchFilterFeedback.textContent;
+        salaryFeedback.dataset.state = matchFilterFeedback.dataset.state;
+      }
     }
 
     const matchingCards = matchCards.filter(card => {
