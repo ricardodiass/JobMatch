@@ -1049,7 +1049,7 @@ body.match-filter-drawer-open { overflow: hidden; }
   position: relative;
   display: flex;
   min-width: 0;
-  min-height: 23rem;
+  min-height: 20rem;
   flex-direction: column;
   overflow: visible;
   border: var(--border-width-1) solid var(--border-subtle);
@@ -1087,7 +1087,7 @@ body.match-filter-drawer-open { overflow: hidden; }
   flex: 1 1 auto;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4);
+  padding: 20px;
   pointer-events: none;
 }
 .match-card-main :is(a, button, details, form, summary, input, .match-score-badge) { pointer-events: auto; }
@@ -3234,8 +3234,13 @@ button.button-primary:disabled,
 }
 .availability-freshness.is-unverified { color: var(--attention-text); }
 .match-actions { display: flex; width: auto; flex: 0 0 auto; align-items: center; gap: var(--space-2); }
-.match-actions .match-primary-action { min-height: 40px; }
+.match-actions .match-primary-action { min-height: 36px; height: 36px; padding-inline: var(--space-3); font-size: var(--type-14); font-weight: var(--weight-semibold); }
 .match-save-button {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  flex-basis: 36px;
   border: var(--border-width-1) solid var(--border-strong);
   border-radius: var(--radius-8);
   color: var(--text-secondary);
@@ -3873,7 +3878,10 @@ html[data-scrolled="true"] .topbar {
   font-style: normal;
 }
 .matches-heading h2,
-.featured-matches-heading h3,
+.featured-matches-heading h3 {
+  font-size: var(--type-16);
+  font-weight: var(--weight-semibold);
+}
 .directory-heading h2,
 .sources-summary-heading h2 {
   font-size: var(--type-20);
@@ -3890,4 +3898,28 @@ html[data-scrolled="true"] .topbar {
 .page-content .mode-state {
   letter-spacing: 0;
   text-transform: none;
+}
+
+
+/* Round 4 · compact, equal-height vacancy cards and aligned actions. */
+.match-list { align-items: stretch; }
+.match-card { min-height: 20rem; }
+.match-card-main { padding: 20px; }
+.match-actions .match-primary-action {
+  min-height: 36px;
+  height: 36px;
+  padding-inline: var(--space-3);
+  font-size: var(--type-14);
+  font-weight: var(--weight-semibold);
+}
+.match-save-button {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  flex-basis: 36px;
+}
+.featured-matches-heading h3 {
+  font-size: var(--type-16);
+  font-weight: var(--weight-semibold);
 }

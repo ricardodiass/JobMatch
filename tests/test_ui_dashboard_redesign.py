@@ -210,3 +210,14 @@ def test_recent_search_count_is_natural_portuguese_text() -> None:
     assert "|plural('consulta', 'consultas')" in dashboard
     assert '"/06"' not in dashboard
     assert '"%02d"' not in dashboard
+
+
+def test_vacancy_cards_use_compact_dimensions_and_clear_action_sizes() -> None:
+    styles = read_project_file("static/css/redesign.css")
+
+    assert ".match-card { min-height: 20rem; }" in styles
+    assert ".match-card-main { padding: 20px; }" in styles
+    assert "height: 36px;" in styles
+    assert "width: 36px;" in styles
+    assert "font-size: var(--type-14);" in styles
+    assert ".featured-matches-heading h3 {\n  font-size: var(--type-16);" in styles
