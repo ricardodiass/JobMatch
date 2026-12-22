@@ -185,3 +185,8 @@ def test_match_filter_initialization_uses_collection_and_toolbar_does_not_overla
 def test_filter_drawer_close_buttons_are_a_collection() -> None:
     script = read_project_file("static/js/app.js")
     assert 'const matchFilterDrawerCloseButtons = $$("[data-match-filter-drawer-close]");' in script
+
+def test_outer_filter_panel_is_not_sticky() -> None:
+    styles = read_project_file("static/css/redesign.css")
+    assert ".page-content .match-filter-panel {" in styles
+    assert "position: relative;\n    top: auto;\n    z-index: auto;" in styles
