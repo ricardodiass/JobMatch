@@ -2825,7 +2825,7 @@ body.manual-search-drawer-open { overflow: hidden; }
 @media (max-width: 40rem) {
   .search-activity-header-actions { align-items: stretch; flex-direction: column; }
   .search-activity-header-actions > .button-primary { width: 100%; }
-  .search-manual-dialog { width: 100vw; border-radius: 0; }
+  .search-manual-dialog { width: 100%; max-width: 100%; border-radius: 0; }
   .search-manual-dialog .manual-search-section { padding: var(--space-4); }
   .search-manual-dialog .manual-search-header { top: calc(-1 * var(--space-4)); margin-top: calc(-1 * var(--space-4)); }
 }
@@ -3794,4 +3794,36 @@ html[data-scrolled="true"] .topbar {
   font-size: var(--type-13);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
+}
+
+
+/* Round 4 · contain known intrinsic-width rows without clipping page content. */
+.page-content > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.application-board,
+.profile-process-stepper,
+.match-list,
+.featured-match-grid {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (min-width: 901px) and (max-width: 1200px) {
+  .source-summary {
+    grid-template-columns:
+      32px minmax(0, 1fr) minmax(160px, 1.2fr)
+      minmax(0, max-content) minmax(60px, max-content) 22px;
+    gap: var(--space-2);
+  }
+  .source-identity,
+  .source-summary-metrics { min-width: 0; }
+  .source-identity strong { min-width: 0; }
+  .source-summary-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  .source-summary .source-state { grid-column: 4; }
+  .source-summary .source-risk { grid-column: 5; }
+  .source-summary .source-expand { grid-column: 6; }
 }

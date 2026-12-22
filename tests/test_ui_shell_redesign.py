@@ -75,6 +75,8 @@ def test_workspace_surfaces_and_sticky_bars_are_opaque_and_layered() -> None:
     assert "grid-template-columns: minmax(0, 1fr) minmax(20rem, 35rem) minmax(0, 1fr)" in shell
     assert "html[data-scrolled=\"true\"] .topbar" in shell
     assert "scrollbar-gutter: stable;" in read_project_file("static/css/styles.css")
+    assert ".search-manual-dialog { width: 100%; max-width: 100%; border-radius: 0; }" in shell
+    assert "@media (min-width: 901px) and (max-width: 1200px)" in shell
 
 
 def test_source_rows_show_identity_type_relative_collection_and_exception_risk() -> None:
