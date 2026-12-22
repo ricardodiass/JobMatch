@@ -31,7 +31,7 @@
   {% if stage == 'upload' %}
     <div class="profile-flow-heading">
       <span class="profile-flow-icon">01</span>
-      <div><span class="mode-state">PRIMEIRA ETAPA · CURRÍCULO</span><h2>Envie seu currículo</h2><p>Por enquanto, precisamos apenas do seu CV. As outras informações serão solicitadas nas próximas etapas.</p></div>
+      <div><span class="mode-state">Etapa 1 · Currículo</span><h2>Envie seu currículo</h2><p>Por enquanto, precisamos apenas do seu CV. As outras informações serão solicitadas nas próximas etapas.</p></div>
     </div>
     {% if has_existing_resume %}
       <div class="profile-existing-file">
@@ -68,7 +68,7 @@
   {% elif stage == 'github' %}
     <div class="profile-flow-heading">
       <span class="profile-flow-icon">02</span>
-      <div><span class="mode-state">SEGUNDA ETAPA · GITHUB</span><h2>Conecte seu GitHub</h2><p>Agora informe seu perfil público para analisarmos seus projetos e as tecnologias que aparecem neles.</p></div>
+      <div><span class="mode-state">Etapa 2 · GitHub</span><h2>Conecte seu GitHub</h2><p>Agora informe seu perfil público para analisarmos seus projetos e as tecnologias que aparecem neles.</p></div>
     </div>
     <div class="profile-confirmed-step"><span>✓</span><div><strong>Currículo recebido</strong><small>{{ profile.resume_original_name }}</small></div></div>
     <form action="/profile/github" method="post" class="profile-flow-form" data-loading-form>
@@ -92,7 +92,7 @@
   {% elif stage == 'preferences' %}
     <div class="profile-flow-heading">
       <span class="profile-flow-icon">03</span>
-      <div><span class="mode-state">TERCEIRA ETAPA · OBJETIVOS</span><h2>O que você está buscando?</h2><p>Use estas preferências para orientar a busca e a comparação com as oportunidades.</p></div>
+      <div><span class="mode-state">Etapa 3 · Preferências</span><h2>O que você está buscando?</h2><p>Use estas preferências para orientar a busca e a comparação com as oportunidades.</p></div>
     </div>
     <div class="profile-confirmed-step"><span>✓</span><div><strong>Currículo recebido</strong><small>{{ profile.resume_original_name }}</small></div><span>✓</span><div><strong>GitHub conectado</strong><small>{{ profile.github_url }}</small></div></div>
     <form action="/profile/preferences" method="post" class="profile-flow-form" data-loading-form>
@@ -143,7 +143,7 @@
   {% else %}
     <div class="profile-flow-heading">
       <span class="profile-flow-icon">04</span>
-      <div><span class="mode-state">ÚLTIMA ETAPA · ANÁLISE</span><h2>Tudo pronto para analisar</h2><p>Confira o resumo. Ao continuar, o JobMatch vai analisar o currículo localmente e consultar os dados públicos do GitHub.</p></div>
+      <div><span class="mode-state">Etapa 4 · Análise</span><h2>Tudo pronto para analisar</h2><p>Confira o resumo. Ao continuar, o JobMatch vai analisar o currículo localmente e consultar os dados públicos do GitHub.</p></div>
     </div>
     <div class="profile-review-summary">
       <div><span>CURRÍCULO</span><strong>{{ profile.resume_original_name }}</strong><small>Arquivo armazenado localmente</small></div>

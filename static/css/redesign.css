@@ -3884,3 +3884,10 @@ html[data-scrolled="true"] .topbar {
   letter-spacing: 0.04em;
 }
 .section-kicker { display: none !important; }
+
+
+/* Wizard stage labels stay informative without uppercase eyebrow styling. */
+.page-content .mode-state {
+  letter-spacing: 0;
+  text-transform: none;
+}

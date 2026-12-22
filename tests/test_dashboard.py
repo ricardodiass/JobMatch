@@ -80,7 +80,8 @@ def test_dashboard_page_renders() -> None:
     assert "Oportunidades compatíveis" in response.text
     assert "Pesquisas recentes" in response.text
     assert "Suas pesquisas aparecerão aqui" in response.text
-    assert "CHECKLIST DE CONFIGURAÇÃO" in response.text
+    assert "Pronto para começar?" in response.text
+    assert "CHECKLIST DE CONFIGURAÇÃO" not in response.text
     assert "search-status-row-refined" in response.text
     assert "BUSCA MANUAL" in response.text
     assert "Pesquisa automática" in response.text
@@ -240,7 +241,8 @@ def test_dashboard_renders_real_match_card_and_skills(tmp_path, monkeypatch) -> 
 
     assert response.status_code == 200
     assert 'data-match-level="excellent"' in response.text
-    assert "PLANO DE EVOLUÇÃO" in response.text
+    assert "Competências que aparecem nas vagas-alvo" in response.text
+    assert "PLANO DE EVOLUÇÃO" not in response.text
     assert "Kubernetes · 1 vaga" in response.text
     assert 'data-match-job-level="junior"' in response.text
     assert 'data-match-work-mode="remoto"' in response.text
