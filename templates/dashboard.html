@@ -612,7 +612,7 @@
 </section>
 
 <section class="search-activity-section" aria-labelledby="search-activity-title">
-<header class="search-activity-header">
+  <header class="search-activity-header">
     <div class="search-activity-heading">
       <span class="section-kicker">WORKSPACE</span>
       <h2 id="search-activity-title">Atividade de busca</h2>
@@ -625,13 +625,19 @@
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
     </div>
+  </header>
   <div class="search-activity-content" id="search-activity-content" data-activity-content hidden>
     <div class="search-activity-tabs" role="tablist" aria-label="Atividade de busca">
       <button class="search-activity-tab is-active" type="button" role="tab" id="activity-tab-recent" aria-controls="activity-panel-recent" aria-selected="true" tabindex="0" data-activity-tab="recent">Recentes</button>
       <button class="search-activity-tab" type="button" role="tab" id="activity-tab-automation" aria-controls="activity-panel-automation" aria-selected="false" tabindex="-1" data-activity-tab="automation">Automação e histórico</button>
       <button class="search-activity-tab" type="button" role="tab" id="activity-tab-checklist" aria-controls="activity-panel-checklist" aria-selected="false" tabindex="-1" data-activity-tab="checklist">Checklist</button>
     </div>
-    cker">BUSCA UNIFICADA</span>
+    <div class="search-activity-panel" id="activity-panel-recent" role="tabpanel" aria-labelledby="activity-tab-recent" data-activity-panel="recent">
+  <section class="recent-searches-section" aria-labelledby="recent-searches-title">
+  <article class="journey-card recent-searches-card">
+    <header class="recent-searches-header">
+      <div>
+        <span class="section-kicker">BUSCA UNIFICADA</span>
         <h2 id="recent-searches-title">Pesquisas recentes</h2>
         <p>Retome uma consulta para revisar os anúncios encontrados nas fontes.</p>
       </div>
