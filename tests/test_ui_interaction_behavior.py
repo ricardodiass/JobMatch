@@ -160,3 +160,14 @@ def test_custom_select_button_tracks_native_select_disabled_state() -> None:
     assert 'trigger.setAttribute("aria-disabled", String(select.disabled))' in script
     assert 'select.addEventListener("change", () => syncSelect(select))' in script
     assert 'function syncSelect(select)' in script
+
+
+def test_repeated_drawer_and_dropzone_controls_use_collections() -> None:
+    script = read_project_file("static/js/app.js")
+    for selector in (
+        "[data-manual-search-open]",
+        "[data-manual-search-close]",
+        "[data-application-dropzone].is-drop-target",
+    ):
+        assert f'$$("{selector}").forEach' in script
+        assert f'$("{selector}").forEach' not in script
