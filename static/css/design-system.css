@@ -693,6 +693,9 @@ body,
 }
 
 .ds-select-trigger {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
   display: flex;
   width: 100%;
   min-height: var(--control-height);

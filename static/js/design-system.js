@@ -182,6 +182,7 @@
 
     const selected = select.options[select.selectedIndex];
     label.textContent = selected ? selected.textContent.trim() : "Selecione uma opção";
+    trigger.disabled = select.disabled;
     trigger.setAttribute("aria-disabled", String(select.disabled));
     trigger.tabIndex = select.disabled ? -1 : 0;
     trigger.setAttribute("aria-required", String(select.required));
@@ -249,7 +250,8 @@
     root.dataset.uiOwnerName = select.name || "";
     root.dataset.describedBy = labels.describedBy || "";
 
-    const trigger = document.createElement("div");
+    const trigger = document.createElement("button");
+    trigger.type = "button";
     trigger.className = "ds-select-trigger";
     trigger.id = uniqueId + "-combobox";
     trigger.setAttribute("role", "combobox");

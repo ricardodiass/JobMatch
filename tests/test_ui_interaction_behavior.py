@@ -64,3 +64,33 @@ def test_post_actions_announce_feedback_and_toasts_stay_outside_layout() -> None
     assert "font-size: var(--type-13);" in styles
     assert "position: fixed;" in read_project_file("static/css/styles.css")
     assert "@media (prefers-reduced-motion: reduce)" in styles
+
+
+def test_custom_selects_use_native_button_comboboxes_with_keyboard_support() -> None:
+    script = read_project_file("static/js/design-system.js")
+    dashboard = read_project_file("templates/dashboard.html")
+    styles = read_project_file("static/css/design-system.css")
+
+    assert 'document.createElement("button")' in script
+    assert 'trigger.type = "button"' in script
+    assert 'trigger.setAttribute("role", "combobox")' in script
+    assert 'trigger.setAttribute("aria-haspopup", "listbox")' in script
+    assert 'trigger.setAttribute("aria-expanded", "false")' in script
+    assert 'trigger.disabled = select.disabled' in script
+    assert 'item.setAttribute("role", "option")' in script
+    assert 'listbox.setAttribute("role", "listbox")' in script
+    assert 'if (event.key === "ArrowDown")' in script
+    assert 'if (event.key === "ArrowUp")' in script
+    assert 'if (event.key === "Escape")' in script
+    assert ".ds-select-trigger:focus-visible" in styles
+
+    for control_id in (
+        "match-mode-filter",
+        "match-level-filter",
+        "match-currency-filter",
+        "manual-search-source",
+        "manual-search-mode",
+        "manual-search-level",
+        "manual-search-contract",
+    ):
+        assert f'id="{control_id}"' in dashboard
