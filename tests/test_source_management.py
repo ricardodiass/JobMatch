@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -409,3 +410,20 @@ def test_sources_page_renders_accessible_confirmation_dialog(source_client) -> N
     assert 'data-confirm-cancel' in response.text
     assert 'data-confirm-accept' in response.text
 
+
+
+def test_source_directory_uses_compact_identity_and_relative_collection_time() -> None:
+    root = Path(__file__).resolve().parents[1]
+    template = (root / "templates/sources.html").read_text(encoding="utf-8")
+    styles = (root / "static/css/redesign.css").read_text(encoding="utf-8")
+
+    assert "source.name|html_text" in template
+    assert "stats.get('posting_count', 0)|number" in template
+    assert "stats.get('last_collection_at')|relative_date" in template
+    assert "title=\"Última coleta em {{ stats.get('last_collection_at').strftime('%d/%m/%Y às %H:%M') }} UTC\"" in template
+    assert "grid-template-columns: 32px minmax(170px, 1.25fr)" in styles
+    assert "width: 32px;" in styles
+    assert "margin-left: auto;" in styles
+    assert "grid-template-columns: repeat(2, minmax(6.5rem, 1fr));" in styles
+    assert ".source-summary-metrics { display: none !important; }" in styles
+    assert ".hero-sources .eyebrow" in styles

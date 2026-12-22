@@ -103,15 +103,15 @@
           <summary class="source-summary">
             <span class="source-avatar" aria-hidden="true">{% set source_words = source.name.split() %}{% if source_words|length > 1 %}{{ (source_words[0][:1] ~ source_words[1][:1])|upper }}{% else %}{{ source.name[:2]|upper }}{% endif %}</span>
             <span class="source-identity">
-              <strong>{{ source.name }}</strong>
+              <strong>{{ source.name|html_text }}</strong>
               <span class="source-kind-chip">{% if source.name == 'CIEE' and not source.robots_target_url %}Portal externo{% elif source.access_method in ['rss', 'xml'] %}{{ source.access_method|upper }}{% else %}{{ source.access_method|upper }}{% endif %}</span>
               {% if source.name == 'CIEE' and not source.robots_target_url %}<small>Vitrine pública · integração institucional não configurada</small>{% endif %}
             </span>
             <span class="source-summary-metrics" aria-label="{{ stats.get('posting_count', 0) }} vagas no catálogo. {% if stats.get('last_collection_at') %}Última coleta em {{ stats.get('last_collection_at').strftime('%d/%m/%Y às %H:%M') }} UTC.{% else %}Nenhuma coleta registrada.{% endif %}">
-              <span><strong>{{ stats.get('posting_count', 0) }}</strong><small>vagas no catálogo</small></span>
+              <span><strong>{{ stats.get('posting_count', 0)|number }}</strong><small>vagas no catálogo</small></span>
               <span><small>Última coleta</small>
                 {% if stats.get('last_collection_at') %}
-                  <strong class="source-collection-time" data-source-collected-at="{{ stats.get('last_collection_at').isoformat() }}" title="Última coleta em {{ stats.get('last_collection_at').strftime('%d/%m/%Y às %H:%M') }} UTC">{{ stats.get('last_collection_at').strftime('%d/%m/%Y') }}</strong>
+                  <strong class="source-collection-time" data-source-collected-at="{{ stats.get('last_collection_at').isoformat() }}" title="Última coleta em {{ stats.get('last_collection_at').strftime('%d/%m/%Y às %H:%M') }} UTC">{{ stats.get('last_collection_at')|relative_date }}</strong>
                 {% else %}
                   <strong>Sem registro</strong>
                 {% endif %}

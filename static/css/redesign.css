@@ -3488,3 +3488,86 @@ button.button-primary:disabled,
     white-space: nowrap;
   }
 }
+
+
+/* Round 3 · source identity and collection metrics. */
+.source-summary {
+  grid-template-columns: 32px minmax(170px, 1.25fr) minmax(220px, auto) auto auto 22px;
+}
+.source-avatar {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border-radius: var(--radius-8);
+  font-size: var(--type-12);
+  font-weight: var(--weight-semibold);
+}
+.source-identity {
+  display: flex;
+  min-width: 0;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.source-identity strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--type-14);
+}
+.source-identity .source-kind-chip {
+  flex: 0 0 auto;
+  min-height: 22px;
+  padding-inline: var(--space-2);
+  margin-left: auto;
+  border-color: var(--border-subtle);
+  border-radius: var(--radius-pill);
+  color: var(--text-secondary);
+  background: var(--surface-2);
+  font-size: var(--type-12);
+  font-weight: var(--weight-medium);
+}
+.source-summary-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(6.5rem, 1fr));
+  align-items: center;
+  gap: var(--space-4);
+}
+.source-summary-metrics > span {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.source-summary-metrics > span > strong,
+.source-summary-metrics .source-collection-time {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: var(--type-13);
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.source-summary-metrics > span > small {
+  color: var(--text-tertiary);
+  font-size: var(--type-12) !important;
+}
+.hero-sources .eyebrow {
+  letter-spacing: 0.02em;
+}
+@media (max-width: 900px) {
+  .source-summary {
+    grid-template-columns: 32px minmax(0, 1fr) auto 22px;
+  }
+}
+@media (max-width: 620px) {
+  .source-summary {
+    grid-template-columns: 32px minmax(0, 1fr) 22px;
+  }
+  .source-avatar { width: 32px; height: 32px; flex-basis: 32px; }
+  .source-summary-metrics { display: none !important; }
+  .source-identity { flex-wrap: wrap; gap: 4px 8px; }
+  .source-identity strong { flex-basis: 100%; }
+  .source-identity .source-kind-chip { margin-left: 0; }
+}
