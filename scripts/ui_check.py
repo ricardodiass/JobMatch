@@ -81,6 +81,16 @@ def audit_snapshot(page: Any, viewport_width: int) -> dict[str, Any]:
                 !element.closest(".sidebar")?.classList.contains("is-open")) return false;
             return element.getClientRects().length > 0;
           };
+          const insideHorizontalScroller = (element) => {
+            let ancestor = element.parentElement;
+            while (ancestor && ancestor !== document.body) {
+              const style = getComputedStyle(ancestor);
+              const scrollable = ["auto", "scroll", "overlay"].includes(style.overflowX);
+              if (scrollable && ancestor.scrollWidth > ancestor.clientWidth + 1) return true;
+              ancestor = ancestor.parentElement;
+            }
+            return false;
+          };
           const offenders = [...document.body.querySelectorAll("*")]
             .filter(visible)
             .map((element) => {
@@ -92,10 +102,12 @@ def audit_snapshot(page: Any, viewport_width: int) -> dict[str, Any]:
               return {
                 selector,
                 left: Math.round(rect.left * 10) / 10,
-                right: Math.round(rect.right * 10) / 10
+                right: Math.round(rect.right * 10) / 10,
+                insideHorizontalScroller: insideHorizontalScroller(element)
               };
             })
-            .filter((rect) => rect.left < -1 || rect.right > width + 1)
+            .filter((rect) => !rect.insideHorizontalScroller &&
+              (rect.left < -1 || rect.right > width + 1))
             .slice(0, 12);
           const fontFamily = getComputedStyle(document.body).fontFamily;
           const firstFont = fontFamily.split(",")[0].trim()
