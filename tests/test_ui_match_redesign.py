@@ -88,3 +88,15 @@ def test_vacancy_card_presentation_keeps_two_skill_rows_and_verification_tooltip
     assert "score_band = 'high' if score_value >= 80 else 'good' if score_value >= 70" in dashboard
     assert ".company-avatar[data-avatar-tone=\"8\"]" in css
     assert ".match-explanation-body { animation: match-details-enter 180ms ease both; }" in css
+
+
+def test_unverified_postings_use_a_discreet_alert_icon() -> None:
+    dashboard = read_project_file("templates/dashboard.html")
+    css = read_project_file("static/css/redesign.css")
+
+    assert 'class="availability-alert" role="img" aria-label="Não verificada"' in dashboard
+    assert "<svg viewBox=\"0 0 20 20\" aria-hidden=\"true\">" in dashboard
+    assert ".availability-alert svg { display: block; width: 14px; height: 14px; }" in css
+    assert "profile-process-stepper li strong { font-size: var(--type-12); }" in css
+    assert ".match-footer { margin-top: auto; }" in css
+    assert ".match-meta-item + .match-meta-item::before" in css

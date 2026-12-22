@@ -2567,3 +2567,42 @@ body.match-filter-drawer-open { overflow: hidden; }
 @media (max-width: 620px) {
   .profile-process-count { font-size: var(--type-12); }
 }
+
+
+/* Final card and navigation polish. */
+.app-shell .sidebar .nav-link:hover:not(.is-active) {
+  border-color: transparent;
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--surface-hover) 54%, transparent);
+}
+.app-shell .sidebar .nav-link.is-active,
+.app-shell .sidebar .nav-link.is-active:hover {
+  border-color: color-mix(in srgb, var(--brand-primary) 18%, transparent);
+  color: var(--brand-text);
+  background: var(--brand-soft);
+}
+.app-shell .sidebar .nav-link.is-active::before { width: 2px; }
+.match-list { align-items: stretch; }
+.match-card { height: 100%; }
+.match-card-main { height: 100%; }
+.match-footer { margin-top: auto; }
+.match-meta-item + .match-meta-item::before {
+  content: "·";
+  flex: 0 0 auto;
+  color: var(--border-strong);
+  font-weight: var(--weight-regular);
+}
+.availability-alert {
+  display: inline-grid;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  place-items: center;
+  color: var(--attention-text);
+  cursor: help;
+}
+.availability-alert svg { display: block; width: 14px; height: 14px; }
+.profile-process-stepper li strong { font-size: var(--type-12); }
+@media (max-width: 620px) {
+  .profile-process-stepper li strong { font-size: var(--type-12); }
+}

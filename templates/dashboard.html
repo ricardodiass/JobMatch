@@ -414,12 +414,12 @@
                 {% elif item.posting.availability_status == 'unknown' and item.posting.last_verified_at %}
                   <span class="availability-dot availability-unknown" role="img" aria-label="Status consultado: desconhecido" title="Status consultado: desconhecido"></span>
                 {% else %}
-                  <span class="availability-dot availability-unverified" role="img" aria-label="Não verificada" title="Não verificada"></span>
+                  <span class="availability-alert" role="img" aria-label="Não verificada" title="Não verificada">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8 18 16.5H2L10 2.8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 7v4.5M10 14.1v.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                  </span>
                 {% endif %}
                 {% if item.posting.last_verified_at %}
                   <span class="availability-freshness" data-availability-verified="{{ item.posting.last_verified_at.isoformat() }}" title="Verificada em {{ item.posting.last_verified_at.strftime('%d/%m/%Y às %H:%M') }} UTC">Verificada</span>
-                {% else %}
-                  <span class="availability-freshness is-unverified">Não verificada</span>
                 {% endif %}
               </div>
               <div class="match-actions">
