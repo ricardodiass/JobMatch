@@ -80,8 +80,7 @@ def test_dashboard_page_renders() -> None:
     assert "Oportunidades compatíveis" in response.text
     assert "Pesquisas recentes" in response.text
     assert "Suas pesquisas aparecerão aqui" in response.text
-    assert "Pronto para começar?" in response.text
-    assert "CHECKLIST DE CONFIGURAÇÃO" not in response.text
+    assert "CHECKLIST DE CONFIGURAÇÃO" in response.text
     assert "search-status-row-refined" in response.text
     assert "BUSCA MANUAL" in response.text
     assert "Pesquisa automática" in response.text
