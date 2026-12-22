@@ -2606,3 +2606,128 @@ body.match-filter-drawer-open { overflow: hidden; }
 @media (max-width: 620px) {
   .profile-process-stepper li strong { font-size: var(--type-12); }
 }
+
+
+/* Typography close-out: consistent readable sizes across the four workspace screens. */
+.dashboard-intro h1 {
+  font-size: clamp(var(--type-32), 3vw, var(--type-40));
+}
+.dashboard-intro p,
+.hero-copy,
+.matches-heading p,
+.featured-matches-heading p,
+.directory-heading p,
+.sources-summary-heading p {
+  font-size: var(--type-14);
+}
+.hero h1,
+.profile-report-title-row h1 {
+  font-size: clamp(var(--type-32), 3.2vw, var(--type-40));
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-heading);
+}
+.matches-heading h2,
+.featured-matches-heading h3,
+.directory-heading h2,
+.sources-summary-heading h2 {
+  font-size: var(--type-24);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-heading);
+}
+.matches-total small,
+.featured-matches-count,
+.section-kicker,
+.eyebrow,
+.mode-state,
+.nav-section-label,
+.sidebar-help strong,
+.sidebar-help a,
+.sidebar-bottom,
+.workspace-copy strong,
+.workspace-copy small,
+.profile-state,
+.environment-state,
+.topbar-breadcrumb,
+.topbar-context strong {
+  font-size: var(--type-12);
+}
+.match-filters .filter-pill,
+.match-filters .filter-pill span,
+.match-sort-option,
+.match-sort-caption,
+.match-search-field .filter-control-label,
+.match-primary-select .filter-control-label,
+.match-active-label,
+.match-active-chip,
+.match-active-chip button {
+  font-size: var(--type-12);
+}
+.match-meta-item,
+.skill-group-label,
+.skill-tag,
+.skill-empty,
+.source-chip,
+.availability-freshness,
+.match-explanation > summary,
+.match-explanation-body p,
+.match-explanation-body .match-data-coverage,
+.featured-match-bottom a,
+.featured-match-freshness {
+  font-size: var(--type-12);
+}
+.source-overview-main strong,
+.source-overview-main small,
+.source-state,
+.source-mini-avatar,
+.source-count-art small,
+.source-risk-summary {
+  font-size: var(--type-12);
+}
+.directory-total small,
+.source-identity small,
+.source-filters label,
+.source-filters select,
+.filter-result,
+.source-detail > span,
+.source-detail code,
+.button-copy,
+.detail-positive,
+.detail-negative,
+.detail-pending,
+.source-review-panel h4,
+.source-notes,
+.review-checklist,
+.checklist-note,
+.source-blocked-reason p,
+.source-pending-reason p,
+.source-links a,
+.state-label,
+.source-attestation label {
+  font-size: var(--type-12);
+}
+.profile-feedback-heading small,
+.profile-feedback-metrics small,
+.profile-feedback-subline,
+.profile-feedback-list,
+.profile-feedback-tags span,
+.profile-feedback-tags small,
+.profile-report-external,
+.profile-development-note,
+.profile-development-empty,
+.profile-process-count {
+  font-size: var(--type-12);
+}
+.profile-feedback-icon { font-size: var(--type-12); }
+.profile-report-next-combined .profile-development-heading p,
+.profile-report-next-summary p {
+  font-size: var(--type-14);
+}
+@media (max-width: 620px) {
+  .dashboard-intro h1,
+  .hero h1,
+  .profile-report-title-row h1 {
+    font-size: var(--type-32);
+  }
+  .topbar-context strong { font-size: var(--type-12); }
+  .match-filters .filter-pill { font-size: var(--type-12); }
+}

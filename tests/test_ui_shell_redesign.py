@@ -151,3 +151,17 @@ def test_inter_is_self_hosted_with_latin_subsets_and_preload() -> None:
     assert "inter-latin-400.woff2" in base
     assert 'as="font" type="font/woff2" crossorigin' in base
     assert (font_dir / "OFL-Inter.txt").is_file()
+
+
+def test_workspace_typography_uses_readable_sizes_and_page_title_scale() -> None:
+    css = read_project_file("static/css/redesign.css")
+    design = read_project_file("static/css/design-system.css")
+
+    assert ".dashboard-intro h1 {\n  font-size: clamp(var(--type-32), 3vw, var(--type-40));" in css
+    assert ".hero h1,\n.profile-report-title-row h1" in css
+    assert ".dashboard-intro p,\n.hero-copy,\n.matches-heading p" in css
+    assert ".profile-feedback-metrics small" in css
+    assert ".source-state," in css
+    assert ".match-explanation > summary" in css
+    assert "--type-12: 0.75rem;" in design
+    assert "--type-14: 0.875rem;" in design
