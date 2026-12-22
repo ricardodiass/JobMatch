@@ -122,3 +122,22 @@ def test_filter_controls_move_into_a_mobile_sheet_and_remain_single_instance() -
     assert 'height: 56px;' in css
     assert '.match-filter-drawer-footer [data-match-filter-apply]' in css
     assert '.match-filter-drawer-panel a[href]' in script
+
+
+def test_match_cards_use_a_solid_primary_action_and_one_footer_divider() -> None:
+    dashboard = read_project_file("templates/dashboard.html")
+    css = read_project_file("static/css/redesign.css")
+
+    assert "class=\"availability-dot availability-unverified\"" in dashboard
+    assert ">Não verificada</span>" in dashboard
+    assert ">Verificada</span>" in dashboard
+    assert 'class="match-explanation-icon"' not in dashboard
+    assert 'class="match-explanation-chevron"' in dashboard
+    assert "{% if item.result.requirements_missing %}" in dashboard
+    assert "Nenhuma lacuna identificada." not in dashboard
+    assert ".match-actions .match-primary-action" in css
+    assert "background: var(--brand-primary);" in css
+    assert "color: var(--neutral-0) !important;" in css
+    assert ".match-meta {\n  gap: var(--space-2) var(--space-4);\n  padding: var(--space-2) 0;\n  border-top: 0;\n  border-bottom: 0;" in css
+    assert ".match-explanation-icon { display: none !important; }" in css
+    assert "@media (max-width: 767px)" in css
