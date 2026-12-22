@@ -42,6 +42,8 @@ def test_shell_uses_profile_github_handle_for_workspace_avatar() -> None:
     assert "profile.github_url" in base
     assert "{{ workspace_handle[:2]|upper }}" in base
     assert "Perfil do GitHub conectado" in base
+    routes = read_project_file("src/jobmatch/web/routes.py")
+    assert '"profile": _latest_profile(db)' in routes
 
 
 def test_shell_styles_load_after_existing_design_system() -> None:
@@ -70,6 +72,9 @@ def test_workspace_surfaces_and_sticky_bars_are_opaque_and_layered() -> None:
     assert ".topbar {\n  position: sticky;\n  top: 0;" in shell
     assert ".match-filter-sticky {\n  position: sticky;" in shell
     assert "background: var(--surface-1);" in shell
+    assert "grid-template-columns: minmax(0, 1fr) minmax(20rem, 35rem) minmax(0, 1fr)" in shell
+    assert "html[data-scrolled=\"true\"] .topbar" in shell
+    assert "scrollbar-gutter: stable;" in read_project_file("static/css/styles.css")
 
 
 def test_source_rows_show_identity_type_relative_collection_and_exception_risk() -> None:

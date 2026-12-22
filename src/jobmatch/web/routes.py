@@ -1787,6 +1787,7 @@ def _render_sources(
         request=request,
         name="sources.html",
         context={
+            "profile": _latest_profile(db),
             "sources": sources,
             "source_stats": source_stats,
             "message": message,

@@ -75,7 +75,7 @@
   --shadow-card-hover: 0 3px 8px rgba(15,23,42,.045), 0 16px 34px rgba(15,23,42,.075);
 }
 * { box-sizing: border-box; }
-html { min-width: 320px; scroll-behavior: smooth; scroll-padding-top: 90px; }
+html { min-width: 320px; scroll-behavior: smooth; scroll-padding-top: 90px; scrollbar-gutter: stable; }
 body {
   min-width: 320px;
   min-height: 100vh;

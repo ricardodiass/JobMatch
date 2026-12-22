@@ -194,6 +194,10 @@
   --topbar-height: 4.5rem;
   --topbar-height-mobile: 4.125rem;
   --z-command-palette: 1400;
+  --z-toast: 1500;
+  --z-topbar: 100;
+  --z-match-filter: 40;
+  --z-popover: 1300;
   --z-sidebar-drawer: 80;
   --z-sidebar-backdrop: 70;
   --overlay-backdrop: rgba(13, 20, 34, 0.62);

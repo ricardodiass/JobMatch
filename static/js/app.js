@@ -7,6 +7,12 @@
   const toast = $("[data-toast-region]");
   let toastTimer;
 
+  function syncTopbarScrollState() {
+    document.documentElement.dataset.scrolled = String(window.scrollY > 0);
+  }
+  syncTopbarScrollState();
+  window.addEventListener("scroll", syncTopbarScrollState, { passive: true });
+
   function announce(message) {
     if (!toast) return;
     toast.textContent = message;
