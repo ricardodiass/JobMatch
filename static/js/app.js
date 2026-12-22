@@ -804,8 +804,7 @@
       );
     }
     if (filterSheetApplyButton) {
-      const formattedCount = new Intl.NumberFormat("pt-BR").format(matchingCards.length);
-      filterSheetApplyButton.textContent = `Aplicar filtros (${formattedCount})`;
+      filterSheetApplyButton.textContent = "Aplicar filtros";
     }
 
     const activeFilters = buildActiveMatchFilters({
@@ -841,6 +840,51 @@
     applyMatchFilters();
   }
 
+  // The server applies filters before pagination. Keep the URL as the source of truth.
+  const overviewParams = new URLSearchParams(window.location.search);
+  const filterKeys = ["q", "mode", "level", "score", "city", "currency", "salary_min", "salary_max"];
+  const restoreOverviewFilters = () => {
+    const controls = [
+      [matchSearch, "q"], [matchModeFilter, "mode"], [matchLevelFilter, "level"],
+      [matchCityFilter, "city"], [matchCurrencyFilter, "currency"],
+      [matchSalaryMinFilter, "salary_min"], [matchSalaryMaxFilter, "salary_max"]
+    ];
+    controls.forEach(([control, key]) => {
+      if (!control || !overviewParams.has(key)) return;
+      control.value = overviewParams.get(key);
+      if (control instanceof HTMLSelectElement) syncSelectUI(control);
+    });
+    activeMatchFilter = ["excellent", "good", "regular"].includes(overviewParams.get("score"))
+      ? overviewParams.get("score") : "all";
+    matchFilters.forEach(button => {
+      const selected = button.dataset.matchFilter === activeMatchFilter;
+      button.classList.toggle("is-active", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
+    if (topbarMatchSearch && matchSearch) topbarMatchSearch.value = matchSearch.value;
+  };
+  function navigateOverviewFilters(clear = false) {
+    const params = new URLSearchParams(window.location.search);
+    filterKeys.forEach(key => params.delete(key));
+    if (!clear) {
+      const values = [
+        ["q", matchSearch?.value], ["mode", matchModeFilter?.value],
+        ["level", matchLevelFilter?.value], ["city", matchCityFilter?.value],
+        ["salary_min", matchSalaryMinFilter?.value], ["salary_max", matchSalaryMaxFilter?.value]
+      ];
+      values.forEach(([key, value]) => {
+        if (value?.trim()) params.set(key, value.trim());
+      });
+      if (activeMatchFilter !== "all") params.set("score", activeMatchFilter);
+      if (matchCurrencyFilter && (matchCurrencyFilter.value !== "BRL" ||
+          matchSalaryMinFilter?.value || matchSalaryMaxFilter?.value)) {
+        params.set("currency", matchCurrencyFilter.value);
+      }
+    }
+    params.set("page", "1");
+    window.location.assign("/dashboard?" + params.toString() + "#matches");
+  }
+  restoreOverviewFilters();
   matchSearch?.addEventListener("input", () => {
     if (topbarMatchSearch) topbarMatchSearch.value = matchSearch.value;
     applyMatchFilters();
@@ -849,22 +893,26 @@
     if (matchSearch) matchSearch.value = topbarMatchSearch.value;
     applyMatchFilters();
   });
+  [matchSearch, topbarMatchSearch].filter(Boolean).forEach(control => {
+    control.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        navigateOverviewFilters();
+      }
+    });
+  });
   matchFilters.forEach(button => button.addEventListener("click", () => {
     activeMatchFilter = button.dataset.matchFilter || "all";
-    matchFilters.forEach(filter => {
-      const selected = filter === button;
-      filter.classList.toggle("is-active", selected);
-      filter.setAttribute("aria-pressed", String(selected));
-    });
-    applyMatchFilters();
+    navigateOverviewFilters();
   }));
-
-  [matchLevelFilter, matchModeFilter, matchCurrencyFilter].filter(Boolean).forEach(control => {
-    control.addEventListener("change", applyMatchFilters);
+  [matchLevelFilter, matchModeFilter].filter(Boolean).forEach(control => {
+    control.addEventListener("change", () => navigateOverviewFilters());
   });
-  [matchCityFilter, matchSalaryMinFilter, matchSalaryMaxFilter].filter(Boolean).forEach(control => {
-    control.addEventListener("input", applyMatchFilters);
-  });
+  [matchCurrencyFilter, matchCityFilter, matchSalaryMinFilter, matchSalaryMaxFilter]
+    .filter(Boolean).forEach(control => {
+      control.addEventListener("input", applyMatchFilters);
+      control.addEventListener("change", applyMatchFilters);
+    });
 
   activeFilterChips?.addEventListener("click", event => {
     const chip = event.target.closest("[data-remove-match-filter]");
@@ -909,8 +957,8 @@
   });
 
   $("[data-reset-match-filters]")?.addEventListener("click", resetMatchFilters);
-  resetAllMatchFilters?.addEventListener("click", resetMatchFilters);
-  filterSheetApplyButton?.addEventListener("click", () => closeMatchFilterDrawer(true));
+  resetAllMatchFilters?.addEventListener("click", () => navigateOverviewFilters(true));
+  filterSheetApplyButton?.addEventListener("click", () => navigateOverviewFilters());
   applyMatchFilters();
   try {
     const pendingCommandSearch = sessionStorage.getItem("jobmatch.command.search");
