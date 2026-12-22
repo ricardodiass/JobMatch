@@ -165,3 +165,11 @@ def test_pagination_is_centered_and_compact_on_mobile() -> None:
     assert "cursor: not-allowed;" in css
     assert "@media (max-width: 620px)" in css
     assert ".pagination-pages { display: none; }" in css
+
+
+
+def test_company_avatar_initial_uses_decoded_source_name() -> None:
+    dashboard = read_project_file("templates/dashboard.html")
+
+    assert '{{ item.posting.company_name|html_text|first|upper }}' in dashboard
+    assert '{{ item.posting.company_name[:1]|upper }}' not in dashboard

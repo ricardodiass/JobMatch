@@ -121,7 +121,7 @@
             <article class="featured-match-card score-band-{{ featured_band }}">
               <div class="featured-match-top">
                 <div class="featured-match-company">
-                  <span class="company-avatar" data-company-name="{{ item.posting.company_name|html_text }}" aria-hidden="true">{{ item.posting.company_name[:1]|upper }}</span>
+                  <span class="company-avatar" data-company-name="{{ item.posting.company_name|html_text }}" aria-hidden="true">{{ item.posting.company_name|html_text|first|upper }}</span>
                   <div>
                     <h4 title="{{ item.posting.title|html_text }}">{{ item.posting.title|html_text }}</h4>
                     <p>{{ item.posting.company_name|html_text }}</p>
@@ -300,7 +300,7 @@
           <a class="match-card-hitarea" href="{{ item.posting.application_url or item.posting.job_url }}" target="_blank" rel="noopener noreferrer" aria-label="Ver vaga: {{ item.posting.title|html_text }} — {{ item.posting.company_name|html_text }}"></a>
           <div class="match-card-main">
             <div class="match-card-topline">
-              <div class="company-avatar" data-company-name="{{ item.posting.company_name|html_text }}" aria-hidden="true">{{ item.posting.company_name[:1]|upper }}</div>
+              <div class="company-avatar" data-company-name="{{ item.posting.company_name|html_text }}" aria-hidden="true">{{ item.posting.company_name|html_text|first|upper }}</div>
               <div class="match-title-block">
                 <div class="match-role-line">
                   <h3>{{ item.posting.title|html_text }}</h3>
