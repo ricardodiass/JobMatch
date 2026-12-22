@@ -4023,3 +4023,12 @@ html[data-scrolled="true"] .topbar {
 .match-score-badge[data-tooltip]:focus-visible::after {
   transform: translateY(0);
 }
+
+/* Keep the filter bar in normal flow: its controls must never cover results. */
+.match-filter-panel .match-filter-sticky {
+  position: relative;
+  top: auto;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+}
