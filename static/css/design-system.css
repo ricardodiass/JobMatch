@@ -137,6 +137,7 @@
   --brand-soft: #29264e;
   --brand-text: #c5c0ff;
   --focus-color: var(--brand-400);
+  --match-score-good: #9dbd62;
 
   /* Typography */
   --font-family-sans: Inter, system-ui, sans-serif;

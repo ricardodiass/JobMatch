@@ -2040,7 +2040,7 @@ body.match-filter-drawer-open { overflow: hidden; }
 .match-score-badge.score-band-high .score-ring-value,
 .featured-match-card.score-band-high .featured-score-value { stroke: var(--success-text); }
 .match-score-badge.score-band-good .score-ring-value,
-.featured-match-card.score-band-good .featured-score-value { stroke: #9dbd62; }
+.featured-match-card.score-band-good .featured-score-value { stroke: var(--match-score-good); }
 .match-score-badge.score-band-medium .score-ring-value,
 .featured-match-card.score-band-medium .featured-score-value { stroke: var(--attention-text); }
 .match-score-badge.score-band-low .score-ring-value,

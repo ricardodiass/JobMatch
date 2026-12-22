@@ -272,3 +272,12 @@ def test_source_avatars_use_deterministic_name_based_tones() -> None:
     assert "hydrateSourceAvatars();" in script
     for tone in range(1, 9):
         assert f'.source-avatar[data-avatar-tone="{tone}"]' in css
+
+
+def test_redesign_score_accents_use_named_design_tokens() -> None:
+    design = read_project_file("static/css/design-system.css")
+    redesign = read_project_file("static/css/redesign.css")
+
+    assert "--match-score-good: #9dbd62;" in design
+    assert "stroke: var(--match-score-good);" in redesign
+    assert "#9dbd62" not in redesign
