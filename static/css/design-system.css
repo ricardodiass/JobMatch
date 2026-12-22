@@ -1029,8 +1029,8 @@ body,
   padding: var(--space-2) var(--space-3);
   border: var(--border-width-1) solid var(--border-strong);
   border-radius: var(--radius-8);
-  color: var(--neutral-0);
-  background: var(--neutral-900);
+  color: #f8fafc;
+  background: #172033;
   box-shadow: var(--shadow-popover);
   content: attr(data-tooltip);
   font-size: var(--type-12);
