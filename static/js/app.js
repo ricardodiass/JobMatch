@@ -296,8 +296,8 @@
     manualSearchReturnFocus = null;
   }
 
-  $("[data-manual-search-open]").forEach(button => button.addEventListener("click", openManualSearchDrawer));
-  $("[data-manual-search-close]").forEach(button => button.addEventListener("click", closeManualSearchDrawer));
+  $$("[data-manual-search-open]").forEach(button => button.addEventListener("click", openManualSearchDrawer));
+  $$("[data-manual-search-close]").forEach(button => button.addEventListener("click", closeManualSearchDrawer));
   const manualSearchDialog = $("[data-manual-search-dialog]");
   manualSearchDialog?.addEventListener("click", event => {
     if (event.target === manualSearchDialog) closeManualSearchDrawer();
@@ -2254,7 +2254,7 @@
   const getApplicationBoard = () => $("[data-application-board]");
 
   function clearApplicationDropTargets() {
-    $("[data-application-dropzone].is-drop-target").forEach(zone => zone.classList.remove("is-drop-target"));
+    $$("[data-application-dropzone].is-drop-target").forEach(zone => zone.classList.remove("is-drop-target"));
   }
 
   function hasUnsavedApplicationEdits(form) {
