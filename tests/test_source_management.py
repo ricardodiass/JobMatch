@@ -95,7 +95,7 @@ def test_sources_page_renders_review_links_and_collection_metrics(source_client)
     assert 'data-source-risk-filter' in response.text
     assert 'data-source-status-filter' not in response.text
     assert (
-        'aria-label="2 vagas no catálogo. Última coleta em 21/12/2026 às 14:30 UTC."'
+        'aria-label="2 vagas no catálogo. Última coleta em 21/12/2026 às 11:30 (Brasília)."'
         in response.text
     )
     assert 'href="/sources" aria-current="page"' in response.text
@@ -421,8 +421,7 @@ def test_source_directory_uses_compact_identity_and_relative_collection_time() -
     assert "stats.get('posting_count', 0)|number" in template
     assert "stats.get('last_collection_at')|relative_date" in template
     absolute_title = (
-        'title="Última coleta em {{ stats.get(\'last_collection_at\').strftime('
-        "'%d/%m/%Y às %H:%M') }} UTC\""
+        'title="Última coleta em {{ stats.get(\'last_collection_at\')|local_datetime }} (Brasília)"'
     )
     assert absolute_title in template
     assert "grid-template-columns: 32px minmax(170px, 1.25fr)" in styles
